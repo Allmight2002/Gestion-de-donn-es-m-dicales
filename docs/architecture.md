@@ -409,6 +409,9 @@ Pas de Docker sur le poste de développement : les tests démarrent un **vrai Po
 embarqué** (`embedded-postgres`) et appliquent **exactement les mêmes migrations** que
 celles destinées à Supabase. Un mince *shim* ([test/harness/000_supabase_shim.sql](../test/harness/000_supabase_shim.sql))
 recrée ce que Supabase fournit déjà (`auth.uid()`, rôles) ; il n'est jamais appliqué en réel.
+Un seul serveur est démarré par exécution : shim, migrations et seed y sont appliqués une fois
+dans des bases modèles, puis chaque fichier de test travaille dans sa propre base clonée (voir
+[test/harness/db-global-setup.ts](../test/harness/db-global-setup.ts)).
 
 ```bash
 npm test            # tout : RLS (projet db) + frontend (projet web)

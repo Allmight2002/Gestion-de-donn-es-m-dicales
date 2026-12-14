@@ -1,23 +1,36 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { availableParallelism } from 'node:os';
+
+// Fichiers DB en parallele : borne a 4 (le runner CI standard a 4 coeurs) et
+// surchargeable par MEDDATA_TEST_DB_WORKERS (1 = execution en serie).
+const DB_WORKERS = Math.max(
+  1,
+  Number(process.env.MEDDATA_TEST_DB_WORKERS) || Math.min(4, availableParallelism()),
+);
 
 // Deux projets de test :
-//  * db  : tests de securite RLS sur PostgreSQL embarque (Node, en serie).
+//  * db  : tests de securite RLS sur PostgreSQL embarque (Node, une base clonee par fichier).
 //  * web : tests de composants React (jsdom).
 export default defineConfig({
   test: {
     projects: [
       {
         test: {
-          // Chaque fichier peut demarrer son propre PostgreSQL embarque. Les fichiers DB sont
-          // donc serialises pour ne jamais saturer la machine ni partager un etat implicite.
+          // Un seul PostgreSQL embarque pour la suite (test/harness/db-global-setup.ts) ;
+          // chaque fichier recoit sa propre base clonee d'un modele deja migre, et les
+          // fichiers tournent en parallele sans partager de donnees. Les tests de montee
+          // de version (`beforeMigration`) gardent leur propre serveur. Pour revenir a
+          // l'ancien mode (un serveur par fichier, en serie) :
+          //   MEDDATA_TEST_DB_PER_FILE=1 MEDDATA_TEST_DB_WORKERS=1 npm run test:rls
           name: 'db',
           include: ['test/**/*.test.ts'],
           environment: 'node',
           pool: 'forks',
-          fileParallelism: false,
-          maxWorkers: 1,
+          globalSetup: ['./test/harness/db-global-setup.ts'],
+          fileParallelism: DB_WORKERS > 1,
+          maxWorkers: DB_WORKERS,
           hookTimeout: 180_000,
           testTimeout: 60_000,
         },
