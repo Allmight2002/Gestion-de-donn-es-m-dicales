@@ -31,6 +31,11 @@ export default defineConfig({
           globalSetup: ['./test/harness/db-global-setup.ts'],
           fileParallelism: DB_WORKERS > 1,
           maxWorkers: DB_WORKERS,
+          // Vitest 4 exige un groupe distinct quand deux projets n'ont pas le meme
+          // maxWorkers ; sans lui, `npm test` n'executait AUCUN test. Le groupe 0 (db)
+          // passe en entier avant le groupe 1 (web) : les budgets de temps des tests DB
+          // ne subissent pas la charge des tests de rendu.
+          sequence: { groupOrder: 0 },
           hookTimeout: 180_000,
           testTimeout: 60_000,
         },
@@ -52,6 +57,7 @@ export default defineConfig({
           setupFiles: ['./src/test-setup.ts'],
           globals: true,
           testTimeout: 20_000,
+          sequence: { groupOrder: 1 },
         },
       },
     ],

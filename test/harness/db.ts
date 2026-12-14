@@ -10,8 +10,9 @@
 //               appliquee), en posant le claim JWT comme le ferait Supabase.
 //
 // DEUX VOIES, MEME CONTRAT (`TestDb`) :
-//   * voie partagee (par defaut sous Vitest) : `db-global-setup.ts` demarre UN serveur
-//     et y prepare une fois les bases modeles (shim + migrations, avec ou sans seed).
+//   * voie partagee (par defaut sous Vitest) : `db-global-setup.ts` lance UN serveur
+//     (`shared-db-server.mjs`) qui prepare une fois les bases modeles (shim +
+//     migrations, avec ou sans seed).
 //     Chaque fichier de test recoit sa PROPRE base, clonee du modele en ~0,1 s, puis
 //     supprimee a `stop()`. Aucune table, ligne ni verrou consultatif n'est partage
 //     entre fichiers : seuls les roles du shim sont globaux au serveur, et ils sont
@@ -21,28 +22,20 @@
 //     avant une migration), hors Vitest, ou si MEDDATA_TEST_DB_PER_FILE=1.
 // =============================================================================
 import EmbeddedPostgres from 'embedded-postgres';
-import pgLib from 'pg';
 import type { Client } from 'pg';
 import { randomUUID } from 'node:crypto';
-import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = join(HERE, '..', '..');
-const MIGRATIONS_DIR = join(ROOT, 'supabase', 'migrations');
-const SHIM = join(HERE, '000_supabase_shim.sql');
-const SEED = join(ROOT, 'supabase', 'seed.sql');
-
-// Identifiants ASSEMBLES (pas d'URL litterale user:password@ : le controle de securite
-// de Repomix exclurait ce fichier des paquets d'audit — meme motif que l'audit v18 §6.1).
-const CRED = 'postgres';
-
-/** Bases modeles preparees une fois par `db-global-setup.ts`. */
-export const TEMPLATE_DB = 'meddata_tpl';
-export const TEMPLATE_SEED_DB = 'meddata_tpl_seed';
+import {
+  CRED,
+  TEMPLATE_DB,
+  TEMPLATE_SEED_DB,
+  applySchema,
+  listMigrations,
+  newClient,
+  pickBindablePort,
+} from './pg-common.mjs';
 
 /** Serveur partage annonce par le global setup aux workers Vitest. */
 export interface SharedTestServer {
@@ -64,54 +57,6 @@ export interface TestDb {
   /** Execute une fonction en tant qu'utilisateur authentifie (RLS appliquee). */
   asUser<T>(uid: string, fn: (c: Client) => Promise<T>, claims?: Record<string, unknown>): Promise<T>;
   stop(): Promise<void>;
-}
-
-// Sous Windows, de larges plages de ports peuvent etre RESERVEES par le systeme
-// (Hyper-V) : un bind TCP y est refuse ("could not bind IPv4 address"). On sonde
-// donc la possibilite de bind AVANT de lancer le couteux initdb, et on reessaie
-// sur un autre port : l'echec d'un tirage ne doit pas faire echouer la suite.
-function canBind(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const probe = createServer();
-    probe.once('error', () => resolve(false));
-    probe.listen(port, '127.0.0.1', () => {
-      probe.close(() => resolve(true));
-    });
-  });
-}
-
-export async function pickBindablePort(): Promise<number> {
-  for (let attempt = 0; attempt < 25; attempt += 1) {
-    const port = 50000 + Math.floor(Math.random() * 10000);
-    if (await canBind(port)) return port;
-  }
-  throw new Error('Aucun port TCP disponible pour PostgreSQL embarque');
-}
-
-export function listMigrations(): string[] {
-  return readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort();
-}
-
-/** Applique shim, migrations (jusqu'a `beforeMigration` exclue) puis seed eventuel. */
-export async function applySchema(
-  admin: Client,
-  opts: { seed?: boolean; beforeMigration?: string } = {},
-): Promise<void> {
-  // 1) shim (test-only)  2) migrations (reelles)  3) seed (optionnel)
-  await admin.query(readFileSync(SHIM, 'utf8'));
-  for (const file of listMigrations()) {
-    if (file === opts.beforeMigration) break;
-    await admin.query(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'));
-  }
-  if (opts.seed) await applySeed(admin);
-}
-
-export async function applySeed(admin: Client): Promise<void> {
-  await admin.query(readFileSync(SEED, 'utf8'));
-}
-
-export function newClient(port: number, database: string): Client {
-  return new pgLib.Client({ host: '127.0.0.1', port, user: CRED, password: CRED, database });
 }
 
 function makeAsUser(connect: () => Client): TestDb['asUser'] {
@@ -203,8 +148,8 @@ async function startIsolatedTestDb(opts: { seed?: boolean; beforeMigration?: str
   // On nettoie nous-memes, avec retries, dans stop().
   const pg = new EmbeddedPostgres({
     databaseDir,
-    user: 'postgres',
-    password: 'postgres',
+    user: CRED,
+    password: CRED,
     port,
     persistent: true,
     initdbFlags: ['--encoding=UTF8', '--locale=C'],

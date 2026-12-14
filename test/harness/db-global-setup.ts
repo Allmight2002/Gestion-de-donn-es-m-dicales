@@ -1,29 +1,25 @@
 // =============================================================================
 // test/harness/db-global-setup.ts  (global setup du projet Vitest `db`)
 //
-// Demarre UN PostgreSQL embarque pour toute la suite et y prepare deux bases modeles :
-//   * meddata_tpl       : shim + toutes les migrations ;
-//   * meddata_tpl_seed  : la meme, plus supabase/seed.sql.
-// `startTestDb()` clone ensuite une base par fichier de test (`create database ...
-// template ...`) au lieu de refaire initdb et de rejouer les migrations a chaque
-// fichier. Les modeles sont fermes aux connexions : un test ne peut ni les modifier
-// ni bloquer un clonage concurrent.
+// Lance shared-db-server.mjs, qui demarre UN PostgreSQL embarque pour toute la suite
+// et y prepare les bases modeles. `startTestDb()` clone ensuite une base par fichier
+// de test au lieu de refaire initdb et de rejouer les migrations a chaque fichier.
+//
+// POURQUOI UN PROCESSUS SEPARE : `embedded-postgres` installe `async-exit-hook`, qui
+// appelle `process.exit(0)` sur l'evenement `beforeExit`. Charge dans le processus
+// principal de Vitest, il ecraserait le code de sortie 1 d'une suite en echec : la CI
+// passerait au vert avec des tests rouges. Ce module ne doit donc JAMAIS importer
+// `embedded-postgres`, ni db.ts qui l'importe.
 //
 // MEDDATA_TEST_DB_PER_FILE=1 desactive cette voie (un serveur par fichier, comme avant).
 // =============================================================================
-import EmbeddedPostgres from 'embedded-postgres';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { fork } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { TestProject } from 'vitest/node';
-import {
-  TEMPLATE_DB,
-  TEMPLATE_SEED_DB,
-  applySchema,
-  applySeed,
-  newClient,
-  pickBindablePort,
-} from './db.js';
+
+const SERVER = join(dirname(fileURLToPath(import.meta.url)), 'shared-db-server.mjs');
+const READY_TIMEOUT_MS = 180_000;
 
 export default async function setup(project: TestProject): Promise<(() => Promise<void>) | void> {
   if (process.env.MEDDATA_TEST_DB_PER_FILE === '1') {
@@ -31,66 +27,28 @@ export default async function setup(project: TestProject): Promise<(() => Promis
     return;
   }
 
-  const databaseDir = mkdtempSync(join(tmpdir(), 'rls-pg-shared-'));
-  const port = await pickBindablePort();
-  const pg = new EmbeddedPostgres({
-    databaseDir,
-    user: 'postgres',
-    password: 'postgres',
-    port,
-    persistent: true,
-    initdbFlags: ['--encoding=UTF8', '--locale=C'],
-    // Bases jetables : la durabilite sur disque n'apporte rien et ralentit chaque
-    // clonage et chaque commit. Plus de connexions pour les fichiers en parallele.
-    postgresFlags: ['-c', 'fsync=off', '-c', 'synchronous_commit=off', '-c', 'full_page_writes=off',
-      '-c', 'max_connections=300'],
-    onLog: () => {},
+  const child = fork(SERVER, [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+  const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
+
+  const port = await new Promise<number>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error('PostgreSQL embarque partage : demarrage trop long'));
+    }, READY_TIMEOUT_MS);
+    child.once('message', (message: { port?: number; error?: string }) => {
+      clearTimeout(timer);
+      if (typeof message.port === 'number') resolve(message.port);
+      else reject(new Error(`PostgreSQL embarque partage : ${message.error ?? 'echec inconnu'}`));
+    });
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      reject(new Error(`PostgreSQL embarque partage : processus arrete (code ${code})`));
+    });
   });
 
-  const stop = async () => {
-    await pg.stop();
-    try {
-      rmSync(databaseDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-    } catch {
-      /* data dir temporaire residuel : sans consequence, l'OS le purgera */
-    }
-  };
-
-  await pg.initialise();
-  await pg.start();
-  try {
-    const maintenance = newClient(port, 'postgres');
-    await maintenance.connect();
-    try {
-      await maintenance.query(`create database ${TEMPLATE_DB}`);
-      const tpl = newClient(port, TEMPLATE_DB);
-      await tpl.connect();
-      try {
-        await applySchema(tpl);
-      } finally {
-        await tpl.end();
-      }
-
-      await maintenance.query(`create database ${TEMPLATE_SEED_DB} template ${TEMPLATE_DB}`);
-      const seeded = newClient(port, TEMPLATE_SEED_DB);
-      await seeded.connect();
-      try {
-        await applySeed(seeded);
-      } finally {
-        await seeded.end();
-      }
-
-      for (const name of [TEMPLATE_DB, TEMPLATE_SEED_DB]) {
-        await maintenance.query(`alter database ${name} with is_template true allow_connections false`);
-      }
-    } finally {
-      await maintenance.end();
-    }
-  } catch (err) {
-    await stop();
-    throw err;
-  }
-
   project.provide('meddataTestServer', { port });
-  return stop;
+  return async () => {
+    if (child.connected) child.send('stop');
+    await exited;
+  };
 }
