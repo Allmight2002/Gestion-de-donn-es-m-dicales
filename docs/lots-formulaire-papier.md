@@ -1,7 +1,7 @@
 # Formulaire papier compact - lots PAP-0 à PAP-5
 
 - Révision : **2026-09-18**.
-- Statut : **PAP-0 mesuré le 2026-09-18 ; PAP-1 à PAP-5 restent à réaliser**.
+- Statut : **PAP-0 mesuré le 2026-09-18 ; PAP-1 livré le 2026-12-16 (modèle pur, sans rendu) ; PAP-2 à PAP-5 restent à réaliser**.
 - Référence normative : [spécification du formulaire vierge imprimable](spec-formulaire-papier.md).
 - Les identifiants **PAP** appartiennent à ce chantier. Ils ne renumérotent pas les lots L, UX,
   E ou O existants.
@@ -38,7 +38,7 @@ sont **2, 6 et 13 pages** à contenu complet, sous les seuils de lisibilité de 
 | Lot | Résultat | Prérequis | État | Preuves attendues |
 |---|---|---|---|---|
 | [PAP-0](#pap-0) | Mesure du gaspillage papier et fixtures fictives | Spécification | **Mesuré le 2026-09-18** | [Fiche de baseline](pap-0-baseline-formulaire-papier.md) et [relevés](pap-0-baseline-releves.json) : trois cas fictifs, 32 pages de référence, seuils fixés |
-| [PAP-1](#pap-1) | Modèle de document et algorithme déterministe de placement | PAP-0 | À réaliser | Tests purs du modèle et des règles de placement |
+| [PAP-1](#pap-1) | Modèle de document et algorithme déterministe de placement | PAP-0 | Fait le 2026-12-16 (modèle seul) | Tests purs du modèle et des règles de placement |
 | [PAP-2](#pap-2) | Prévisualisation A4 et impression navigateur | PAP-1 | À réaliser | Parcours réel, PDF de contrôle et vérification d'absence d'écriture |
 | [PAP-3](#pap-3) | Réglages de présentation persistants, si retenus | PAP-1 ; décision de persistance | À réaliser | Migration, RLS/ACL, concurrence, snapshot et tests |
 | [PAP-4](#pap-4) | Réglages dans l'éditeur et validation terrain | PAP-2 ; PAP-3 pour la sauvegarde | À réaliser | Tests web, PDF, impression papier et retour étudiant |
@@ -170,6 +170,33 @@ contient ni identité ni valeur clinique et n'appelle ni Supabase ni le moteur d
 des sections sans propriétaire commun. Si `src/data/types.ts` ou `FormPreview.tsx` est déjà réservé
 par un autre lot, le responsable doit rebaser ou attendre ; il ne doit pas résoudre le conflit en
 dupliquant les types.
+
+**Résultat, livré le 2026-12-16.** Module pur `src/domain/paperLayout.ts`
+(`buildPaperDocument`, `printedFieldKeys`, `paperGeometry`), testé par
+`src/domain/paperLayout.test.tsx` sans navigateur. Aucune migration, aucun écran.
+
+- **Ordre.** Il reprend `groupFieldsBySection`, le même regroupement que l'écran de saisie : un
+  bloc racine porte d'abord ses variables directes, puis ses sous-sections, comme à l'écran. Les
+  rubriques communes suivent leur ancre ; une section absente du dictionnaire de la version
+  tombe dans une zone de secours visible ; la valeur proposée est imprimée juste après sa source.
+- **Conditions.** En mode générique, rien n'est retiré : une cible de règle porte la mention
+  `rule`, une variable d'un bloc conditionnel `block_rule` (mention sur le titre du bloc), une
+  variable réservée à certains types de rencontre `encounter_type`. Un scénario local ne retire
+  que ce qu'il résout entièrement, en cascade.
+- **Placement.** Grille de 12 unités (4, 6 ou 12), sans réordonner ; présentation par type
+  (zone courte, Oui / Non, cases des options actives, ligne Code / Libellé, lignes d'écriture,
+  résultat calculé) ; raisons de valeur manquante imprimées ; une consigne longue reste seule
+  sur sa ligne ; surcharges temporaires de largeur, de lignes de texte (0 à 12) et de saut.
+- **Pagination.** A4 portrait par défaut (paysage sur demande), en-tête et pied réservés ; un
+  titre reste avec sa première rangée ; une rangée ne se coupe pas ; une zone de texte d'au
+  moins 4 lignes se fractionne entre deux lignes d'écriture ; aucune page vide ; la portée
+  rencontre commence sur une page neuve, réglable.
+- **Estimation du modèle**, profil compact, portées patient et rencontre : **2, 5 et 11 pages**
+  pour les cas court, moyen et volumineux, contre des plafonds de 2, 6 et 13. Les hauteurs
+  viennent d'une largeur moyenne de caractère prudente, pas du navigateur : **ce n'est pas une
+  mesure d'impression**. PAP-2 doit confronter ces nombres au PDF Chromium.
+- Profil confortable : 3, 6 et 21 pages estimées. Il n'est pas tenu par les plafonds, mais le
+  cas volumineux y dépasse la baseline : à revoir en PAP-4 avec les étudiants.
 
 ## PAP-2
 
