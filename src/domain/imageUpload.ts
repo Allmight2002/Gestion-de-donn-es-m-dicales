@@ -91,8 +91,9 @@ export function validateAttachmentFile(
 // premiers octets et on verifie qu'elle correspond au conteneur attendu pour l'extension.
 // C'est de la defense en profondeur cote client : ca bloque les fichiers deguises, mais
 // ne remplace pas un antivirus serveur (un vrai PDF peut contenir une charge active).
-// Limite connue : la signature confirme le CONTENEUR (docx/xlsx = ZIP, doc/xls = OLE),
-// pas le sous-type Office exact.
+// La signature confirme le CONTENEUR (docx/xlsx = ZIP, doc/xls = OLE). Pour docx/xlsx,
+// `inspectFile` verifie en plus la STRUCTURE OOXML de l'archive (L44, plus bas) ; doc/xls
+// restent controles au seul conteneur OLE.
 export type Container = 'pdf' | 'png' | 'jpg' | 'webp' | 'zip' | 'ole';
 
 const EXPECTED_CONTAINER: Record<string, Container> = {
@@ -137,10 +138,133 @@ export function inspectHeader(
   return { ok: true, ext: base.ext, type: base.type, isImage: base.isImage, detectedContainer: detected };
 }
 
-/** Lit l'entete du fichier (16 octets) et verifie la signature. Navigateur. */
+/**
+ * Lit l'entete du fichier (16 octets) et verifie la signature, puis, pour docx/xlsx, la
+ * structure OOXML de l'archive (L44). Navigateur.
+ */
 export async function inspectFile(file: File, scope: AttachmentScope = 'curation'): Promise<FileInspection> {
-  const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-  return inspectHeader({ name: file.name, size: file.size }, header, scope);
+  const header = await readBytes(file.slice(0, 16));
+  const inspection = inspectHeader({ name: file.name, size: file.size }, header, scope);
+  if (!inspection.ok || !(inspection.ext in OOXML_MAIN_FOLDER)) return inspection;
+  const structure = await inspectOoxmlStructure(file, inspection.ext);
+  return structure.ok ? inspection : structure;
+}
+
+// === Structure OOXML des docx/xlsx (L44, audit du 2026-08-18, priorite 7a) =================
+// « PK » suffit a reconnaitre un conteneur ZIP : n'importe quelle archive renommee .docx
+// passait donc le controle ci-dessus. On lit le REPERTOIRE CENTRAL de l'archive (la table des
+// entrees, en fin de fichier) sans rien decompresser, et on exige les entrees qu'un document
+// Office Open XML porte toujours : `[Content_Types].xml` a la racine, plus `word/` (docx) ou
+// `xl/` (xlsx). Aucune bibliotheque : le format du repertoire central est fixe et court.
+//
+// Ce controle reste une defense en profondeur COTE CLIENT, contournable par qui modifie le
+// client ou fabrique une archive qui porte ces entrees. Il ecarte les erreurs de fichier et les
+// archives grossierement deguisees ; il ne dit RIEN de l'innocuite du contenu (macros, liens,
+// charge active). L'inspection serveur (ClamAV, scanner strict) reste la vraie ligne de defense.
+const OOXML_MAIN_FOLDER: Record<string, string> = { docx: 'word/', xlsx: 'xl/' };
+const OOXML_KIND: Record<string, string> = { docx: 'document Word', xlsx: 'classeur Excel' };
+export const OOXML_CONTENT_TYPES = '[Content_Types].xml';
+
+const EOCD_SIGNATURE = 0x06054b50;
+const EOCD_MIN_BYTES = 22;
+const ZIP64_LOCATOR_SIGNATURE = 0x07064b50;
+const ZIP64_LOCATOR_BYTES = 20;
+const ZIP64_EOCD_SIGNATURE = 0x06064b50;
+const ZIP64_EOCD_BYTES = 56;
+const CENTRAL_ENTRY_SIGNATURE = 0x02014b50;
+const CENTRAL_ENTRY_BYTES = 46;
+/** Fin de fichier lue pour trouver la fin du repertoire : enregistrement + commentaire maximal + localisateur ZIP64. */
+export const ZIP_TAIL_BYTES = EOCD_MIN_BYTES + 0xffff + ZIP64_LOCATOR_BYTES;
+
+const u16le = (h: Uint8Array, o: number) => h[o] | (h[o + 1] << 8);
+const u32le = (h: Uint8Array, o: number) => (h[o] | (h[o + 1] << 8) | (h[o + 2] << 16) | (h[o + 3] << 24)) >>> 0;
+/** Entier 64 bits petit-boutiste, null au-dela de `Number.MAX_SAFE_INTEGER`. */
+const u64le = (h: Uint8Array, o: number) => {
+  const high = u32le(h, o + 4);
+  return high > 0x1fffff ? null : high * 0x1_0000_0000 + u32le(h, o);
+};
+
+/** Emplacement du repertoire central, ou de l'enregistrement ZIP64 qui le decrit. */
+export type ZipDirectoryLocation =
+  | { kind: 'directory'; offset: number; size: number }
+  | { kind: 'zip64'; recordOffset: number };
+
+/**
+ * Cherche la fin du repertoire central dans les derniers octets d'une archive. PUR.
+ * `tail` porte les octets [`tailStart`, `fileSize`[. On retient l'enregistrement dont le
+ * commentaire finit exactement en fin de fichier, pour ne pas etre trompe par une signature
+ * glissee dans le commentaire.
+ */
+export function locateZipDirectory(tail: Uint8Array, tailStart: number, fileSize: number): ZipDirectoryLocation | null {
+  for (let at = tail.length - EOCD_MIN_BYTES; at >= 0; at -= 1) {
+    if (u32le(tail, at) !== EOCD_SIGNATURE) continue;
+    if (at + EOCD_MIN_BYTES + u16le(tail, at + 20) !== tail.length) continue;
+    const entries = u16le(tail, at + 10);
+    const size = u32le(tail, at + 12);
+    const offset = u32le(tail, at + 16);
+    if (entries === 0xffff || size === 0xffffffff || offset === 0xffffffff) {
+      const locator = at - ZIP64_LOCATOR_BYTES;
+      if (locator < 0 || u32le(tail, locator) !== ZIP64_LOCATOR_SIGNATURE) return null;
+      const recordOffset = u64le(tail, locator + 8);
+      return recordOffset === null || recordOffset + ZIP64_EOCD_BYTES > fileSize ? null : { kind: 'zip64', recordOffset };
+    }
+    if (offset + size > tailStart + at) return null;
+    return { kind: 'directory', offset, size };
+  }
+  return null;
+}
+
+/** Repertoire central decrit par un enregistrement ZIP64 de fin d'archive. PUR. */
+export function readZip64Directory(record: Uint8Array, fileSize: number): { offset: number; size: number } | null {
+  if (record.length < ZIP64_EOCD_BYTES || u32le(record, 0) !== ZIP64_EOCD_SIGNATURE) return null;
+  const size = u64le(record, 40);
+  const offset = u64le(record, 48);
+  if (size === null || offset === null || offset + size > fileSize) return null;
+  return { offset, size };
+}
+
+/** Noms des entrees du repertoire central, ou null s'il est mal forme. PUR. */
+export function readZipEntryNames(directory: Uint8Array): string[] | null {
+  const names: string[] = [];
+  const decoder = new TextDecoder();
+  let at = 0;
+  while (at < directory.length) {
+    if (at + CENTRAL_ENTRY_BYTES > directory.length || u32le(directory, at) !== CENTRAL_ENTRY_SIGNATURE) return null;
+    const nameLength = u16le(directory, at + 28);
+    const next = at + CENTRAL_ENTRY_BYTES + nameLength + u16le(directory, at + 30) + u16le(directory, at + 32);
+    if (next > directory.length) return null;
+    names.push(decoder.decode(directory.subarray(at + CENTRAL_ENTRY_BYTES, at + CENTRAL_ENTRY_BYTES + nameLength)));
+    at = next;
+  }
+  return names;
+}
+
+/** Les entrees obligatoires d'un docx/xlsx sont-elles presentes ? PUR. */
+export function hasOoxmlStructure(names: readonly string[], ext: string): boolean {
+  const folder = OOXML_MAIN_FOLDER[ext];
+  if (!folder) return false;
+  return names.includes(OOXML_CONTENT_TYPES) && names.some((name) => name.startsWith(folder));
+}
+
+/**
+ * Verifie la structure OOXML d'un docx/xlsx en lisant seulement la fin de l'archive et son
+ * repertoire central (borne par la taille du fichier, deja plafonnee a `MAX_DOCUMENT_BYTES`).
+ */
+export async function inspectOoxmlStructure(file: Blob, ext: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const refused = {
+    ok: false as const,
+    error: `Le fichier .${ext} n'a pas la structure d'un ${OOXML_KIND[ext] ?? 'document Office'} (archive OOXML attendue). Fichier refuse.`,
+  };
+  if (!(ext in OOXML_MAIN_FOLDER)) return refused;
+  const tailStart = Math.max(0, file.size - ZIP_TAIL_BYTES);
+  const location = locateZipDirectory(await readBytes(file.slice(tailStart, file.size)), tailStart, file.size);
+  if (!location) return refused;
+  const directory = location.kind === 'directory'
+    ? location
+    : readZip64Directory(await readBytes(file.slice(location.recordOffset, location.recordOffset + ZIP64_EOCD_BYTES)), file.size);
+  if (!directory) return refused;
+  const names = readZipEntryNames(await readBytes(file.slice(directory.offset, directory.offset + directory.size)));
+  return names && hasOoxmlStructure(names, ext) ? { ok: true } : refused;
 }
 
 // === Dimensions des images (L40, audit du 2026-08-18, priorite 3) ==========================
@@ -224,9 +348,9 @@ function jpegDimensions(h: Uint8Array): ImageDimensions | null {
 }
 
 /** Octets d'un blob ; `FileReader` en repli pour les environnements sans `Blob.arrayBuffer`. */
-async function readBytes(blob: Blob): Promise<Uint8Array> {
+async function readBytes(blob: Blob): Promise<Uint8Array<ArrayBuffer>> {
   if (typeof blob.arrayBuffer === 'function') return new Uint8Array(await blob.arrayBuffer());
-  return await new Promise<Uint8Array>((resolve, reject) => {
+  return await new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
     reader.onerror = () => reject(reader.error ?? new Error('Lecture du fichier impossible'));
@@ -279,6 +403,6 @@ export async function inspectImageDimensions(file: Blob): Promise<DimensionValid
 
 /** SHA-256 (hex) d'un blob — empreinte d'integrite de l'objet stocke. */
 export async function sha256Hex(blob: Blob): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  const digest = await crypto.subtle.digest('SHA-256', await readBytes(blob));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }

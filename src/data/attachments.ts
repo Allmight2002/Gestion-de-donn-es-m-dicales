@@ -13,6 +13,7 @@ import {
   finalizeUploadOperation,
   inspectUploadedFile,
   retryUploadedFileInspection,
+  forgetUploadOperationKey,
   stableUploadOperationKey,
   type InspectionStatus,
 } from './inspection';
@@ -138,11 +139,8 @@ export function makeAttachmentRepository(client: SupabaseClient | null): Attachm
       // Images : reencodees (EXIF supprime). PDF : envoyes tels quels (Office refuse ici).
       const blob: Blob = v.isImage ? await reencodeImage(input.file, v.type) : input.file;
       const fileHash = await sha256Hex(blob);
-      const operationKey = await stableUploadOperationKey(
-        `attachment:${input.baseId}:${input.patientId}:${input.encounterId ?? ''}:${v.ext}`,
-        fileHash,
-        input.label.trim(),
-      );
+      const operationScope = `attachment:${input.baseId}:${input.patientId}:${input.encounterId ?? ''}:${v.ext}`;
+      const operationKey = await stableUploadOperationKey(operationScope, fileHash, input.label.trim());
       const operation = await createUploadOperation(client, {
         baseId: input.baseId, bucket: ATTACHMENTS_BUCKET,
         path: `${input.baseId}/${input.patientId}/${operationKey}.${v.ext}`,
@@ -163,6 +161,8 @@ export function makeAttachmentRepository(client: SupabaseClient | null): Attachm
           kind: v.isImage ? 'imagerie' : 'document', label: input.label.trim(),
         });
       }
+      // L44 : le document est persiste, la cle de reprise locale n'a plus d'usage.
+      await forgetUploadOperationKey(operationScope, fileHash, input.label.trim());
       // The document is durable now. Inspection errors are represented by the persisted
       // status, not as a claim that the upload itself was lost.
       await inspectUploadedFile(client, 'attachment', id).catch(() => undefined);
