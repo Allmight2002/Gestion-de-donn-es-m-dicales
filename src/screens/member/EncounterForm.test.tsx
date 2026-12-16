@@ -196,6 +196,16 @@ describe('EncounterForm', () => {
     expect(createEncounter).toHaveBeenCalledTimes(1);
   });
 
+  test('le panneau du brouillon local suit la langue de l application', async () => {
+    localStorage.setItem('registre.lang', 'en');
+    saveDraft('encounter', 'p1', { templateVersionId: 'v1', encounterType: 'suivi', encounterDate: '2024-05-05', status: 'draft', values: { glasgow_score: 12 } });
+    renderForm(makePatientRepo(vi.fn(async () => ({ id: 'e1' }))));
+    expect(await screen.findByRole('button', { name: 'Resume local draft' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete local draft' })).toBeInTheDocument();
+    expect(screen.getByText(/A draft from this device, dated/)).toBeInTheDocument();
+    expect(screen.queryByText(/brouillon/i)).not.toBeInTheDocument();
+  });
+
   test('A4 : restaure un brouillon local et l efface a l enregistrement', async () => {
     // Brouillon pre-existant (analytique) pour ce patient (owner vide : pas d'AuthProvider ici).
     saveDraft('encounter', 'p1', { templateVersionId: 'v1', encounterType: 'suivi', encounterDate: '2024-05-05', status: 'draft', values: { glasgow_score: 12 } });
