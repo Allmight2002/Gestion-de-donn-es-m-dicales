@@ -59,3 +59,23 @@ describe('WorkDraftPanel — silencieux hors état à traiter', () => {
     expect(screen.queryByText(/Données cliniques uniquement/)).not.toBeInTheDocument();
   });
 });
+
+describe('WorkDraftPanel — dates dans la langue de l’interface', () => {
+  const candidate = { id: 'd1', updatedAt: '2026-09-27T12:32:00.000Z', expiresAt: '2026-10-04T12:32:00.000Z' };
+
+  test('en français, la date suit le format français et non celui du navigateur', () => {
+    renderPanel(draftWith({ dirty: false, candidates: [candidate] as unknown as Draft['candidates'] }));
+    expect(screen.getByText(/Brouillon du/)).toHaveTextContent(/27 sept\. 2026/);
+    expect(screen.getByText(/Brouillon du/)).toHaveTextContent(/4 oct\. 2026/);
+  });
+
+  test('en anglais, la date suit le format anglais', async () => {
+    localStorage.setItem('registre.lang', 'en');
+    try {
+      renderPanel(draftWith({ dirty: false, candidates: [candidate] as unknown as Draft['candidates'] }));
+      expect(await screen.findByText(/Draft from/)).toHaveTextContent(/27 Sept? 2026/);
+    } finally {
+      localStorage.removeItem('registre.lang');
+    }
+  });
+});
