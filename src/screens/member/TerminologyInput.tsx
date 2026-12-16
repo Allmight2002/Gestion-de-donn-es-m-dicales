@@ -198,6 +198,9 @@ export function TerminologyInput({
   useEffect(() => {
     const needle = query.trim();
     if (needle.length < MIN_QUERY_LENGTH) {
+      // Une recherche encore en vol (« ch » efface puis « c ») ne doit plus afficher ses
+      // propositions sous un texte qui ne les a pas demandees.
+      ++requestRef.current;
       setOptions([]);
       setSearching(false);
       setError(null);
