@@ -12,6 +12,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { SectionCard } from '../../components/SectionCard';
 import { SkeletonList } from '../../components/Skeleton';
 import { Checkbox } from '../../components/Checkbox';
+import { formatDateTime } from '../../lib/formatDate';
 
 // Partage de base ENTRE MEDECINS uniquement (v3.0). Le role curateur est un role GLOBAL
 // (admin) qui travaille le pool de curation, jamais invite ici.
@@ -30,7 +31,7 @@ const presetLabel = (p: BasePermissions, t: (k: MessageKey) => string): string =
 // can_manage_access) uniquement ; la base applique aussi les invariants par CHECK.
 export function AccessManagement() {
   const { id: baseId } = useParams();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const bases = useBaseRepository();
   const accessRepo = useAccessRepository();
 
@@ -318,7 +319,7 @@ export function AccessManagement() {
                                   <span className="text-slate-400"> → </span>
                                   <span className="font-mono">{r.patientCode ?? '—'}</span>
                                 </span>
-                                <time className="text-slate-400" dateTime={r.at}>{new Date(r.at).toLocaleString()}</time>
+                                <time className="text-slate-400" dateTime={r.at}>{formatDateTime(r.at, lang)}</time>
                               </li>
                             ))}
                           </ul>

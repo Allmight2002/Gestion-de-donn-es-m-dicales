@@ -7,7 +7,7 @@ import { getTemplateFields } from '../../data/templates';
 import type { FieldScope, FieldSection, FieldType, TemplateField, TemplateSection } from '../../data/types';
 import { LEGACY_SECTION_KEYS, sectionLabel } from '../../domain/templateSections';
 import {
-  autoMapColumns, buildImportRows, duplicateTargets, findInFileEncounterDuplicates,
+  autoMapColumns, buildImportRows, duplicateTargets, errorsWithSourceRows, findInFileEncounterDuplicates,
   findTerminologyColumns, terminologyTargetField,
   findCalculatedColumns, calculatedTargetField,
   type ColumnMapping, type ImportReport, type ImportTarget, type TerminologyColumn,
@@ -113,6 +113,8 @@ export function ImportData() {
 
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    // Vide le champ : sinon, rechoisir le MEME fichier apres l'avoir corrige ne declenche rien.
+    e.target.value = '';
     if (!file) return;
     setError(null); setReport(null); setWarnings([]); setCommitted(false);
     // §5.3 : on BORNE la taille AVANT de lire le fichier en memoire (arrayBuffer).
@@ -293,7 +295,7 @@ export function ImportData() {
           agg.newly_imported = (agg.newly_imported ?? 0) + (rep.newly_imported ?? 0);
           agg.already_processed = (agg.already_processed ?? 0) + (rep.already_processed ?? 0);
           agg.rejected = (agg.rejected ?? 0) + (rep.rejected ?? rep.error_count);
-          agg.errors.push(...rep.errors.map((er) => ({ ...er, row: er.row + i }))); // n° de ligne global
+          agg.errors.push(...errorsWithSourceRows(rep.errors, chunk, i)); // n° de ligne du fichier
           if (batchId) {
             const state = await patients.getImportBatchState(batchId);
             succeeded = new Set(state.succeeded_source_rows);

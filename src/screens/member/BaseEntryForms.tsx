@@ -17,6 +17,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Checkbox } from '../../components/Checkbox';
 import { useToast } from '../../components/Toast';
 import { EmptyState } from '../../components/EmptyState';
+import { foldForSearch } from '../../lib/searchText';
 
 interface Draft {
   id: string | null;
@@ -120,9 +121,9 @@ export function BaseEntryForms() {
   const labelOf = (key: string) => labelByKey.get(key) ?? key;
 
   const groups = useMemo(() => {
-    const needle = search.trim().toLocaleLowerCase();
+    const needle = foldForSearch(search);
     const matching = needle
-      ? available.filter((field) => `${field.label} ${field.fieldKey}`.toLocaleLowerCase().includes(needle))
+      ? available.filter((field) => foldForSearch(`${field.label} ${field.fieldKey}`).includes(needle))
       : available;
     return groupFieldsBySection(matching, sections, commonLayout).filter((group) => group.fields.length > 0);
   }, [available, search, sections, commonLayout]);

@@ -17,10 +17,10 @@ import { SectionCard } from '../../components/SectionCard';
 import { Checkbox } from '../../components/Checkbox';
 import { SkeletonList } from '../../components/Skeleton';
 import { Menu, MenuItem } from '../../components/Menu';
+import { formatDate } from '../../lib/formatDate';
 
 const isoDate = (d: Date): string => d.toISOString().slice(0, 10);
 const endOfDay = (value: string): string => new Date(`${value}T23:59:59`).toISOString();
-const showDate = (iso: string): string => new Date(iso).toLocaleDateString();
 
 const STATUS_TONE: Record<string, string> = {
   active: 'bg-teal-100 text-teal-800',
@@ -32,7 +32,7 @@ const STATUS_TONE: Record<string, string> = {
 export function MissionAccounts() {
   const { id: routeBaseId } = useParams();
   const globalView = !routeBaseId;
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const bases = useBaseRepository();
   const missions = useMissionRepository();
 
@@ -309,7 +309,7 @@ export function MissionAccounts() {
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
           <span>
-            {t('mission.until')} {showDate(mission.expiresAt)}
+            {t('mission.until')} {formatDate(mission.expiresAt, lang)}
             {live && left >= 0 && ` — ${t('mission.days_left').replace('{n}', String(left))}`}
           </span>
           {mission.canViewIdentity && (

@@ -5,6 +5,7 @@ import type { MessageKey } from '../i18n/messages';
 import { useAuth } from '../auth/useAuth';
 import { useBaseRepository } from '../data/RepositoryProvider';
 import type { BaseListing } from '../data/bases';
+import { foldForSearch } from '../lib/searchText';
 
 // A5 — Recherche globale (Ctrl/Cmd+K) : palette pour sauter vers une base ou un ecran sans la
 // souris. Au-dela de ~50 bases, la navigation par listes devient l'irritant principal. Lecture
@@ -68,12 +69,12 @@ export function CommandPalette() {
     return list;
   }, [t, profile]);
 
-  const q = query.trim().toLowerCase();
+  const q = foldForSearch(query);
   const results: Cmd[] = useMemo(() => {
     const baseCmds = baseList
-      .filter((b) => !q || b.base.name.toLowerCase().includes(q) || (b.base.specialty ?? '').toLowerCase().includes(q))
+      .filter((b) => !q || foldForSearch(b.base.name).includes(q) || foldForSearch(b.base.specialty ?? '').includes(q))
       .map((b): Cmd => ({ id: `base-${b.base.id}`, label: b.base.name, hint: b.base.specialty ?? undefined, to: `/bases/${b.base.id}` }));
-    const actionCmds = actions.filter((a) => !q || a.label.toLowerCase().includes(q));
+    const actionCmds = actions.filter((a) => !q || foldForSearch(a.label).includes(q));
     return [...baseCmds, ...actionCmds];
   }, [baseList, actions, q]);
 

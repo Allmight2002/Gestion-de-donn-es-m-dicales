@@ -28,6 +28,7 @@ import { WorkDraftPanel } from './WorkDraftPanel';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { localWorkDraftRepository } from '../../data/localWorkDrafts';
 import { WORK_DRAFT_DEBOUNCE_MS, WORK_DRAFT_MAX_WAIT_MS } from '../../data/workDrafts';
+import { formatDateTime, formatTime } from '../../lib/formatDate';
 
 // A4 : un brouillon de rencontre ne retient que de l'ANALYTIQUE (aucune identite).
 interface EncounterDraft {
@@ -46,7 +47,7 @@ const STATUSES = ['draft', 'complete', 'curated'] as const;
 export function EncounterForm() {
   const { id: baseId, patientId } = useParams();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const tr = useStableTranslator();
   const online = useOnline();
   const bases = useBaseRepository();
@@ -436,14 +437,14 @@ export function EncounterForm() {
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <WorkDraftPanel draft={work} online={online} />
       {localCandidate && <div className="space-y-2 rounded-xl border border-sky-200 p-3 text-sm">
-        <p>Un brouillon sur cet appareil du {new Date(localCandidate.at).toLocaleString()} est disponible.</p>
-        <button type="button" className="btn-secondary" onClick={() => navigation.protect(resumeLocalDraft)}>Reprendre le brouillon local</button>{' '}
-        <button type="button" className="btn-secondary" onClick={() => setDiscardLocalOpen(true)}>Supprimer le brouillon local</button>
+        <p>{t('encounter.local_draft_available').replace('{date}', formatDateTime(localCandidate.at, lang))}</p>
+        <button type="button" className="btn-secondary" onClick={() => navigation.protect(resumeLocalDraft)}>{t('encounter.local_draft_resume')}</button>{' '}
+        <button type="button" className="btn-secondary" onClick={() => setDiscardLocalOpen(true)}>{t('encounter.local_draft_discard')}</button>
       </div>}
-      {offlineIntakeMode && !work.enabled && <p role="status" className="text-sm text-slate-600">{localSaveError ? 'Sauvegarde locale impossible — dernières modifications non protégées.'
-        : localSavedAt ? `Brouillon conservé sur cet appareil à ${new Date(localSavedAt).toLocaleTimeString()}` : 'Modifications non sauvegardées sur cet appareil.'}</p>}
-      <ConfirmDialog open={discardLocalOpen} title="Supprimer le brouillon local ?" body="Le brouillon sera supprimé et le formulaire remis à son état initial."
-        confirmLabel="Supprimer le brouillon" onConfirm={discardDraft} onCancel={() => setDiscardLocalOpen(false)} />
+      {offlineIntakeMode && !work.enabled && <p role="status" className="text-sm text-slate-600">{localSaveError ? t('encounter.local_save_failed')
+        : localSavedAt ? t('encounter.local_saved_at').replace('{time}', formatTime(localSavedAt, lang)) : t('encounter.local_unsaved')}</p>}
+      <ConfirmDialog open={discardLocalOpen} title={t('encounter.local_draft_discard_title')} body={t('encounter.local_draft_discard_body')}
+        confirmLabel={t('encounter.local_draft_discard_confirm')} onConfirm={discardDraft} onCancel={() => setDiscardLocalOpen(false)} />
 
       {draftRestored && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-900">

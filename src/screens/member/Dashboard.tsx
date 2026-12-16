@@ -12,13 +12,14 @@ import { PageHeader } from '../../components/PageHeader';
 import { SectionCard } from '../../components/SectionCard';
 import { EmptyState } from '../../components/EmptyState';
 import { TodoSection } from './TodoSection';
+import { formatDate } from '../../lib/formatDate';
 
 // Tableau de bord (cahier §8.3) : bases possedees + partagees. La creation de base est
 // reservee au role MEDECIN (le staff voit seulement les bases auxquelles il a acces).
 export function Dashboard() {
   const repo = useBaseRepository();
   const { profile } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const online = useOnline();
   const mayCreate = canCreateBase(profile);
   const isMission = isMissionAccount(profile);
@@ -264,7 +265,7 @@ export function Dashboard() {
                     </div>
                     <div className="font-semibold text-slate-900">{m.baseName}</div>
                     <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-400">
-                      <span>{m.patientCount} {t('offline.patients')} · {t('offline.cached_at')} {new Date(m.cachedAt).toLocaleDateString()}</span>
+                      <span>{m.patientCount} {t('offline.patients')} · {t('offline.cached_at')} {formatDate(m.cachedAt, lang)}</span>
                       <span className="text-amber-600 transition motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none">→</span>
                     </div>
                   </button>

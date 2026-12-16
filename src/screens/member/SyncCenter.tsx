@@ -16,6 +16,7 @@ import {
 import { mergeKeepBoth } from '../../domain/conflictMerge';
 import { recentClientErrors } from '../../lib/reportError';
 import { HelpDetails } from '../../components/HelpTip';
+import { formatDateTime } from '../../lib/formatDate';
 
 function conflictValue(value: unknown, field: TemplateField | undefined, unreadable: string, marks: TerminologyMarks): string {
   if (value === null || value === undefined || value === '') return '—';
@@ -60,7 +61,7 @@ function conflictRows(
 // resolution des conflits. La synchro rejoue chaque correction via la RPC validee
 // (verrou optimiste) ; un conflit = la rencontre a change cote serveur entre-temps.
 export function SyncCenter() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const online = useOnline();
   const patients = usePatientRepository();
@@ -162,7 +163,7 @@ export function SyncCenter() {
             {snapshots.map((s) => (
               <li key={s.baseId} className="flex items-center justify-between border-b border-slate-100 pb-1">
                 <span className="font-medium text-slate-600">{s.baseName}</span>
-                <span>{s.patientCount} {t('status.patients')} · {new Date(s.cachedAt).toLocaleString()}</span>
+                <span>{s.patientCount} {t('status.patients')} · {formatDateTime(s.cachedAt, lang)}</span>
               </li>
             ))}
           </ul>
@@ -201,7 +202,7 @@ export function SyncCenter() {
               {errors.slice().reverse().map((e, i) => (
                 <li key={i} className="border-b border-slate-100 pb-1">
                   <span className="font-mono">{e.name}: {e.message}</span>
-                  <span className="ml-2 text-slate-400">{new Date(e.at).toLocaleString()}</span>
+                  <span className="ml-2 text-slate-400">{formatDateTime(e.at, lang)}</span>
                 </li>
               ))}
             </ul>
@@ -282,7 +283,7 @@ async function copyEntry(entry: OutboxEntry): Promise<void> {
 }
 
 function EntryDetails({ entry }: { entry: OutboxEntry }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const stateLabel = entry.state === 'pending' ? t('sync.pending')
     : entry.state === 'syncing' ? t('sync.syncing')
       : entry.state === 'conflict' ? t('sync.conflicts')
@@ -292,10 +293,10 @@ function EntryDetails({ entry }: { entry: OutboxEntry }) {
     <>
       <dl className="mb-2 grid gap-1 text-xs text-slate-500 sm:grid-cols-2">
         <div><dt className="inline font-semibold">{t('sync.state')} : </dt><dd className="inline">{stateLabel}</dd></div>
-        <div><dt className="inline font-semibold">{t('sync.created_at')} : </dt><dd className="inline">{new Date(entry.createdAt).toLocaleString()}</dd></div>
+        <div><dt className="inline font-semibold">{t('sync.created_at')} : </dt><dd className="inline">{formatDateTime(entry.createdAt, lang)}</dd></div>
         <div><dt className="inline font-semibold">Ressource : </dt><dd className="inline font-mono">{entry.encounterId}</dd></div>
         <div><dt className="inline font-semibold">{t('sync.attempts')} : </dt><dd className="inline">{entry.attemptCount ?? 0}</dd></div>
-        <div><dt className="inline font-semibold">{t('offline.expires_at')} : </dt><dd className="inline">{new Date(entry.expiresAt).toLocaleString()}</dd></div>
+        <div><dt className="inline font-semibold">{t('offline.expires_at')} : </dt><dd className="inline">{formatDateTime(entry.expiresAt, lang)}</dd></div>
       </dl>
       {outboxEntryRequiresOnline(entry) ? (
         <p role="alert" className="mb-2 text-xs text-red-700">{t('sync.grouped_requires_online')}</p>
@@ -430,7 +431,7 @@ function IntakeCard({ entry, onRetry, onDiscard }: {
   onRetry: () => Promise<void>;
   onDiscard: (entryId: string) => Promise<number>;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const run = async (action: () => Promise<void>) => {
@@ -459,7 +460,7 @@ function IntakeCard({ entry, onRetry, onDiscard }: {
       )}
       <dl className="mt-2 grid gap-1 text-xs text-slate-500 sm:grid-cols-2">
         <div><dt className="inline font-semibold">{t('sync.attempts')} : </dt><dd className="inline">{entry.attemptCount ?? 0}</dd></div>
-        <div><dt className="inline font-semibold">{t('offline.expires_at')} : </dt><dd className="inline">{new Date(entry.expiresAt).toLocaleString()}</dd></div>
+        <div><dt className="inline font-semibold">{t('offline.expires_at')} : </dt><dd className="inline">{formatDateTime(entry.expiresAt, lang)}</dd></div>
       </dl>
       {entry.lastError && <p role="alert" className="mt-1 text-xs text-red-700"><span className="font-semibold">{t('sync.last_error')} :</span> {entry.lastError}</p>}
       <div className="mt-3 flex flex-wrap gap-2">

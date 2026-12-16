@@ -12,6 +12,7 @@ import { useToast } from '../../components/Toast';
 import { SkeletonList } from '../../components/Skeleton';
 import { PageHeader } from '../../components/PageHeader';
 import { SectionCard } from '../../components/SectionCard';
+import { foldForSearch } from '../../lib/searchText';
 
 // D2 — Courbe d'inclusion : inclusions cumulees par mois vs OBJECTIF date (le graphique de
 // reunion d'etude). Analytique pur (aucune identite). L'objectif est fixe par le proprietaire.
@@ -76,6 +77,10 @@ export function BaseStats() {
   const [currentVersionId, setCurrentVersionId] = useState<string | null>(null);
   const [fieldsByVersion, setFieldsByVersion] = useState<ReadonlyMap<string, readonly TemplateField[]> | null>(null);
 
+  // Base dont les chiffres sont affiches : le squelette ne revient pas apres un enregistrement,
+  // seulement quand on arrive sur une autre base.
+  const [loadedBaseId, setLoadedBaseId] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     if (!baseId) return;
     setLoading(true);
@@ -93,6 +98,7 @@ export function BaseStats() {
       setFieldsByVersion(null);
       setTarget(s.target != null ? String(s.target) : '');
       setTargetDate(s.targetDate ?? '');
+      setLoadedBaseId(baseId);
       setError(null);
     } catch (e) {
       setError(errorMessage(e, tr('common.error')));
@@ -163,13 +169,13 @@ export function BaseStats() {
     };
   }, [completeness]);
 
-  if (loading) return <SkeletonList rows={4} />;
+  if (loading && loadedBaseId !== baseId) return <SkeletonList rows={4} />;
   if (!stats) return error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null;
 
   const pct = stats.target ? Math.min(100, Math.round((stats.total / stats.target) * 100)) : null;
-  const query = completenessQuery.trim().toLocaleLowerCase();
+  const query = foldForSearch(completenessQuery);
   const shownCompleteness = allCompleteness
-    ? completeness.filter((r) => !query || r.label.toLocaleLowerCase().includes(query))
+    ? completeness.filter((r) => !query || foldForSearch(r.label).includes(query))
     : completeness.slice(0, COMPLETENESS_PREVIEW);
   const completenessGroups = allCompleteness && fieldsByVersion
     ? groupCompletenessBySection(shownCompleteness, fieldsByVersion, currentVersionId, t)

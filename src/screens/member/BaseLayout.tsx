@@ -11,6 +11,7 @@ import type { BaseListing } from '../../data/bases';
 import { useTopBar } from '../../components/TopBar';
 import { overflowFadeClass, useOverflowEdges } from '../../lib/useOverflowEdges';
 import { BaseFocusContext, BaseRenamedContext } from './baseFocus';
+import { formatDate } from '../../lib/formatDate';
 
 // La page d'une base tient en QUATRE destinations. Dix onglets de meme poids obligeaient a
 // faire defiler une barre pour atteindre ce qu'on ouvre deux fois par an, alors que la saisie
@@ -33,7 +34,7 @@ export function BaseLayout() {
   const { id } = useParams();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const online = useOnline();
   const bases = useBaseRepository();
   const [terrainMode] = useTerrainMode();
@@ -205,9 +206,9 @@ export function BaseLayout() {
             <Clock size={15} aria-hidden />
             {daysLeft !== null && daysLeft <= 14
               ? t('mission.banner_soon')
-                  .replace('{d}', new Date(missionUntil).toLocaleDateString())
+                  .replace('{d}', formatDate(missionUntil, lang))
                   .replace('{n}', String(Math.max(daysLeft, 0)))
-              : t('mission.banner').replace('{d}', new Date(missionUntil).toLocaleDateString())}
+              : t('mission.banner').replace('{d}', formatDate(missionUntil, lang))}
           </p>
         )}
 
