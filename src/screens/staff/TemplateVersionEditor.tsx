@@ -29,6 +29,7 @@ import { useTopBar } from '../../components/TopBar';
 import { useNarrowViewport } from '../../lib/useNarrowViewport';
 import { overflowFadeClass, useOverflowEdges } from '../../lib/useOverflowEdges';
 import { EditorStructure, editorGroups, type EditorGroup } from './EditorStructure';
+import { foldForSearch } from '../../lib/searchText';
 
 interface Loaded {
   version: TemplateVersion;
@@ -334,14 +335,14 @@ export function TemplateVersionEditor({
 
   const editable = version.status === 'draft';
   const sectionEditingAvailable = editable && !!repo.addSection && !!repo.renameSection && !!repo.deleteSection && !!repo.reorderSections;
-  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const normalizedSearch = foldForSearch(search);
   // Un seul predicat pour la liste ET pour la verification d'apres enregistrement : sans cela,
   // une variable pourrait sortir du filtre sans que l'ecran sache le dire.
   const matchesFilters = (candidate: {
     label: string; fieldKey: string; description?: string | null;
     section: string | null; type: string; scope: string; required: boolean;
   }) => {
-    const haystack = [candidate.label, candidate.fieldKey, candidate.description ?? ''].join(' ').toLocaleLowerCase();
+    const haystack = foldForSearch([candidate.label, candidate.fieldKey, candidate.description ?? ''].join(' '));
     // Le tronc commun est une entree de filtre a part entiere : sans elle, les variables sans
     // section ne sont atteignables que par la recherche.
     const matchesSection = !sectionFilter
@@ -437,17 +438,17 @@ export function TemplateVersionEditor({
       || COLLATOR.compare(a.fieldKey, b.fieldKey));
   // Recherche et filtres de l'espace Regles : ils lisent les LIBELLES des variables et des
   // blocs cites, jamais le JSON de la regle.
-  const ruleNeedle = ruleSearch.trim().toLocaleLowerCase();
+  const ruleNeedle = foldForSearch(ruleSearch);
   const filteredRules = rules.filter((rule) => {
     if (ruleContext) return (!ruleContext.group || rulesForGroup(rule, ruleContext.group))
       && (!ruleContext.field || fields.some((field) => field.fieldKey === ruleContext.field && rulesForField(rule, field)));
     const parts = ruleParticipants(rule.rule);
-    const haystack = [
+    const haystack = foldForSearch([
       ...parts.fields, ...parts.sections,
       ...parts.fields.map((key) => fields.find((field) => field.fieldKey === key)?.label ?? key),
       ...parts.sections.map((key) => sections.find((section) => section.sectionKey === key)?.label ?? key),
       rule.message ?? '',
-    ].join(' ').toLocaleLowerCase();
+    ].join(' '));
     const relation = rule.rule as { if?: { field?: string }; then?: { field?: string }; left_field?: string; right_field?: string };
     return (!ruleNeedle || haystack.includes(ruleNeedle))
       && (!ruleKind || parts.kind === ruleKind)

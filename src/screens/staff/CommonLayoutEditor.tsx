@@ -4,6 +4,7 @@ import type { CommonLayoutPayload, TemplateCommonLayout, TemplateField, Template
 import { findProposalField, isProposalSource } from '../../domain/proposalField';
 import { errorMessage, structuredErrorCode } from '../../lib/errorMessage';
 import { useI18n } from '../../i18n/useI18n';
+import { foldForSearch } from '../../lib/searchText';
 
 type DraftGroup = CommonLayoutPayload['groups'][number];
 type Draft = { defaultKey: string | null; groups: DraftGroup[] };
@@ -111,9 +112,9 @@ export function CommonLayoutEditor({
     .sort((a, b) => a.displayOrder - b.displayOrder || a.sectionKey.localeCompare(b.sectionKey)), [sections]);
   const assigned = useMemo(() => new Set(draft.groups.flatMap((group) => group.fields)), [draft.groups]);
   const unassigned = commonFields.filter((field) => !assigned.has(field.fieldKey));
-  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const normalizedQuery = foldForSearch(query);
   const visible = (field: TemplateField) => !normalizedQuery
-    || [field.label, field.fieldKey].join(' ').toLocaleLowerCase().includes(normalizedQuery);
+    || foldForSearch([field.label, field.fieldKey].join(' ')).includes(normalizedQuery);
 
   const linkedKeys = (fieldKey: string): string[] => {
     const current = fieldByKey.get(fieldKey);

@@ -10,6 +10,7 @@ import type {
   TemplateField, TemplateSection, ValidationRule,
 } from '../../data/types';
 import { RuleSummary } from './RuleForm';
+import { foldForSearch } from '../../lib/searchText';
 
 /** Forme minimale lue dans la règle source : le reste appartient au moteur, pas à cet écran. */
 type ConditionalRule = {
@@ -71,9 +72,9 @@ export function RuleBatchPanel({ versionId, source, fields, sections, repo, onCl
     () => fields.filter((field) => field.fieldKey !== driverKey),
     [fields, driverKey],
   );
-  const needle = query.trim().toLocaleLowerCase();
+  const needle = foldForSearch(query);
   const shown = useMemo(() => candidates.filter((field) => !needle
-    || `${field.label} ${field.fieldKey}`.toLocaleLowerCase().includes(needle)), [candidates, needle]);
+    || foldForSearch(`${field.label} ${field.fieldKey}`).includes(needle)), [candidates, needle]);
   // Regroupées par section : sur un modèle volumineux, une liste plate ne dit pas d'où vient
   // une variable, et deux libellés proches deviennent impossibles à départager.
   const groups = useMemo(() => {

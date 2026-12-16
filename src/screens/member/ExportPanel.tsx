@@ -11,6 +11,7 @@ import { sectionLabel } from '../../domain/templateSections';
 import type { SectionProjectionMode } from '../../domain/export';
 import { HelpTip } from '../../components/HelpTip';
 import { exportDiagnosisCategories, type ExportDiagnosisCategory } from '../../domain/exportCategories';
+import { foldForSearch } from '../../lib/searchText';
 
 function downloadUrl(url: string, filename: string) {
   try {
@@ -49,12 +50,9 @@ function FieldHint({ id, children }: { id: string; children: ReactNode }) {
 }
 
 /** Recherche sans accents ni casse, sur le libelle ou la cle. */
-function normalize(text: string): string {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
 function matches(query: string, ...candidates: string[]): boolean {
-  const q = normalize(query.trim());
-  return q === '' || candidates.some((c) => normalize(c).includes(q));
+  const q = foldForSearch(query);
+  return q === '' || candidates.some((c) => foldForSearch(c).includes(q));
 }
 
 /** Forme des lignes imposee par le modele d'observation : ce n'est jamais une question. */
