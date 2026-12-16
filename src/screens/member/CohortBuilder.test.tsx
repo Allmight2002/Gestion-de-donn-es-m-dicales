@@ -305,15 +305,54 @@ describe('CohortBuilder — variables multivaluees (L23)', () => {
     expect((preview.mock.calls[0][1] as FilterDefinition).conditions[0].op).toBe('has_any');
   });
 
-  // Un diagnostic UNITAIRE est stocke comme un couple { code, libelle } : aucun operateur
-  // existant ne peut le comparer sans mentir. On n'en offre donc aucun, et on le dit.
-  test('un diagnostic a valeur unique n est pas propose au filtrage, et l ecran l explique', async () => {
+  // L34 : le serveur compare desormais le CODE du couple { code, libelle }. Le diagnostic
+  // unitaire retrouve « est », « n'est pas » et « figure dans », la valeur venant du referentiel.
+  test('un diagnostic a valeur unique offre est, n est pas et figure dans', async () => {
     renderBuilder(makeCohorts());
     await chooseField('diagnostic_unique');
 
-    expect(screen.queryByLabelText('Comparaison')).toBeNull();
-    expect(screen.queryByRole('button', { name: /ajouter ce critère/i })).toBeNull();
-    expect(screen.getByText(/non filtrable/i)).toBeInTheDocument();
+    const comparaison = screen.getByLabelText('Comparaison');
+    expect(within(comparaison).getAllByRole('option').map((o) => o.textContent))
+      .toEqual(['est', 'n’est pas', 'figure dans la liste']);
+    expect(screen.queryByText(/non filtrable/i)).toBeNull();
+  });
+
+  test('« n est pas » sur un diagnostic unitaire envoie le CODE choisi dans le referentiel', async () => {
+    const preview = vi.fn(async (_b: string, _f: FilterDefinition) => ({ patientCount: 2, encounterCount: 2 }));
+    renderBuilder(makeCohorts({ preview }));
+    await chooseField('diagnostic_unique');
+    fireEvent.change(screen.getByLabelText('Comparaison'), { target: { value: 'neq' } });
+
+    await userEvent.type(screen.getByRole('combobox', { name: 'Valeur' }), 'extra');
+    await userEvent.click(await screen.findByRole('option', { name: 'Hématome extradural' }));
+    await userEvent.click(screen.getByRole('button', { name: /ajouter ce critère/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Voir le résultat' }));
+
+    await waitFor(() => expect(preview).toHaveBeenCalledTimes(1));
+    expect((preview.mock.calls[0][1] as FilterDefinition).conditions).toEqual([
+      { scope: 'encounter', field: 'diagnostic_unique', op: 'neq', value: 'S06.4' },
+    ]);
+  });
+
+  test('« figure dans » sur un diagnostic unitaire envoie la liste des codes', async () => {
+    const preview = vi.fn(async (_b: string, _f: FilterDefinition) => ({ patientCount: 2, encounterCount: 2 }));
+    renderBuilder(makeCohorts({ preview }));
+    await chooseField('diagnostic_unique');
+    fireEvent.change(screen.getByLabelText('Comparaison'), { target: { value: 'in' } });
+
+    await userEvent.type(screen.getByRole('combobox', { name: 'Valeur' }), 'extra');
+    await userEvent.click(await screen.findByRole('option', { name: 'Hématome extradural' }));
+    await userEvent.type(screen.getByRole('combobox', { name: 'Valeur' }), 'fract');
+    await userEvent.click(await screen.findByRole('option', { name: 'Fracture du fémur' }));
+    await userEvent.click(screen.getByRole('button', { name: /ajouter ce critère/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Voir le résultat' }));
+
+    await waitFor(() => expect(preview).toHaveBeenCalledTimes(1));
+    expect((preview.mock.calls[0][1] as FilterDefinition).conditions).toEqual([
+      { scope: 'encounter', field: 'diagnostic_unique', op: 'in', value: ['S06.4', 'S72.0'] },
+    ]);
+    // La consigne « valeurs separees par des virgules » ne vaut pas pour un choix au referentiel.
+    expect(screen.queryByText(/séparées par des virgules/i)).toBeNull();
   });
 
   test('les autres types gardent exactement leurs comparaisons', async () => {

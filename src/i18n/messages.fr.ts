@@ -1019,6 +1019,10 @@ export const messages = {
     'patient.sort_code': 'Code patient',
     'patient.sort_asc': 'Ordre croissant',
     'patient.sort_desc': 'Ordre décroissant',
+    // L63 — tri par variable patient (contrat serveur L62).
+    'patient.sort_variables': 'Variables du patient',
+    'patient.sort_direction': 'Sens du tri',
+    'patient.sort_unavailable': 'Ce tri n’est plus disponible pour cette base : la liste est revenue à l’ordre de création.',
     'patient.list_loading': 'Chargement des patients…',
     'patient.list_unavailable': 'La liste des patients est indisponible.',
     'patient.list_retry': 'Recharger les patients',
@@ -1800,8 +1804,6 @@ export const messages = {
     'op.has_none': 'ne porte aucun de',
     'cohort.presence_hint':
       'Fiches retenues si un diagnostic choisi y figure, à tout rang.',
-    'cohort.not_filterable':
-      'Non filtrable (risque de résultat faux) : utilisez une variable à plusieurs valeurs.',
     // L35 — variables calculées : la calculatrice, jamais une formule livrée.
     'admin.formula': 'Calcul',
     'admin.formula_category': 'Calcul et formule',

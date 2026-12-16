@@ -2,13 +2,15 @@ import { errorMessage } from '../../lib/errorMessage';
 import { recordRecentBase } from '../../lib/recentBases';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { ArrowDownUp, ChevronRight, Columns3, Download, Plus, Search, Upload, Users } from 'lucide-react';
+import { ArrowDown, ArrowDownUp, ArrowUp, ChevronRight, Columns3, Download, Plus, Search, Upload, Users } from 'lucide-react';
 import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import type { Language } from '../../i18n/messages';
 import { useAuth } from '../../auth/useAuth';
 import { useBaseRepository, usePatientRepository, useTemplateRepository, useViewPreferenceRepository } from '../../data/RepositoryProvider';
 import type { BaseListing, ObservationModel } from '../../data/bases';
-import type { PatientListItem, PatientSortField } from '../../data/patients';
+import { isPatientSortableField, PatientSortUnavailableError } from '../../data/patients';
+import type { FieldType } from '../../data/types';
+import type { PatientListItem, PatientListSort, PatientSortField } from '../../data/patients';
 import { displayFieldValue, terminologyMarks, type TerminologyMarks } from '../../data/types';
 import { getTemplateFields } from '../../data/templates';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -35,8 +37,16 @@ const PAGE_SIZE = 20;
 
 // UX-12(b) : tri de CONSULTATION. Le champ de tri voyage tel quel jusqu'au serveur ; la liste
 // n'expose que des colonnes analytiques, conformement a RG-9.
-type SortChoice = { field: PatientSortField; direction: 'asc' | 'desc' };
-const DEFAULT_SORT: SortChoice = { field: 'created_at', direction: 'asc' };
+// L63 : `key` vaut un tri technique (`created_at`, `patient_code`) ou `field:<cle>` pour une
+// variable patient ordonnee par le serveur (contrat L62, `list_patients_by_field`).
+type SortChoice = { key: string; direction: 'asc' | 'desc' };
+const DEFAULT_SORT: SortChoice = { key: 'created_at', direction: 'asc' };
+const FIELD_SORT_PREFIX = 'field:';
+const sortVariable = (key: string) => (key.startsWith(FIELD_SORT_PREFIX) ? key.slice(FIELD_SORT_PREFIX.length) : null);
+const toListSort = ({ key, direction }: SortChoice): PatientListSort => {
+  const variable = sortVariable(key);
+  return variable !== null ? { variable, direction } : { field: key as PatientSortField, direction };
+};
 
 // Cache local de secours : la source de verite en ligne est la preference serveur par
 // UTILISATEUR et par base. Le cache ne contient que des cles de colonnes, aucune valeur clinique.
@@ -65,14 +75,17 @@ function writeStoredColumns(key: string | null, keys: string[]): void {
 // l'option et non son code -- sinon un libelle corrige resterait invisible ici.
 type Column = {
   id: string; fieldKey: string; label: string;
-  type?: string; allowedValues?: unknown; allowedOptions?: unknown;
+  type?: string; allowedValues?: unknown; allowedOptions?: unknown; isMultiple?: boolean;
 };
 const toColumn = (
-  f: { id: string; fieldKey: string; label: string; type?: string; allowedValues?: unknown; allowedOptions?: unknown },
+  f: { id: string; fieldKey: string; label: string; type?: string; allowedValues?: unknown; allowedOptions?: unknown; isMultiple?: boolean },
 ): Column => ({
   id: f.id, fieldKey: f.fieldKey, label: f.label,
-  type: f.type, allowedValues: f.allowedValues, allowedOptions: f.allowedOptions,
+  type: f.type, allowedValues: f.allowedValues, allowedOptions: f.allowedOptions, isMultiple: f.isMultiple,
 });
+/** L63 : seules les variables que le serveur sait ordonner sont proposees au tri. */
+const isSortableColumn = (column: Column) => !!column.type
+  && isPatientSortableField({ scope: 'patient', type: column.type as FieldType, isMultiple: column.isMultiple });
 const sortByOrder = <T extends { displayOrder: number }>(a: T, b: T) => a.displayOrder - b.displayOrder;
 // Patient du cache -> item de liste : identite TOUJOURS nulle hors-ligne (jamais mise en cache).
 const offlineItem = (p: OfflinePatient): PatientListItem => ({
@@ -111,6 +124,8 @@ export function BaseHome() {
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [sort, setSort] = useState<SortChoice>(DEFAULT_SORT);
+  // L63 : le serveur a refuse le tri par variable ; l'ecran est revenu au tri par defaut et le dit.
+  const [sortUnavailable, setSortUnavailable] = useState(false);
   // Copie hors-ligne (controles disponibles en ligne).
   const [cachedMeta, setCachedMeta] = useState<OfflineMeta | null>(null);
   const [saving, setSaving] = useState(false);
@@ -130,7 +145,7 @@ export function BaseHome() {
   const [context, setContext] = useState(id);
   if (context !== id) {
     setContext(id);
-    setPage(0); setSearch(''); setAppliedSearch(''); setSort(DEFAULT_SORT);
+    setPage(0); setSearch(''); setAppliedSearch(''); setSort(DEFAULT_SORT); setSortUnavailable(false);
     setRows([]); setTotal(0); setBaseName(''); setListing(null); setError(null); setLoadFailed(false);
   }
 
@@ -245,7 +260,7 @@ export function BaseHome() {
                 }))))
           : patients.listPatientsPage(id, PAGE_SIZE, page * PAGE_SIZE, {
             codeQuery: appliedSearch || null,
-            sort: { field: sort.field, direction: sort.direction },
+            sort: toListSort({ key: sort.key, direction: sort.direction }),
           }),
       ]);
       if (isCancelled()) return;
@@ -260,7 +275,17 @@ export function BaseHome() {
         setBaseName(b.base.name);
         recordRecentBase(id, b.base.name); // UI-1 : navigation laterale « bases recentes »
       }
-      if (pageResult.status === 'rejected') throw pageResult.reason;
+      if (pageResult.status === 'rejected') {
+        // L63 : variable retiree, devenue non ordonnable ou serveur anterieur a L62. La liste
+        // revient au tri par defaut, premiere page, plutot que de rester en erreur.
+        if (pageResult.reason instanceof PatientSortUnavailableError && sortVariable(sort.key) !== null) {
+          setSortUnavailable(true);
+          setSort(DEFAULT_SORT);
+          setPage(0);
+          return;
+        }
+        throw pageResult.reason;
+      }
       const pageRes = pageResult.value;
       // Une page devenue vide (suppression, filtre) est recalee sur la derniere page existante :
       // rester sur une page qui n'existe plus donnerait une liste vide sans explication.
@@ -323,7 +348,7 @@ export function BaseHome() {
     } finally {
       if (!isCancelled()) setLoading(false);
     }
-  }, [id, page, online, bases, templates, patients, viewPreferences, queueColumnSave, appliedSearch, sort.field, sort.direction, columnsKey, profile?.globalRole, intakeEnabled, tr]);
+  }, [id, page, online, bases, templates, patients, viewPreferences, queueColumnSave, appliedSearch, sort.key, sort.direction, columnsKey, profile?.globalRole, intakeEnabled, tr]);
 
   useEffect(() => {
     let cancelled = false;
@@ -485,7 +510,13 @@ export function BaseHome() {
     writeStoredColumns(columnsKey, next);
     if (online && !offlineView) queueColumnSave(next);
   };
-  const changeSort = (next: SortChoice) => { setSort(next); setPage(0); };
+  const changeSort = (next: SortChoice) => { setSort(next); setPage(0); setSortUnavailable(false); };
+  const sortableFields = fields.filter(isSortableColumn);
+  const sortLabel = (key: string) => {
+    const variable = sortVariable(key);
+    if (variable === null) return t(key === 'patient_code' ? 'patient.sort_code' : 'patient.sort_created');
+    return fields.find((field) => field.fieldKey === variable)?.label ?? variable;
+  };
   // Deux acces a la pagination, deux informations differentes : en tete, la position dans
   // l'ensemble des resultats ; en pied, la plage affichee. Un meme texte rendu deux fois
   // n'aiderait ni la lecture ni les technologies d'assistance.
@@ -655,17 +686,32 @@ export function BaseHome() {
                     explicite evite de confondre ce tri avec le champ Code patient. */}
                 <label className="form-label" htmlFor="patient-sort">{t('patient.sort')}
                   <select id="patient-sort" className="input" aria-label={t('patient.sort')}
-                    value={sort.field} disabled={identitySearchAvailable && searching}
-                    onChange={(event) => changeSort({ ...sort, field: event.target.value as PatientSortField })}>
+                    value={sort.key} disabled={identitySearchAvailable && searching}
+                    onChange={(event) => changeSort({ ...sort, key: event.target.value })}>
                     <option value="created_at">{t('patient.sort_created')}</option>
                     <option value="patient_code">{t('patient.sort_code')}</option>
+                    {/* L63 : variables patient ordonnees par le serveur (contrat L62). */}
+                    {sortableFields.length > 0 && (
+                      <optgroup label={t('patient.sort_variables')}>
+                        {sortableFields.map((field) => (
+                          <option key={field.id} value={`${FIELD_SORT_PREFIX}${field.fieldKey}`}>{field.label}</option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                 </label>
-                <button type="button" className="btn-secondary w-full"
-                  onClick={() => changeSort({ ...sort, direction: sort.direction === 'asc' ? 'desc' : 'asc' })}>
-                  <ArrowDownUp size={16} aria-hidden />
-                  {sort.direction === 'asc' ? t('patient.sort_asc') : t('patient.sort_desc')}
-                </button>
+                {/* L63 : deux actions explicites ; l'etat actif est annonce par aria-pressed. */}
+                <div role="group" aria-label={t('patient.sort_direction')} className="grid grid-cols-2 gap-2">
+                  {(['asc', 'desc'] as const).map((direction) => (
+                    <button key={direction} type="button" aria-pressed={sort.direction === direction}
+                      disabled={identitySearchAvailable && searching}
+                      className={sort.direction === direction ? 'btn-primary' : 'btn-secondary'}
+                      onClick={() => { if (sort.direction !== direction) changeSort({ ...sort, direction }); }}>
+                      {direction === 'asc' ? <ArrowUp size={16} aria-hidden /> : <ArrowDown size={16} aria-hidden />}
+                      {t(direction === 'asc' ? 'patient.sort_asc' : 'patient.sort_desc')}
+                    </button>
+                  ))}
+                </div>
               </Menu>
             )}
             {fields.length > 0 && (
@@ -714,9 +760,12 @@ export function BaseHome() {
           <p className="text-xs text-slate-500">
             {t('patient.list_count').replace('{n}', String(total))}
             {!offlineView && !(identitySearchAvailable && searching) && ` · ${t('patient.sort_summary')
-              .replace('{field}', t(sort.field === 'patient_code' ? 'patient.sort_code' : 'patient.sort_created'))
+              .replace('{field}', sortLabel(sort.key))
               .replace('{direction}', t(sort.direction === 'asc' ? 'patient.sort_asc' : 'patient.sort_desc').toLocaleLowerCase())}`}
           </p>
+          {sortUnavailable && (
+            <p role="status" className="text-xs text-amber-700">{t('patient.sort_unavailable')}</p>
+          )}
           {columnsSyncError && (
             <p role="status" className="text-xs text-amber-700">{t('patient.columns_sync_error')}</p>
           )}
