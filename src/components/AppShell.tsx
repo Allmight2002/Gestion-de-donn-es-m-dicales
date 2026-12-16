@@ -69,7 +69,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const conflictCount = outboxEntries.filter((e) => e.state === 'conflict').length;
   const rejectedCount = outboxEntries.filter((e) => e.state === 'rejected').length;
   const syncing = useRef(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  // Le tiroir appartient a la page ou il a ete ouvert : un retour arriere du navigateur (ou
+  // toute navigation qui ne passe pas par un lien du tiroir) le ferme, au lieu de le laisser
+  // posé sur la page suivante avec le defilement verrouille.
+  const [drawerOpenAt, setDrawerOpenAt] = useState<string | null>(null);
+  const drawerOpen = drawerOpenAt === pathname;
+  const setDrawerOpen = (open: boolean) => setDrawerOpenAt(open ? pathname : null);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(initialDesktopSidebarOpen);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -122,13 +127,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (!drawerOpen) return;
     const previous = document.body.style.overflow;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDrawerOpen(false);
+      if (event.key === 'Escape') setDrawerOpenAt(null);
     };
+    // Le tiroir est masque a partir de `lg` : une tablette tournee en paysage le cachait sans
+    // le fermer, et la page restait impossible a faire defiler.
+    const wide = typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 1024px)') : null;
+    const closeWhenWide = () => { if (wide?.matches) setDrawerOpenAt(null); };
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', closeOnEscape);
+    wide?.addEventListener?.('change', closeWhenWide);
     return () => {
       document.body.style.overflow = previous;
       document.removeEventListener('keydown', closeOnEscape);
+      wide?.removeEventListener?.('change', closeWhenWide);
     };
   }, [drawerOpen]);
 

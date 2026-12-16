@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vite
 import type { ReactNode } from 'react';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useNavigate } from 'react-router';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { AuthProvider } from '../auth/AuthProvider';
 import { RepositoryProvider } from '../data/RepositoryProvider';
@@ -344,5 +344,57 @@ describe('AppShell — barre haute contextuelle (T1-B)', () => {
     expect(header.getByRole('link', { name: 'Registre clinique' })).toHaveAttribute('href', '/');
     expect(header.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument();
     expect(header.queryByRole('button', { name: 'Plus d’actions' })).not.toBeInTheDocument();
+  });
+});
+
+describe('AppShell : tiroir mobile', () => {
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    setOfflineUser(null);
+    vi.unstubAllGlobals();
+    document.body.style.overflow = '';
+  });
+
+  function GoElsewhere() {
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate('/templates')}>Aller ailleurs</button>;
+  }
+
+  test('une navigation hors du tiroir (retour arriere) le ferme et libere le defilement', async () => {
+    setOfflineUser('u-drawer');
+    renderShell({ id: 'u-drawer', fullName: 'Dr Drawer', globalRole: 'medecin', language: 'fr' }, undefined, '/', <GoElsewhere />);
+    await screen.findByText('Dr Drawer');
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir le menu' }));
+    expect(screen.getByRole('dialog', { name: 'Ouvrir le menu' })).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('hidden');
+    await userEvent.click(screen.getByRole('button', { name: 'Aller ailleurs' }));
+    expect(screen.queryByRole('dialog', { name: 'Ouvrir le menu' })).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  test('passer en grand ecran (tablette tournee) ferme le tiroir masque', async () => {
+    const listeners = new Set<() => void>();
+    const media = {
+      matches: false,
+      media: '(min-width: 1024px)',
+      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    };
+    vi.stubGlobal('matchMedia', (query: string) => (query === '(min-width: 1024px)'
+      ? media
+      : { matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    setOfflineUser('u-rotate');
+    renderShell({ id: 'u-rotate', fullName: 'Dr Rotate', globalRole: 'medecin', language: 'fr' });
+    await screen.findByText('Dr Rotate');
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir le menu' }));
+    expect(document.body.style.overflow).toBe('hidden');
+    act(() => {
+      media.matches = true;
+      listeners.forEach((listener) => listener());
+    });
+    expect(screen.queryByRole('dialog', { name: 'Ouvrir le menu' })).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
+    expect(listeners.size).toBe(0);
   });
 });
