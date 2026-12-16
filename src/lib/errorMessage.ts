@@ -7,34 +7,34 @@
 // hors-ligne (offline.ts, isConflict) lit err.message BRUT et n'est donc pas affectee.
 function humanize(message: string): string {
   if (/L69_OPERATION_MISMATCH/i.test(message)) {
-    return 'Cette occurrence est liee a une autre operation. Rechargez la fiche avant de reessayer.';
+    return 'Cette occurrence est liée à une autre opération. Rechargez la fiche avant de réessayer.';
   }
   if (/L69_OPERATION_INCOMPLETE/i.test(message)) {
-    return "Le serveur n'a pas confirme cette occurrence. Reprenez la ligne pour retrouver son etat avant de continuer.";
+    return "Le serveur n'a pas confirmé cette occurrence. Reprenez la ligne pour retrouver son état avant de continuer.";
   }
   if (/L69_OPERATION_INVALID/i.test(message)) {
-    return "Cette occurrence ne respecte pas les parametres attendus et n'a pas ete enregistree.";
+    return "Cette occurrence ne respecte pas les paramètres attendus et n'a pas été enregistrée.";
   }
   if (/L69_OCCURRENCE_PATIENT_NOT_FOUND/i.test(message)) {
-    return "Le patient associe a cette occurrence n'existe plus. Rechargez la fiche avant de continuer.";
+    return "Le patient associé à cette occurrence n'existe plus. Rechargez la fiche avant de continuer.";
   }
   if (/WRITE_NOT_FOUND/i.test(message)) {
     return "La ressource n'existe plus. Rechargez la page avant de continuer.";
   }
   if (/WRITE_FORBIDDEN/i.test(message)) {
-    return "L'enregistrement a ete refuse : vos droits ou votre affectation ont change.";
+    return "L'enregistrement a été refusé : vos droits ou votre affectation ont changé.";
   }
   if (/WRITE_STALE/i.test(message)) {
-    return 'Ces donnees ont ete modifiees entre-temps. Rechargez la page avant de reessayer.';
+    return 'Ces données ont été modifiées entre-temps. Rechargez la page avant de réessayer.';
   }
   if (/WRITE_INVALID_STATE/i.test(message)) {
-    return "Cette operation n'est plus possible dans l'etat actuel de la ressource. Rechargez la page.";
+    return "Cette opération n'est plus possible dans l'état actuel de la ressource. Rechargez la page.";
   }
   if (/WRITE_INVALID_INPUT/i.test(message)) {
-    return "Les donnees envoyees ne respectent pas la structure attendue et n'ont pas ete enregistrees.";
+    return "Les données envoyées ne respectent pas la structure attendue et n'ont pas été enregistrées.";
   }
   if (/WRITE_FAILED/i.test(message)) {
-    return "L'enregistrement n'a pas pu etre confirme. Aucun succes n'est affiche ; rechargez avant de reessayer.";
+    return "L'enregistrement n'a pas pu être confirmé. Aucun succès n'est affiché ; rechargez avant de réessayer.";
   }
   if (/CONFLIT_VERSION/i.test(message)) {
     return 'Cette rencontre a été modifiée entre-temps (autre utilisateur ou autre onglet). '

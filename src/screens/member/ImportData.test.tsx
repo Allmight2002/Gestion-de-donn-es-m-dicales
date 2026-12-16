@@ -187,7 +187,7 @@ describe('ImportData (ecran d import)', () => {
 
     await waitFor(() => expect(importRecords).toHaveBeenCalledTimes(2));
     expect(importRecords.mock.calls.map((call) => call[1].length)).toEqual([300, 1]);
-    expect(await screen.findByText(/premiere ligne 1/i)).toBeInTheDocument();
+    expect(await screen.findByText(/première ligne 1/i)).toBeInTheDocument();
     expect(screen.getByText(/Ligne 301/i)).toHaveTextContent(/double dans le fichier/i);
   });
 

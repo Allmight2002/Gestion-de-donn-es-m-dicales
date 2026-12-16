@@ -112,7 +112,7 @@ export function BaseSettings() {
   const doDownloadSnapshot = useCallback(async () => {
     if (!id) return;
     if (!isOfflineEnabled()) {
-      setError('Mode hors-ligne desactive par la politique de securite de cet environnement.');
+      setError(t('offline.disabled_by_policy'));
       return;
     }
     setSaving(true);

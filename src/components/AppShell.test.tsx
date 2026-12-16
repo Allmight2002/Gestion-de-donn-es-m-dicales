@@ -398,3 +398,29 @@ describe('AppShell : tiroir mobile', () => {
     expect(listeners.size).toBe(0);
   });
 });
+
+describe('AppShell : bandeau hors connexion quand le mode hors-ligne est interdit', () => {
+  afterEach(() => {
+    vi.stubEnv('VITE_OFFLINE_MODE', 'demo');
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true });
+    localStorage.clear();
+    sessionStorage.clear();
+    setOfflineUser(null);
+  });
+
+  // Ce bandeau etait ecrit en dur, en francais et sans accents, meme en anglais.
+  test('le bandeau suit la langue choisie', async () => {
+    vi.stubEnv('VITE_OFFLINE_MODE', 'disabled');
+    localStorage.setItem('registre.lang', 'en');
+    setOfflineUser('u-en');
+    renderShell({ id: 'u-en', fullName: 'Dr English', globalRole: 'medecin', language: 'en' });
+    await screen.findByText('Dr English');
+    act(() => {
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false });
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(await screen.findByText('Offline: local storage of medical data is disabled by the security policy.'))
+      .toBeInTheDocument();
+    expect(screen.queryByText(/stockage local/)).not.toBeInTheDocument();
+  });
+});

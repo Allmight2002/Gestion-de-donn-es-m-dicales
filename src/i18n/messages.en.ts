@@ -1466,6 +1466,8 @@ export const messages = {
     'curdecision.rejected': 'Rejected',
     'offline.badge': 'Offline',
     'offline.banner': 'You are offline — viewing saved bases (analytical data only, no identity or images).',
+    'offline.banner_disabled': 'Offline: local storage of medical data is disabled by the security policy.',
+    'offline.disabled_by_policy': 'Offline mode is disabled by this environment’s security policy.',
     'offline.shell_incomplete': 'Offline preparation incomplete',
     'offline.shell_hint': 'Opening without network not guaranteed: reload while signed in, then check again.',
     'offline.shell_unsupported': 'This browser does not support offline operation.',
