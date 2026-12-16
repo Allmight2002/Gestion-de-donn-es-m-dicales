@@ -1789,8 +1789,6 @@ export const messages = {
     'op.has_none': 'carries none of',
     'cohort.presence_hint':
       'Records kept if a chosen diagnosis appears, at any rank.',
-    'cohort.not_filterable':
-      'Not filterable (risk of a wrong result): use a multi-value variable.',
     // L35 — calculated variables: the calculator, never a formula we ship.
     'admin.formula': 'Calculation',
     'admin.formula_category': 'Calculation and formula',

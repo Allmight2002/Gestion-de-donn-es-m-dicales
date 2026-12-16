@@ -1798,8 +1798,6 @@ export const messages = {
     'op.has_none': 'ne porte aucun de',
     'cohort.presence_hint':
       'Fiches retenues si un diagnostic choisi y figure, à tout rang.',
-    'cohort.not_filterable':
-      'Non filtrable (risque de résultat faux) : utilisez une variable à plusieurs valeurs.',
     // L35 — variables calculées : la calculatrice, jamais une formule livrée.
     'admin.formula': 'Calcul',
     'admin.formula_category': 'Calcul et formule',

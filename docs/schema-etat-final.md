@@ -4,7 +4,7 @@
 > migrations (forward-only) sans avoir à les rejouer de tête. À régénérer après chaque
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
-- Dernière migration incluse : `20261012090000_record_widened_option_lists.sql`
+- Dernière migration incluse : `20261216200000_l34_jsonb_matches_code.sql`
 - Tables : 61 · Policies RLS : 76 · Triggers : 154 · Fonctions : 457
 
 ## Tables (colonnes, RLS, policies, triggers)
