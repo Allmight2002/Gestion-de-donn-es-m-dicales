@@ -3461,3 +3461,25 @@ aucune modification cloud. Les modifications locales d'autres lots présentes da
 partagé (`templates.ts`, `AccessManagement.tsx`, `test/harness/db.ts`, migration et tests des
 groupes répétables, `schema-etat-final.md`, `security-definer-allowlist.json`) n'ont pas été
 touchées.
+
+## L65 — preuves intégrées de la liste patient (2026-12-16)
+
+### Ce qui a été fait
+
+Validation seule, sans changement de produit, sur `develop` à `db1cf84`. Deux tests ajoutés
+pour les cas que les suites L61 à L64 ne couvraient pas avec des rôles réels :
+`test/l65-patient-list-proofs.test.ts` (accès direct à `patient_identity`, révocation après une
+recherche nominative, journal et instantané hors ligne sans nom ni terme, mesure de recherche)
+et `src/screens/member/BaseHomeNoLeak.test.tsx` (adresse et stockage du navigateur sans le terme).
+Tableau complet : [l65-preuves-liste-patients.md](l65-preuves-liste-patients.md).
+
+### Résultat
+
+P01 à P08 réussis localement : 9 fichiers, 106 tests réussis, 2 mesures lancées à part. Mesures à
+20 000 patients fictifs : tri par variable texte 511 ms, autres tris 96 à 142 ms, recherche globale
+185 à 239 ms.
+
+### Limites
+
+La colonne « Nom complet » n'est pas implémentée et attend une décision produit. Aucun parcours
+navigateur (Chromium non téléchargeable dans l'environnement), aucune validation sur la cible.
