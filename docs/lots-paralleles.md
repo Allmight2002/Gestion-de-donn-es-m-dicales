@@ -194,7 +194,7 @@ analytique explicite la justifie.
 | ~~L31~~ | ~~Sections personnalisables~~ | **Livré le 2026-08-15** (`template_section` rattachée à la version, `section` conservé en miroir du code) | — |
 | ~~L32~~ | ~~Affichage conditionnel~~ | **Livré le 2026-08-15** (valeur masquée effacée, jamais en silence) | — |
 | ~~L33~~ | ~~Raisons de valeur manquante par variable~~ | **Livré le 2026-08-14** (`refus` et `non_documente` ajoutés ; `allow_missing_codes` conservé en miroir) | — |
-| **L34** | Filtre d'une variable Diagnostic à valeur unique | migration (`jsonb_matches`), `CohortBuilder.tsx` | L24, L25 (L26 étant clos, sa contrainte d'exclusion tombe) |
+| ~~L34~~ | ~~Filtre d'une variable Diagnostic à valeur unique~~ | **Implémenté localement le 2026-12-16, non déployé** (voie A : `eq`/`neq`/`in` corrigés en place, migration `20261216200000`) ; `CohortBuilder.tsx` | — |
 | ~~L35~~ | ~~Variables calculées : arithmétique définie par l'utilisateur~~ | **Livré le 2026-08-21** (migrations `20260820120000`, `20260821120000`, `20260821130000`, évaluateur partagé navigateur/Edge) | — |
 | ~~L36~~ | ~~Parité d'export des listes à choix multiples~~ | **Livré le 2026-08-20 dans le profil Export complet ; requalifié par L47 le 2026-08-24** | — |
 | ~~L37~~ | ~~Feuille de fréquences prête à l'analyse~~ | **Écarté du profil Analyse le 2026-08-24** ; à réévaluer seulement sur besoin analytique explicite | — |
@@ -223,7 +223,7 @@ analytique explicite la justifie.
 | ~~L60~~ | ~~Blocs réutilisables : reconnexion de la règle d’activation~~ | **Implémenté localement** ; chemin de règles existant, sans RPC parallèle | Non déployé |
 | **L61** | Liste patient : stabiliser et prouver le socle colonnes/recherche par code/tri technique déjà présent | `BaseHome.tsx`, `patients.ts`, `Patients.test.tsx`, documentation | **Socle prouvé localement le 2026-09-20** (un écart corrigé : repli de session quand le stockage refuse) ; **preuve navigateur toujours due**. Débloque L62 |
 | **L62** | Liste patient : contrat serveur de tri par variable analytique | migration/RPC si nécessaire, `patients.ts`, tests DB et snapshot | **après L61** ; jamais avec L42, L56 ou un autre lot modifiant les RPC/repository patients |
-| **L63** | Liste patient : sélecteur de variable et deux sens de tri accessibles | `BaseHome.tsx`, `Patients.test.tsx`, i18n | **après L62** ; jamais avec L61/L64 (même écran) |
+| ~~L63~~ | ~~Liste patient : sélecteur de variable et deux sens de tri accessibles~~ | **Implémenté localement le 2026-12-16, non déployé** ; `BaseHome.tsx`, `BaseHomeSort.test.tsx`, i18n. Parcours navigateur et largeur mobile réelle laissés à L65 | — |
 | **L64** | Liste patient : nom complet sélectionnable et recherche nominative auditée | migration/RPC, `patients.ts`, `BaseHome.tsx`, allowlist/ACL, tests DB/web | **après L63** ; jamais en parallèle avec un lot identité ou `BaseHome` |
 | **L65** | Liste patient : preuves intégrées, performance et clôture documentaire | tests web/DB/ACL/browser, documentation | **après L61 à L64** ; validation seule, sans élargir le produit |
 | ~~L66~~ | ~~Groupes répétables : socle serveur (`is_repeatable`, `group_section_key`, règle d’applicabilité, RPC, gardes)~~ | **Implémenté localement, non déployé** ; migration `20260918191752_repeatable_groups.sql`, preuves ci-dessous | Débloque L67 à L71 |
@@ -761,7 +761,24 @@ manquent à un registre clinique : **refus** du patient et **non documenté** �
 Les codes existants ne changent ni de nom ni de sens : la migration est additive et les données
 déjà saisies restent lisibles telles quelles.
 
-### L34 — Filtre d'une variable Diagnostic à valeur unique
+### ~~L34 — Filtre d'une variable Diagnostic à valeur unique~~ — **implémenté localement le 2026-12-16, non déployé**
+
+> **Décision du porteur (2026-12-16) : voie A**, corriger `eq`, `neq` et `in` en place. La
+> migration additive `20261216200000_l34_jsonb_matches_code.sql` redéfinit `jsonb_matches` : une
+> valeur objet se compare par sa clé `code` ; un code de donnée manquante (`__missing__`) ou un
+> texte non codé ne correspond à aucune de ces trois comparaisons ; une valeur scalaire ou une
+> clé absente garde le comportement antérieur ; `has_any`/`has_none` sont inchangés.
+> `CohortBuilder.tsx` rend « est », « n'est pas » et « figure dans » au diagnostic unitaire, la
+> valeur se choisissant dans le référentiel avec `TerminologyInput` ; la clé
+> `cohort.not_filterable` disparaît. Tests : `test/cohort-diagnosis-single.test.ts` (dont une
+> cohorte figée avant la migration, inchangée après) et `CohortBuilder.test.tsx`.
+>
+> **Effet sur l'existant** : une cohorte DYNAMIQUE dont un critère `eq`/`neq`/`in` porte sur une
+> variable Diagnostic change de population (elle était fausse). Une cohorte dynamique dont un
+> critère `neq` porte sur une variable scalaire exclut désormais les fiches marquées « donnée
+> manquante ». Les cohortes FIGÉES ne bougent pas. L'inventaire des cohortes concernées se fait
+> en lecture seule, par le porteur, avec la requête jointe à la PR ; elle n'a été exécutée que sur
+> une base de test locale.
 
 Défaut **antérieur** à la famille L20-L26, nommé pendant L23 le 2026-08-18 et volontairement non
 corrigé par lui. `jsonb_matches` compare `p_data ->> field` ; or une variable Diagnostic à valeur

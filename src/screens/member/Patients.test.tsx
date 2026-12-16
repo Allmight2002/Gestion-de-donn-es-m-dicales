@@ -607,8 +607,10 @@ describe('BaseHome (liste patients)', () => {
     expect(listPatientsPage.mock.calls.at(-1)?.[2]).toBe(0);
 
     // La liste se recharge : le menu se referme, on le rouvre pour inverser l'ordre.
+    // L63 : deux actions explicites, l'etat actif annonce par aria-pressed.
     await userEvent.click(await screen.findByRole('button', { name: 'Changer le tri' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Ordre croissant' }));
+    expect(screen.getByRole('button', { name: 'Ordre croissant' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Ordre décroissant' }));
     await waitFor(() => expect(listPatientsPage.mock.calls.at(-1)?.[3]?.sort?.direction).toBe('desc'));
   });
 
