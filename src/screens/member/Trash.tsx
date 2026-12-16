@@ -1,7 +1,6 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useBaseRepository, useFormPreparationRepository } from '../../data/RepositoryProvider';
 import type { DeletedBase } from '../../data/bases';
 import type { PurgeChallengeReceipt } from '../../data/formPreparations';
@@ -48,7 +47,7 @@ export function Trash() {
   const purgeConfirmed = useRef(false);
   const purgeDialogBaseId = useRef<string | null>(null);
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
 
   const reload = useCallback(async () => {
     if (!online) {
@@ -65,8 +64,7 @@ export function Trash() {
     } finally {
       setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo, online, t]);
+  }, [repo, online, msg]);
 
   useEffect(() => {
     void reload();

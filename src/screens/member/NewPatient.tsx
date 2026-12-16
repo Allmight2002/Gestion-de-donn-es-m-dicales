@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Send } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage, useStableTranslator } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { isMissionAccount } from '../../auth/logic';
 import { useBaseRepository, useCurationRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
@@ -60,6 +59,7 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
   const { id: baseId } = useParams();
   const navigate = useNavigate();
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const online = useOnline();
   const [useLocalSupport] = useState(() => !online && isOfflineIntakeEnabled() && mode === 'manual');
   const bases = useBaseRepository();
@@ -115,7 +115,7 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
   // Fiche deja creee : elle EXISTE cote serveur. Une reprise rejoue les occurrences restantes
   // et ne repasse JAMAIS par `create_patient` — sans quoi une seconde fiche apparaitrait.
   const [createdPatient, setCreatedPatient] = useState<{ id: string; code: string | null } | null>(null);
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
   const labelOf = (key: string) => fields.find((f) => f.fieldKey === key)?.label ?? key;
   const { track: trackVisibilityWithdrawal } = useVisibilityWithdrawal(rules, fields, sections);
   // Une ligne tamponnee non ecrite est une saisie en cours : quitter l'ecran doit la signaler,
@@ -142,8 +142,7 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
         ? { ...field, description: [t('entryform.dependency'), field.description].filter(Boolean).join(' — ') }
         : field),
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entry.selected, fields, rules, sections]);
+  }, [entry.selected, fields, rules, sections, t]);
   const shortRules = useMemo(() => visibilityOnlyRules(rules), [rules]);
   const shownKeys = shortForm?.editableKeys ?? null;
   const entryValues = useMemo(() => withoutUnshownProposals(permanent, prefilled, shownKeys), [permanent, prefilled, shownKeys]);
@@ -205,7 +204,7 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
       if (!online && isOfflineIntakeEnabled()) {
         const ctx = await intakeContextCache.get(baseId);
         if (!ctx) {
-          setError(t('intake.context_required'));
+          setError(tr('intake.context_required'));
           return;
         }
         applyIntakeContext(ctx);
@@ -215,7 +214,7 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
       }
       const base = await bases.getBase(baseId);
       if (!base?.base.currentTemplateVersionId) {
-        setError(t('common.error'));
+        setError(tr('common.error'));
         return;
       }
       // L32 : les regles d'affichage voyagent avec les champs ; sans elles l'ecran de creation
@@ -250,8 +249,7 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, bases, templates, patients, online]);
+  }, [baseId, bases, templates, online, msg, tr]);
 
   useEffect(() => {
     if (loadedFor.current !== baseId) void load();

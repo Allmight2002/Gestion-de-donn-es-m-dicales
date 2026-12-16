@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
   Download,
@@ -12,9 +12,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { errorMessage } from '../../lib/errorMessage';
 import { formatDate } from '../../lib/formatDate';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useBaseRepository, useCohortRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { CohortSummary, FilterCondition, FilterDefinition, FilterOp } from '../../data/cohorts';
 import { getTemplateFields } from '../../data/templates';
@@ -95,9 +94,10 @@ export function CohortBuilder() {
   const [freezeCandidate, setFreezeCandidate] = useState<FreezeCandidate | null>(null);
   const [deleteCandidate, setDeleteCandidate] = useState<CohortSummary | null>(null);
 
-  const msg = (value: unknown) => errorMessage(value, t('common.error'));
+  const msg = useErrorMessage();
   const selectedField = fields.find((field) => field.fieldKey === draftField);
-  const availableOps = operatorsFor(selectedField);
+  // Memoise : l'effet de resynchronisation ci-dessous en depend (L41).
+  const availableOps = useMemo(() => operatorsFor(selectedField), [selectedField]);
   const isPresenceOp = draftOp === 'has_any' || draftOp === 'has_none';
   /** Une variable sans aucun operateur offert n'est pas filtrable : voir `operatorsFor`. */
   const filterable = availableOps.length > 0;
@@ -133,8 +133,7 @@ export function CohortBuilder() {
     } catch (value) {
       setError(msg(value));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, bases, templates, cohorts]);
+  }, [baseId, bases, templates, cohorts, msg]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -142,11 +141,9 @@ export function CohortBuilder() {
   // resynchronisation, une base dont la premiere variable est un diagnostic multivalue
   // afficherait « porte au moins un de » pendant que l'etat dit encore `eq` -- et c'est un
   // `eq` qui partirait dans le critere, silencieusement faux.
-  const opsKey = availableOps.join(',');
   useEffect(() => {
     if (availableOps.length > 0 && !availableOps.includes(draftOp)) setDraftOp(availableOps[0]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opsKey]);
+  }, [availableOps, draftOp]);
 
   function resetBuilder() {
     setConditions([]);

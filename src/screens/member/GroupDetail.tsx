@@ -1,7 +1,7 @@
 import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useBaseRepository, useGroupRepository } from '../../data/RepositoryProvider';
 import type { GroupBase } from '../../data/groups';
 import type { BaseListing } from '../../data/bases';
@@ -13,6 +13,7 @@ import { SkeletonList } from '../../components/Skeleton';
 export function GroupDetail() {
   const { groupId } = useParams();
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const navigate = useNavigate();
   const groups = useGroupRepository();
   const bases = useBaseRepository();
@@ -35,10 +36,9 @@ export function GroupDetail() {
       setGroupBases(gb);
       setMyBases(mine);
       setError(null);
-    } catch (e) { setError(errorMessage(e, t('common.error'))); }
+    } catch (e) { setError(errorMessage(e, tr('common.error'))); }
     finally { setLoading(false); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupId, groups, bases]);
+  }, [groupId, groups, bases, tr]);
 
   useEffect(() => { void load(); }, [load]);
 

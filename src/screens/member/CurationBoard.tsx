@@ -2,7 +2,7 @@ import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ClipboardList } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { useCurationRepository } from '../../data/RepositoryProvider';
 import type { CurationTaskItem } from '../../data/curation';
@@ -17,6 +17,7 @@ export function CurationBoard() {
   const { id: baseId } = useParams();
   const navigate = useNavigate();
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const curation = useCurationRepository();
 
   const [tasks, setTasks] = useState<CurationTaskItem[]>([]);
@@ -31,12 +32,11 @@ export function CurationBoard() {
       setTasks(await curation.listBaseSubmissions(baseId));
       setError(null);
     } catch (e) {
-      setError(errorMessage(e, t('common.error')));
+      setError(errorMessage(e, tr('common.error')));
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, curation]);
+  }, [baseId, curation, tr]);
 
   useEffect(() => {
     void load();

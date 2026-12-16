@@ -1,7 +1,7 @@
 import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { useBaseRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { NewField } from '../../data/types';
@@ -16,6 +16,7 @@ import { SkeletonList } from '../../components/Skeleton';
 // (la bibliotheque n'est jamais vide).
 export function TemplateLibrary() {
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const { profile } = useAuth();
   const navigate = useNavigate();
   const bases = useBaseRepository();
@@ -44,12 +45,11 @@ export function TemplateLibrary() {
        const bundle = await templates.createTemplateBundle({ name, specialty, ...input, operationKey });
        setCreatedVersion({ id: bundle.versionId, name });
     } catch (e) {
-      setError(errorMessage(e, t('common.error')));
+      setError(errorMessage(e, tr('common.error')));
     } finally {
       setBusy(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [templates]);
+  }, [templates, tr]);
 
   if (loading) return <SkeletonList rows={5} label={t('common.loading')} />;
 

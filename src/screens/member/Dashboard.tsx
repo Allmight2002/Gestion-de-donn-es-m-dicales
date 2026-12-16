@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { Database, Plus, X } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { canCreateBase, isMissionAccount } from '../../auth/logic';
 import { useBaseRepository } from '../../data/RepositoryProvider';
@@ -39,7 +38,7 @@ export function Dashboard() {
   const [busy, setBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -65,8 +64,7 @@ export function Dashboard() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo, online]);
+  }, [repo, online, msg]);
 
   useEffect(() => {
     void reload();

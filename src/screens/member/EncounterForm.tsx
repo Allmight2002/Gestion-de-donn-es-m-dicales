@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Send } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage, useStableTranslator } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { isMissionAccount } from '../../auth/logic';
 import { useBaseRepository, useCurationRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
@@ -48,6 +47,7 @@ export function EncounterForm() {
   const { id: baseId, patientId } = useParams();
   const navigate = useNavigate();
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const online = useOnline();
   const bases = useBaseRepository();
   const templates = useTemplateRepository();
@@ -94,7 +94,7 @@ export function EncounterForm() {
   const draftReady = useRef(false); // A4 : autorise l'autosave seulement apres chargement + restauration
 
   const labelOf = (key: string) => fields.find((f) => f.fieldKey === key)?.label ?? key;
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
   const { track: trackVisibilityWithdrawal, reset: resetVisibilityWithdrawal } = useVisibilityWithdrawal(rules, fields, sections);
   const navigation = useDirtyForm({ values, encounterType, encounterDate, status }, !loading && versionId !== null, `${baseId}:${patientId}`);
   const work = useWorkDraft({
@@ -154,12 +154,12 @@ export function EncounterForm() {
       if (offlineIntakeMode && patientId) {
         const parent = await intakeQueue.localPatient(patientId);
         if (!parent) {
-          setError(t('intake.parent_missing'));
+          setError(tr('intake.parent_missing'));
           return;
         }
         const ctx = await intakeContextCache.get(baseId);
         if (!ctx) {
-          setError(t('intake.context_required'));
+          setError(tr('intake.context_required'));
           return;
         }
         setLocalParent(parent);
@@ -182,12 +182,12 @@ export function EncounterForm() {
       }
       if (!online && isOfflineIntakeEnabled()) {
         // Les rencontres des patients DEJA ENREGISTRES ne se saisissent pas hors-ligne.
-        setError(t('intake.server_patient_unsupported'));
+        setError(tr('intake.server_patient_unsupported'));
         return;
       }
       const base = await bases.getBase(baseId);
       if (!base?.base.currentTemplateVersionId) {
-        setError(t('common.error'));
+        setError(tr('common.error'));
         return;
       }
       const version = await templates.getVersion(base.base.currentTemplateVersionId);
@@ -223,8 +223,7 @@ export function EncounterForm() {
       setLoading(false);
       draftReady.current = true; // autosave actif seulement apres ce premier chargement
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, patientId, bases, templates, online, offlineIntakeMode]);
+  }, [baseId, patientId, bases, templates, online, offlineIntakeMode, msg, tr]);
 
   // A4 : sauvegarde continue (debounce) du brouillon ANALYTIQUE tant qu'il y a du contenu.
   //

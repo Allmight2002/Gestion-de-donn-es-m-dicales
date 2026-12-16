@@ -96,6 +96,15 @@ function isConflict(error: unknown): boolean {
   return /CONFLICT|STALE|CONTEXT_CHANGED/i.test(errorCode(error));
 }
 
+
+/**
+ * Sérialise le candidat d'une préparation. `_revision` n'est pas lu : c'est le numéro de
+ * version du dépôt mutable que l'éditeur modifie, passé pour que la mémoïsation qui appelle
+ * cette fonction suive chaque commande de l'éditeur.
+ */
+function serializeCandidate(adapter: PreparationTemplateRepository, _revision: number): string {
+  return JSON.stringify(adapter.getPreparationPayload());
+}
 function PreparationCanvas({
   baseId,
   context,
@@ -142,11 +151,10 @@ function PreparationCanvas({
   );
   // Le candidat ne change qu'à une commande de l'éditeur : sérialiser à chaque rendu
   // coûterait tout le formulaire, et une base réelle en porte plusieurs centaines de variables.
+  // `editorRevision` est le signal de changement d’un dépôt mutable : il est passé
+  // explicitement au calcul (L41), sans quoi le candidat resterait figé sur son premier état.
   const candidateSnapshot = useMemo(
-    () => JSON.stringify(adapter.getPreparationPayload()),
-    // `editorRevision` est le signal de changement d’un dépôt mutable : la règle ne peut pas
-    // le déduire, et l’omettre figerait le candidat sur son état du premier rendu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () => serializeCandidate(adapter, editorRevision),
     [adapter, editorRevision],
   );
   const baselineSnapshot = useRef<string | null>(null);

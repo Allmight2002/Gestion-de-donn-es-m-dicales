@@ -1,7 +1,6 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useAuditRepository, useBaseRepository, useCohortRepository, useExportRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { EncounterScopeOption, ExportLogItem, ExportProfile } from '../../data/exports';
 import type { ObservationModel } from '../../data/bases';
@@ -109,7 +108,7 @@ export function ExportPanel() {
   const [generationFailed, setGenerationFailed] = useState(false);
   const [downloadError, setDownloadError] = useState<{ id: string; message: string } | null>(null);
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
   const mode = rowShapeOf(observationModel);
   // Blocs des categories cochees ; `null` = aucun filtre par categorie.
   const categoryBlocks = useMemo(() => {
@@ -154,8 +153,7 @@ export function ExportPanel() {
     } catch (e) {
       setError(msg(e));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, cohortId, bases, exportsRepo, templates]);
+  }, [baseId, cohortId, bases, exportsRepo, templates, msg]);
 
   useEffect(() => {
     void load();

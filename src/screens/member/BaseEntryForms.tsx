@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { ChevronDown, MoreHorizontal, Plus, X } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useBaseRepository, useEntryFormRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import { EntryFormConflictError, type EntryForm } from '../../data/entryForms';
 import type { TemplateCommonLayout, TemplateField, TemplateSection, ValidationRule } from '../../data/types';
@@ -36,6 +36,7 @@ const EMPTY_DRAFT: Draft = { id: null, rowVersion: 0, name: '', fieldKeys: [], r
 export function BaseEntryForms() {
   const { id: baseId } = useParams();
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const { toast } = useToast();
   const bases = useBaseRepository();
   const templates = useTemplateRepository();
@@ -92,14 +93,13 @@ export function BaseEntryForms() {
         }
         setError(null);
       } catch (e) {
-        if (active) setError(errorMessage(e, t('common.error')));
+        if (active) setError(errorMessage(e, tr('common.error')));
       } finally {
         if (active) setLoading(false);
       }
     })();
     return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, bases, templates, repository]);
+  }, [baseId, bases, templates, repository, tr]);
 
   // Variables proposables : variables de fiche, hors blocs repetables (une occurrence n'est pas
   // la fiche) et hors champs « autre », qui suivent automatiquement leur liste.
