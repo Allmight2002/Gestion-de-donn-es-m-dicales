@@ -200,11 +200,11 @@ analytique explicite la justifie.
 | ~~L37~~ | ~~Feuille de fréquences prête à l'analyse~~ | **Écarté du profil Analyse le 2026-08-24** ; à réévaluer seulement sur besoin analytique explicite | — |
 | **L38** | Interdire `inspection=paused` en production (audit P0) | `.github/workflows/coordinated-release.yml`, `scripts/release-env-check.mjs`, `scripts/check-inspection-env.mjs`, `.env.production.example` | — |
 | **L39** | Durcir la persistance des brouillons cliniques (audit P1) | `src/data/drafts.ts`, `src/screens/member/EncounterForm.tsx` | — |
-| **L40** | Limites de dimensions/mégapixels sur les images (audit P2) | `src/domain/imageUpload.ts` | **jamais avec L44** |
+| ~~L40~~ | ~~Limites de dimensions/mégapixels sur les images (audit P2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; `src/domain/imageUpload.ts`, `src/data/attachments.ts`, `AddImage.tsx` | **jamais avec L44** |
 | **L41** | `react-hooks/exhaustive-deps` en erreur bloquante (audit P2) | config ESLint, 28 fichiers dont `CohortBuilder.tsx` et `NewPatient.tsx` | **jamais avant L35** (`CohortBuilder.tsx`) ; **jamais avec L42** (`NewPatient.tsx`) |
 | **L42** | Génération du code patient côté serveur (audit P2) | migration (RPC d'allocation), `src/screens/member/NewPatient.tsx`, `src/data/patients.ts` | **jamais avec L41** (même fichier) |
 | **L43** | Gestion explicite de l'échec de `getSession()` (audit P2) | `src/auth/AuthProvider.tsx` | — |
-| **L44** | Validation DOCX/XLSX et nettoyage des métadonnées d'upload locales (audit P3 ×2) | `src/domain/imageUpload.ts`, `src/data/attachments.ts`, `src/data/inspection.ts` | **jamais avec L40** |
+| ~~L44~~ | ~~Validation DOCX/XLSX et nettoyage des métadonnées d'upload locales (audit P3 ×2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; `src/domain/imageUpload.ts`, `src/data/attachments.ts`, `src/data/curation.ts`, `src/data/inspection.ts` | **jamais avec L40** |
 | ~~L45~~ | ~~Contrat des profils Export Analyse / Export complet~~ | **Livré le 2026-08-28** (`analysis`/`complete`, Analyse par défaut, profil au journal et au nom de fichier) ; **choix du profil dans l’interface le 2026-09-01** | — |
 | ~~L46~~ | ~~Identifiants analytiques, noms de colonnes et feuille `Modalités`~~ | **Livré le 2026-08-28** (repli déterministe `scope__field_key`, collisions refusées, aucune migration) | — |
 | ~~L47~~ | ~~Multiselect en indicatrices binaires dans le profil Analyse~~ | **Livré le 2026-08-28** (`has__…` en `0`/`1`, refus 413 au-delà de 100 codes ; Complet inchangé) | — |
@@ -1037,6 +1037,16 @@ plafonds explicites, et libérer la ressource de décodage une fois la validatio
 Fichier principal : `src/domain/imageUpload.ts`, qui porte déjà `ALLOWED_ATTACHMENT_FORMATS` —
 **partagé avec L44**, à ne pas lancer ensemble.
 
+**Implémenté localement le 2026-12-16, non déployé.** Les dimensions sont lues dans l'**en-tête**
+du fichier (PNG IHDR, WebP VP8/VP8L/VP8X, premier SOF d'un JPEG, sur les 256 premiers Ko), sans
+décodage, puis plafonnées à **16 384 px par côté** et **50 mégapixels** (≈ 200 Mo décodés au pire ;
+les modes 50 Mpx des téléphones passent). Le contrôle est fait **avant l'aperçu** d'`AddImage`
+(l'`<img>` décodait déjà l'image) et **avant** `createImageBitmap` dans le réencodage ; quand
+l'en-tête ne donne pas les dimensions, elles sont revérifiées sur le bitmap décodé. Le bitmap
+(`close()`) et la surface du canvas sont libérés dans tous les cas. Tests :
+`src/domain/imageDimensions.test.tsx`, `src/data/attachmentsReencode.test.tsx`,
+`AddImage.test.tsx`. Les documents de curation ne sont pas décodés côté client : hors périmètre.
+
 ### L41 — `react-hooks/exhaustive-deps` en erreur bloquante
 
 Priorité 4 de l'audit (sévérité moyenne). La règle est aujourd'hui en `warn` dans la config
@@ -1096,6 +1106,19 @@ périmètre Storage/upload — sur le modèle de L24, petit lot isolé à faible
 
 Fichiers principaux : `src/domain/imageUpload.ts` (catalogue de formats — **partagé avec L40**,
 à ne pas lancer ensemble), `src/data/attachments.ts`, `src/data/inspection.ts`.
+
+**Implémenté localement le 2026-12-16, non déployé**, sur la branche de L40 pour éviter la
+collision. **Partie A** : pour un docx/xlsx, `inspectFile` lit la fin de l'archive (au plus
+64 Ko + 42 octets) puis son **répertoire central**, sans rien décompresser ni ajouter de
+bibliothèque, et exige `[Content_Types].xml` à la racine plus une entrée sous `word/` (docx) ou
+`xl/` (xlsx). ZIP64 est pris en charge ; une fausse fin d'archive glissée dans le commentaire est
+ignorée. doc/xls restent contrôlés au seul conteneur OLE. Le commentaire du fichier rappelle que
+ce contrôle client ne remplace pas l'inspection serveur. **Partie B** : la clé locale était déjà
+opaque depuis UX-8 ; elle est maintenant **retirée** de `localStorage` dès que le document est
+persisté (pièce jointe et document source), et conservée en cas d'échec pour que la relance
+retrouve la même opération. La clé envoyée au serveur ne change pas. Tests :
+`src/domain/officeStructure.test.tsx` (docx fictif généré par pandoc, classeur d'exemple du
+dépôt, archives fabriquées), `src/data/uploadOperationCleanup.test.tsx`.
 
 ### ~~D10 — Purge définitive des bases de la corbeille~~ — **livré le 2026-08-20**
 

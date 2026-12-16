@@ -1,9 +1,9 @@
 import { errorMessage } from '../../lib/errorMessage';
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useI18n } from '../../i18n/useI18n';
 import { useAttachmentRepository } from '../../data/RepositoryProvider';
-import { validateAttachmentFile, PATIENT_ATTACHMENT_ACCEPT } from '../../domain/imageUpload';
+import { inspectImageDimensions, validateAttachmentFile, PATIENT_ATTACHMENT_ACCEPT } from '../../domain/imageUpload';
 import { Checkbox } from '../../components/Checkbox';
 import { HelpDetails } from '../../components/HelpTip';
 
@@ -32,8 +32,12 @@ export function AddImage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  function onFile(e: ChangeEvent<HTMLInputElement>) {
+  // Dernier fichier choisi : un controle d'en-tete plus lent ne doit pas ecraser un choix posterieur.
+  const latestFile = useRef<File | null>(null);
+
+  async function onFile(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0] ?? null;
+    latestFile.current = f;
     setPreview(null);
     if (!f) {
       setFile(null);
@@ -46,13 +50,24 @@ export function AddImage() {
       return;
     }
     setError(null);
+    if (!v.isImage) {
+      setFile(f);
+      return;
+    }
+    // L40 — l'apercu `<img>` decode l'image : ses dimensions sont lues dans l'en-tete AVANT,
+    // pour qu'une image demesuree soit refusee sans jamais etre decodee par le navigateur.
+    const dimensions = await inspectImageDimensions(f).catch(() => ({ ok: true as const }));
+    if (latestFile.current !== f) return;
+    if (!dimensions.ok) {
+      setError(dimensions.error);
+      setFile(null);
+      return;
+    }
     setFile(f);
-    if (v.isImage) {
-      try {
-        setPreview(URL.createObjectURL(f));
-      } catch {
-        setPreview(null);
-      }
+    try {
+      setPreview(URL.createObjectURL(f));
+    } catch {
+      setPreview(null);
     }
   }
 
@@ -98,7 +113,7 @@ export function AddImage() {
           <input
             type="file"
             accept={PATIENT_ATTACHMENT_ACCEPT}
-            onChange={onFile}
+            onChange={(e) => void onFile(e)}
             className="mt-1 block w-full text-sm"
           />
           <span className="text-xs text-slate-400">{t('image.formats_hint')}</span>
