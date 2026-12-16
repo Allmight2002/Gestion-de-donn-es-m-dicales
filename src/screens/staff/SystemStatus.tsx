@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '../../i18n/useI18n';
+import { formatDateTime } from '../../lib/formatDate';
 import { useClientErrorRepository } from '../../data/RepositoryProvider';
 import { ERROR_CONTEXTS, type ClientErrorLogEntry, type ErrorContext } from '../../data/clientErrors';
 import { errorMessage } from '../../lib/errorMessage';
@@ -7,7 +8,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { SkeletonList } from '../../components/Skeleton';
 
 export function SystemStatus() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const repo = useClientErrorRepository();
   const [context, setContext] = useState<ErrorContext | null>(null);
   const [entries, setEntries] = useState<ClientErrorLogEntry[]>([]);
@@ -20,7 +21,7 @@ export function SystemStatus() {
     finally { setLoading(false); }
   }, [context, repo, t]);
   useEffect(() => { void load(); }, [load]);
-  const date = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+  const date = (value: string) => formatDateTime(value, lang);
 
   return <section className="space-y-5 sm:space-y-6">
     <PageHeader title={t('system_status.title')} description={t('system_status.subtitle')} keepDescription actions={<button className="btn-secondary" onClick={() => void load()}>{t('system_status.refresh')}</button>} />
