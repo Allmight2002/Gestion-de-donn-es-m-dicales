@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useI18n } from '../../i18n/useI18n';
+import { formatDateTime } from '../../lib/formatDate';
 import type { WorkDraft } from '../../data/workDrafts';
 import type { useWorkDraft } from './useWorkDraft';
 
@@ -9,12 +10,12 @@ export function WorkDraftPanel({ draft, online, showCandidates = true }: {
   online: boolean;
   showCandidates?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [choice, setChoice] = useState<{ kind: 'resume' | 'discard'; draft: WorkDraft } | null>(null);
   if (!draft.enabled) return null;
   if (!showCandidates && draft.candidates.length > 0) return null;
   const local = draft.support === 'local';
-  const time = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+  const time = (date: string) => formatDateTime(date, lang);
   // La sauvegarde automatique reste silencieuse : saisie en cours, sauvegarde et accuse ne
   // s'affichent pas (ils decalaient le formulaire sans rien demander). Le panneau n'apparait
   // que pour un etat a traiter : echec, verrou, saisie non protegee hors ligne ou brouillon a
