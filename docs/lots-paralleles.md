@@ -201,7 +201,7 @@ analytique explicite la justifie.
 | **L38** | Interdire `inspection=paused` en production (audit P0) | `.github/workflows/coordinated-release.yml`, `scripts/release-env-check.mjs`, `scripts/check-inspection-env.mjs`, `.env.production.example` | — |
 | **L39** | Durcir la persistance des brouillons cliniques (audit P1) | `src/data/drafts.ts`, `src/screens/member/EncounterForm.tsx` | — |
 | ~~L40~~ | ~~Limites de dimensions/mégapixels sur les images (audit P2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; `src/domain/imageUpload.ts`, `src/data/attachments.ts`, `AddImage.tsx` | **jamais avec L44** |
-| **L41** | `react-hooks/exhaustive-deps` en erreur bloquante (audit P2) | config ESLint, 28 fichiers dont `CohortBuilder.tsx` et `NewPatient.tsx` | **jamais avant L35** (`CohortBuilder.tsx`) ; **jamais avec L42** (`NewPatient.tsx`) |
+| ~~L41~~ | ~~`react-hooks/exhaustive-deps` en erreur bloquante (audit P2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; config ESLint, 33 écrans, `src/i18n/useI18n.ts` | après L35 et L42 (tous deux fusionnés) |
 | **L42** | Génération du code patient côté serveur (audit P2) | migration (RPC d'allocation), `src/screens/member/NewPatient.tsx`, `src/data/patients.ts` | **jamais avec L41** (même fichier) |
 | **L43** | Gestion explicite de l'échec de `getSession()` (audit P2) | `src/auth/AuthProvider.tsx` | — |
 | ~~L44~~ | ~~Validation DOCX/XLSX et nettoyage des métadonnées d'upload locales (audit P3 ×2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; `src/domain/imageUpload.ts`, `src/data/attachments.ts`, `src/data/curation.ts`, `src/data/inspection.ts` | **jamais avec L40** |
@@ -1064,6 +1064,24 @@ trop. C'est le plus long des sept lots de cette famille.
 **Seconde collision, avec L42** : la suppression à corriger dans `NewPatient.tsx:121` porte
 exactement sur le `useEffect`/`useCallback` dont L42 réécrit le contenu (retrait du calcul local
 du code patient, ligne 114). Ne pas lancer les deux ensemble sur ce fichier.
+
+**Implémenté localement le 2026-12-16, non déployé.** La règle passe en `error` et les 40
+suppressions `eslint-disable-next-line react-hooks/exhaustive-deps` sont retirées, une par une :
+
+- `useI18n.ts` expose `useStableTranslator()` (traducteur d'identité stable, qui lit toujours la
+  langue courante) et `useErrorMessage()`. Les chargements de données en dépendent sans se
+  relancer — donc sans nouvelle requête — à chaque changement de langue.
+- Quand une valeur ne doit **pas** relancer un effet (synchronisation automatique de
+  `SyncCenter`, analyse terminologique facturée de `TerminologyInput`, affichage de
+  `SectionedFields`), elle est lue par une référence mise à jour en `useLayoutEffect`, le motif
+  déjà employé par `useUnsavedChanges` et `useWorkDraft`. Les déclencheurs restent inchangés.
+- Deux vrais défauts corrigés : l'annotation « Ajoutée automatiquement » du formulaire court
+  (`NewPatient`, `EditPatient`) restait dans l'ancienne langue après un changement de langue, et
+  `EditEncounter` ne rechargeait pas la rencontre si l'identifiant du patient changeait sans
+  changement d'identifiant de rencontre.
+
+Tests : `src/i18n/useI18n.test.tsx` et `NewPatientEntryFormLanguage.test.tsx` (qui échoue sans le
+correctif).
 
 ### L42 — Génération du code patient côté serveur
 

@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { FileText, MoreHorizontal, Plus } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { useTemplateRepository } from '../../data/RepositoryProvider';
 import type { Template, TemplateVersion } from '../../data/types';
@@ -49,7 +48,7 @@ export function MyTemplates() {
     setSelected({ versionId: result.versionId, templateName: name });
   });
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -62,8 +61,7 @@ export function MyTemplates() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo, user?.id]);
+  }, [repo, user?.id, msg]);
 
   useEffect(() => {
     void reload();

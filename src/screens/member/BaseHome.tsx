@@ -3,7 +3,7 @@ import { recordRecentBase } from '../../lib/recentBases';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ArrowDownUp, ChevronRight, Columns3, Download, Plus, Search, Upload, Users } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import type { Language } from '../../i18n/messages';
 import { useAuth } from '../../auth/useAuth';
 import { useBaseRepository, usePatientRepository, useTemplateRepository, useViewPreferenceRepository } from '../../data/RepositoryProvider';
@@ -86,6 +86,7 @@ export function BaseHome() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, lang } = useI18n();
+  const tr = useStableTranslator();
   const marks = terminologyMarks(t);
   const online = useOnline();
   const { profile } = useAuth();
@@ -197,7 +198,7 @@ export function BaseHome() {
         if (isCancelled()) return;
         setOfflineView(true);
         if (!snap) {
-          setRows([]); setFields([]); setCachedMeta(null); setError(t('offline.not_cached'));
+          setRows([]); setFields([]); setCachedMeta(null); setError(tr('offline.not_cached'));
           return;
         }
         setBaseName(snap.baseName);
@@ -318,12 +319,11 @@ export function BaseHome() {
         .catch(() => {});
       setError(null);
     } catch (e) {
-      if (!isCancelled()) { setError(errorMessage(e, t('common.error'))); setLoadFailed(true); }
+      if (!isCancelled()) { setError(errorMessage(e, tr('common.error'))); setLoadFailed(true); }
     } finally {
       if (!isCancelled()) setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, page, online, bases, templates, patients, viewPreferences, queueColumnSave, appliedSearch, sort.field, sort.direction, columnsKey, profile?.globalRole]);
+  }, [id, page, online, bases, templates, patients, viewPreferences, queueColumnSave, appliedSearch, sort.field, sort.direction, columnsKey, profile?.globalRole, intakeEnabled, tr]);
 
   useEffect(() => {
     let cancelled = false;

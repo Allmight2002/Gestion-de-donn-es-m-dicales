@@ -1,7 +1,7 @@
 import { errorMessage } from '../../lib/errorMessage';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { usePatientRepository } from '../../data/RepositoryProvider';
 import { displayFieldValue, terminologyMarks, type TemplateField, type TerminologyMarks } from '../../data/types';
 import {
@@ -78,17 +78,17 @@ export function SyncCenter() {
   const buildBranch = __GIT_BRANCH__ || t('status.build_unknown');
   const buildTime = __BUILD_TIME__ || t('status.build_unknown');
 
-  const deps: FlushDeps = {
+  const deps = useMemo<FlushDeps>(() => ({
     updateEncounter: (id, data, status, reason, exp, operationId) => patients.updateEncounter(id, data, status, reason, exp, operationId),
     getEncounter: (id) => patients.getEncounter(id),
-  };
+  }), [patients]);
   // Creations preparees hors-ligne : rejeu IDEMPOTENT via les RPC dediees ; l'ordre
   // patient -> rencontres est garanti par flushIntake et par le serveur.
-  const intakeDeps: IntakeFlushDeps = {
+  const intakeDeps = useMemo<IntakeFlushDeps>(() => ({
     replayPatientCreate: (input) => patients.replayPatientCreate(input.baseId, input),
     replayEncounterCreate: (input) => patients.replayEncounterCreate(input),
-  };
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  }), [patients]);
+  const msg = useErrorMessage();
 
   const sync = useCallback(async () => {
     setBusy(true);
@@ -101,17 +101,20 @@ export function SyncCenter() {
     } finally {
       setBusy(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [patients]);
+  }, [deps, intakeDeps, msg]);
 
   // Reprise AUTOMATIQUE au retour du reseau (feuille de route O4), seulement s'il
   // reste du travail en attente ; la synchronisation manuelle reste toujours possible.
   const hasUnsynced = entries.some((e) => e.state === 'pending' || e.state === 'syncing')
     || intakeEntries.some((e) => e.state === 'pending' || e.state === 'syncing');
+  // L41 : l'effet ne reagit qu'au RETOUR du reseau. L'apparition d'une entree en attente ne
+  // declenche pas de synchronisation a elle seule ; l'etat de la file et `sync` sont lus a
+  // jour au moment ou le reseau revient.
+  const latestAutoSync = useRef({ hasUnsynced, sync });
+  useLayoutEffect(() => { latestAutoSync.current = { hasUnsynced, sync }; });
   useEffect(() => {
-    if (!online || !hasUnsynced) return;
-    void sync();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!online || !latestAutoSync.current.hasUnsynced) return;
+    void latestAutoSync.current.sync();
   }, [online]);
 
   const pending = entries.filter((e) => e.state === 'pending');

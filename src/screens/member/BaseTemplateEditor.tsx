@@ -1,7 +1,7 @@
 import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useBaseRepository } from '../../data/RepositoryProvider';
 import type { BaseListing } from '../../data/bases';
 import { PageHeader } from '../../components/PageHeader';
@@ -16,6 +16,7 @@ export function BaseTemplateEditor() {
   const { id: baseId } = useParams();
   const navigate = useNavigate();
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const bases = useBaseRepository();
 
   const [listing, setListing] = useState<BaseListing | null>(null);
@@ -33,12 +34,11 @@ export function BaseTemplateEditor() {
       setListing(await bases.getBase(baseId));
       setError(null);
     } catch (e) {
-      setError(errorMessage(e, t('common.error')));
+      setError(errorMessage(e, tr('common.error')));
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, bases]);
+  }, [baseId, bases, tr]);
 
   useEffect(() => {
     void load();

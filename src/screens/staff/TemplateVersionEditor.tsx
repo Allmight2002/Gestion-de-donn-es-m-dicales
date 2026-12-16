@@ -1,7 +1,6 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Ellipsis, Search, SlidersHorizontal, X } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useTemplateRepository } from '../../data/RepositoryProvider';
 import type { TemplateRepository } from '../../data/templates';
 import type { MessageKey } from '../../i18n/messages';
@@ -247,7 +246,7 @@ export function TemplateVersionEditor({
     return () => panel.removeEventListener('keydown', trap);
   }, [fieldFormOpen, editing?.id, space]);
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
 
   // `load` PROPAGE son echec ; `reload` l'affiche. La distinction compte : quand une ecriture
   // aboutit mais que la relecture qui suit echoue, l'ecran montre encore l'etat d'AVANT. Annoncer
@@ -268,8 +267,7 @@ export function TemplateVersionEditor({
     } catch (e) {
       setError(msg(e));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [load]);
+  }, [load, msg]);
 
   useEffect(() => {
     void reload();

@@ -2,7 +2,7 @@ import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ClipboardCheck } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { usePatientRepository } from '../../data/RepositoryProvider';
 import type { CompletionItem } from '../../data/patients';
@@ -21,6 +21,7 @@ export function CompletionQueue() {
   const { id: baseId } = useParams();
   const navigate = useNavigate();
   const { t, lang } = useI18n();
+  const tr = useStableTranslator();
   const patients = usePatientRepository();
 
   const [items, setItems] = useState<CompletionItem[]>([]);
@@ -38,12 +39,11 @@ export function CompletionQueue() {
       setTotal(res.total);
       setError(null);
     } catch (e) {
-      setError(errorMessage(e, t('common.error')));
+      setError(errorMessage(e, tr('common.error')));
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, page, patients]);
+  }, [baseId, page, patients, tr]);
 
   useEffect(() => { void load(); }, [load]);
 

@@ -2,7 +2,7 @@ import { withSections } from '../../data/templates';
 import { errorMessage, isRefreshRequiredError } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { FieldChange, RecordFormContext } from '../../data/patients';
@@ -64,6 +64,7 @@ export function EditEncounter() {
   const focusFieldKey = searchParams.get('field');
   const navigate = useNavigate();
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const online = useOnline();
   const bases = useBaseRepository();
   const templates = useTemplateRepository();
@@ -107,9 +108,9 @@ export function EditEncounter() {
   const compatibleAttempt = useRef<{ requestKey: string; operationId: string } | null>(null);
 
   const labelOf = (key: string) => fields.find((f) => f.fieldKey === key)?.label ?? key;
-  const msg = (e: unknown) => e instanceof Error && e.message === OFFLINE_GROUP_ENCOUNTER_REQUIRES_ONLINE
-    ? t('offline.group_edit_requires_online')
-    : errorMessage(e, t('common.error'));
+  const msg = useCallback((e: unknown) => e instanceof Error && e.message === OFFLINE_GROUP_ENCOUNTER_REQUIRES_ONLINE
+    ? tr('offline.group_edit_requires_online')
+    : errorMessage(e, tr('common.error')), [tr]);
   const fmt = (v: unknown): string => {
     if (isMissing(v)) return t(`missing.${missingCodeOf(v)!}`);
     // Historique : confirmer une proposition doit se lire « X (a confirmer) -> X », pas « X -> X ».
@@ -187,7 +188,7 @@ export function EditEncounter() {
         if (!enc) {
           setOfflineEditAllowed(false);
           setOfflineEditBlocked(true);
-          setError(t('offline.not_cached'));
+          setError(tr('offline.not_cached'));
           return;
         }
         const encounterSections = sectionsForOfflineVersion(snap!, enc.templateVersionId);
@@ -198,7 +199,7 @@ export function EditEncounter() {
           || !offlineEncounterFieldScopesKnown(dict, encounterSections)) {
           setOfflineEditAllowed(false);
           setOfflineEditBlocked(true);
-          setError(t('offline.group_edit_requires_online'));
+          setError(tr('offline.group_edit_requires_online'));
           setValues({});
           setInitialValues({});
           setFields([]);
@@ -337,8 +338,7 @@ export function EditEncounter() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, encounterId, online, bases, templates, patients, t]);
+  }, [baseId, patientId, encounterId, online, bases, templates, patients, msg, tr]);
 
   useEffect(() => {
     if (loadedFor.current !== `${baseId}:${encounterId}`) {

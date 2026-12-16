@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { CheckCircle2, Columns3, FileSpreadsheet, Settings2, ShieldAlert, Upload } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import { getTemplateFields } from '../../data/templates';
 import type { FieldScope, FieldSection, FieldType, TemplateField, TemplateSection } from '../../data/types';
@@ -87,7 +86,7 @@ export function ImportData() {
   const [error, setError] = useState<string | null>(null);
   const cancelRequestedRef = useRef(false);
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
 
   // Sans liste chargee, l'ecran propose les trois sections historiques : c'est ce qu'il
   // proposait avant le lot, donc aucune regression pour une base qui n'a rien change.
@@ -108,8 +107,7 @@ export function ImportData() {
     } catch (e) {
       setError(msg(e));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, bases, templates]);
+  }, [baseId, bases, templates, msg]);
 
   useEffect(() => { void load(); }, [load]);
 
