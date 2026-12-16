@@ -340,4 +340,19 @@ describe('cycle de vie', () => {
     expect(screen.getByRole('button', { name: /Régénérer le mot de passe/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Révoquer$/i })).toBeTruthy();
   });
+
+  test('prolonger propose l echeance actuelle, meme a l ouest d UTC', async () => {
+    const previousTz = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      // Echeance enregistree a 23:59:59 locale, soit le lendemain en UTC.
+      const expiresAt = new Date(2027, 2, 15, 23, 59, 59).toISOString();
+      renderScreen(baseRepo([listing('b1', 'Base neurologie')]), missionRepo({}, [mission({ expiresAt })]));
+      await userEvent.click(await screen.findByRole('button', { name: /^Prolonger$/i }));
+      expect(screen.getByLabelText('Nouvelle échéance')).toHaveValue('2027-03-15');
+    } finally {
+      if (previousTz === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTz;
+    }
+  });
 });
