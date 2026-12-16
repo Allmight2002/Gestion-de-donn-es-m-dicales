@@ -20,7 +20,9 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Menu, MenuItem } from '../../components/Menu';
 import { formatDate } from '../../lib/formatDate';
 
-const isoDate = (d: Date): string => d.toISOString().slice(0, 10);
+// Jour LOCAL : toISOString() donnerait le jour UTC (la veille ou le lendemain pres de minuit).
+const pad = (n: number): string => String(n).padStart(2, '0');
+const isoDate = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const endOfDay = (value: string): string => new Date(`${value}T23:59:59`).toISOString();
 
 const STATUS_TONE: Record<string, string> = {
