@@ -16,6 +16,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { SectionCard } from '../../components/SectionCard';
 import { Checkbox } from '../../components/Checkbox';
 import { SkeletonList } from '../../components/Skeleton';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Menu, MenuItem } from '../../components/Menu';
 import { formatDate } from '../../lib/formatDate';
 
@@ -37,6 +38,8 @@ export function MissionAccounts() {
   const missions = useMissionRepository();
 
   const [ownedBases, setOwnedBases] = useState<BaseListing[]>([]);
+  // Confirmation en modale de l'application (UI-2), plus window.confirm.
+  const [pendingAction, setPendingAction] = useState<{ kind: 'regenerate' | 'revoke'; mission: MissionAccount } | null>(null);
   const [selectedBaseId, setSelectedBaseId] = useState(routeBaseId ?? '');
   const [canManage, setCanManage] = useState(false);
   const [items, setItems] = useState<MissionAccount[]>([]);
@@ -180,7 +183,6 @@ export function MissionAccounts() {
   }
 
   async function regenerate(mission: MissionAccount) {
-    if (!window.confirm(t('mission.regenerate_confirm'))) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -200,7 +202,6 @@ export function MissionAccounts() {
   }
 
   async function revoke(mission: MissionAccount) {
-    if (!window.confirm(t('mission.revoke_confirm'))) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -214,6 +215,13 @@ export function MissionAccounts() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function confirmPending() {
+    const action = pendingAction;
+    if (!action) return;
+    setPendingAction(null);
+    void (action.kind === 'regenerate' ? regenerate(action.mission) : revoke(action.mission));
   }
 
   if (loading) return <SkeletonList rows={5} label={t('common.loading')} />;
@@ -250,11 +258,11 @@ export function MissionAccounts() {
               triggerContent={<MoreHorizontal size={20} aria-hidden />}
               panelClassName="card absolute right-0 z-10 mt-2 w-64 space-y-1 p-2 shadow-lg"
             >
-              <MenuItem onSelect={() => void regenerate(mission)} disabled={busy} className="btn-ghost w-full justify-start">
+              <MenuItem onSelect={() => setPendingAction({ kind: 'regenerate', mission })} disabled={busy} className="btn-ghost w-full justify-start">
                 <RotateCcw size={16} aria-hidden /> {t('mission.regenerate')}
               </MenuItem>
               <MenuItem
-                onSelect={() => void revoke(mission)}
+                onSelect={() => setPendingAction({ kind: 'revoke', mission })}
                 disabled={busy}
                 className="flex min-h-11 w-full items-center rounded-xl px-3 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/40"
               >
@@ -511,6 +519,15 @@ export function MissionAccounts() {
           )}
         </>
       )}
+      <ConfirmDialog
+        open={!!pendingAction}
+        title={pendingAction?.kind === 'revoke' ? t('mission.revoke') : t('mission.regenerate')}
+        body={pendingAction?.kind === 'revoke' ? t('mission.revoke_confirm') : t('mission.regenerate_confirm')}
+        confirmLabel={pendingAction?.kind === 'revoke' ? t('mission.revoke') : t('mission.regenerate')}
+        danger
+        onConfirm={confirmPending}
+        onCancel={() => setPendingAction(null)}
+      />
     </section>
   );
 }
