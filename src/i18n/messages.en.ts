@@ -155,6 +155,7 @@ export const messages = {
     'role.system_admin': 'System administrator',
     'role.medecin': 'Physician',
     'role.curateur': 'Curator',
+    'role.saisisseur': 'Mission account',
     'roleadmin.title': 'Manage roles',
     'roleadmin.hint': 'Manage user roles.',
     'roleadmin.user': 'User',

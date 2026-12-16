@@ -78,8 +78,11 @@ export function RoleAdmin() {
                 <tr key={p.id} className="border-b border-slate-100 last:border-0">
                   <td className="px-4 py-2.5">{p.fullName || <span className="font-mono text-xs text-slate-400">{p.id.slice(0, 8)}</span>}</td>
                   <td className="px-4 py-2.5">
-                    {p.globalRole === 'system_admin' ? (
-                      <span className="badge">{t('role.system_admin')}</span>
+                    {/* Le role d'un compte de mission se gere depuis sa base (duree, revocation) :
+                        un menu limite a medecin/curateur l'affichait « Medecin » et permettait de
+                        le promouvoir par megarde. */}
+                    {p.globalRole === 'system_admin' || p.globalRole === 'saisisseur' ? (
+                      <span className="badge">{t(`role.${p.globalRole}`)}</span>
                     ) : (
                       <select
                         className="input max-w-xs"
