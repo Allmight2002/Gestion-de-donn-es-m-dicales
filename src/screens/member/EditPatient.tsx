@@ -307,6 +307,7 @@ export function EditPatient() {
 
   async function submitPatient() {
     if (!baseId || !patientId || busy) { settleChainedSave('failed'); return; }
+    if (work.candidates.length > 0 || work.discarding) { settleChainedSave('failed'); return; }
     if (work.locked) { await persistPatient(); return; }
     const block = shortForm ? [
       // Formulaire court : seuls SES indispensables bloquent. Les requis du formulaire complet
@@ -469,7 +470,10 @@ export function EditPatient() {
       <WorkDraftPanel draft={work} online={online} />
 
       <form onSubmit={submit} onKeyDown={saveOnCtrlEnter} className="space-y-5">
-        <fieldset disabled={busy || work.locked} className="min-w-0 space-y-5">
+        {/* Une saisie precedente attend d'etre reprise ou supprimee (bandeau ci-dessus) : tant
+            qu'elle n'est pas tranchee, aucune session de brouillon n'existe et l'enregistrement
+            echouerait apres coup avec « brouillons serveur indisponibles ». */}
+        <fieldset disabled={busy || work.locked || work.candidates.length > 0 || work.discarding} className="min-w-0 space-y-5">
         {/* Un formulaire court garde le statut du dossier : le passer « complet » exigerait la
             fiche entiere, que ce formulaire ne montre pas. */}
         {!shortForm && <label className="flex flex-col text-sm">
@@ -570,7 +574,7 @@ export function EditPatient() {
           onCancel={back}
           extra={reloadRequired && <button type="button" onClick={() => navigation.protect(async () => { navigation.resetBaseline(); await load(); })} className="btn-secondary">{t('form.reload_data')}</button>}
         >
-          <button type="submit" disabled={busy} className="btn-primary max-sm:flex-1">{t('patient.save_changes')}</button>
+          <button type="submit" disabled={busy || work.candidates.length > 0 || work.discarding} className="btn-primary max-sm:flex-1">{t('patient.save_changes')}</button>
         </FormActionBar>
       </form>
     </section>
