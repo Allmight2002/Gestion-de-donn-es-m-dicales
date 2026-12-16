@@ -282,32 +282,44 @@ describe('cycle de vie', () => {
       loginIdentifier: credential.loginIdentifier,
       password: 'N8!nouveau-secret#2026',
     }));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const nativeConfirm = vi.spyOn(window, 'confirm');
     renderScreen(baseRepo([listing('b1', 'Base neurologie')]), missionRepo({ regenerate }));
 
     expect(screen.queryByRole('button', { name: /Régénérer le mot de passe/i })).toBeNull();
     await openActions('Saisie cohorte A');
     await userEvent.click(await screen.findByRole('button', { name: /Régénérer le mot de passe/i }));
+    // Modale de l'application, pas la boite native du navigateur.
+    let dialog = await screen.findByRole('dialog', { name: /Régénérer le mot de passe/i });
+    expect(within(dialog).getByText(/toutes les sessions ouvertes/i)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: /Annuler/i }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(regenerate).not.toHaveBeenCalled();
-    confirm.mockReturnValue(true);
+
     await openActions('Saisie cohorte A');
     await userEvent.click(screen.getByRole('button', { name: /Régénérer le mot de passe/i }));
+    dialog = await screen.findByRole('dialog', { name: /Régénérer le mot de passe/i });
+    await userEvent.click(within(dialog).getByRole('button', { name: /Régénérer le mot de passe/i }));
     await waitFor(() => expect(regenerate).toHaveBeenCalledTimes(1));
     expect(regenerate.mock.calls[0][0]).toBe(mission().accessId);
     expect(regenerate.mock.calls[0][1]).toMatch(/^[0-9a-f-]{36}$/i);
     expect(await screen.findByText('N8!nouveau-secret#2026')).toBeTruthy();
+    expect(nativeConfirm).not.toHaveBeenCalled();
   });
 
   test('la revocation exige confirmation et retire tout secret affiche', async () => {
     const revoke = vi.fn(async () => undefined);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const nativeConfirm = vi.spyOn(window, 'confirm');
     renderScreen(baseRepo([listing('b1', 'Base neurologie')]), missionRepo({ revoke }));
     await userEvent.click(await screen.findByRole('button', { name: /Afficher le mot de passe/i }));
     expect(await screen.findByText(credential.password)).toBeTruthy();
     await openActions('Saisie cohorte A');
     await userEvent.click(screen.getByRole('button', { name: /^Révoquer$/i }));
+    const dialog = await screen.findByRole('dialog', { name: /^Révoquer$/i });
+    expect(within(dialog).getByText(/L’effet est immédiat/i)).toBeInTheDocument();
+    expect(revoke).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Révoquer$/i }));
     await waitFor(() => expect(revoke).toHaveBeenCalledWith(mission().accessId));
-    expect(confirm).toHaveBeenCalled();
+    expect(nativeConfirm).not.toHaveBeenCalled();
     expect(screen.queryByText(credential.password)).toBeNull();
   });
 
