@@ -1,7 +1,7 @@
 # Formulaire papier compact - lots PAP-0 à PAP-5
 
 - Révision : **2026-09-18**.
-- Statut : **PAP-0 mesuré le 2026-09-18 ; PAP-1 livré le 2026-12-16 (modèle pur, sans rendu) ; PAP-2 à PAP-5 restent à réaliser**.
+- Statut : **PAP-0 mesuré le 2026-09-18 ; PAP-1 livré le 2026-12-16 (modèle pur, sans rendu) ; PAP-2 livré le 2026-12-16 (aperçu A4 et impression navigateur) ; PAP-3 à PAP-5 restent à réaliser**.
 - Référence normative : [spécification du formulaire vierge imprimable](spec-formulaire-papier.md).
 - Les identifiants **PAP** appartiennent à ce chantier. Ils ne renumérotent pas les lots L, UX,
   E ou O existants.
@@ -39,7 +39,7 @@ sont **2, 6 et 13 pages** à contenu complet, sous les seuils de lisibilité de 
 |---|---|---|---|---|
 | [PAP-0](#pap-0) | Mesure du gaspillage papier et fixtures fictives | Spécification | **Mesuré le 2026-09-18** | [Fiche de baseline](pap-0-baseline-formulaire-papier.md) et [relevés](pap-0-baseline-releves.json) : trois cas fictifs, 32 pages de référence, seuils fixés |
 | [PAP-1](#pap-1) | Modèle de document et algorithme déterministe de placement | PAP-0 | Fait le 2026-12-16 (modèle seul) | Tests purs du modèle et des règles de placement |
-| [PAP-2](#pap-2) | Prévisualisation A4 et impression navigateur | PAP-1 | À réaliser | Parcours réel, PDF de contrôle et vérification d'absence d'écriture |
+| [PAP-2](#pap-2) | Prévisualisation A4 et impression navigateur | PAP-1 | Livré le 2026-12-16 ([preuves](pap-2-preuves-impression.md)) | Parcours réel, PDF de contrôle et vérification d'absence d'écriture |
 | [PAP-3](#pap-3) | Réglages de présentation persistants, si retenus | PAP-1 ; décision de persistance | À réaliser | Migration, RLS/ACL, concurrence, snapshot et tests |
 | [PAP-4](#pap-4) | Réglages dans l'éditeur et validation terrain | PAP-2 ; PAP-3 pour la sauvegarde | À réaliser | Tests web, PDF, impression papier et retour étudiant |
 | [PAP-5](#pap-5) | Compatibilité des groupes répétables | Contrat L66 à L71 ou équivalent stabilisé | Conditionnel | Cas d'occurrences, pagination et preuve de ressaisie |
@@ -233,6 +233,16 @@ paysage et un formulaire long.
 **Preuves.** Capturer le parcours dans un navigateur réel sur une cible locale/jetable, conserver
 un PDF de contrôle issu de données fictives et inspecter les appels réseau ou les effets locaux
 pertinents. Un test de composant seul ne suffit pas à prouver le PDF.
+
+**Résultat (2026-12-16).** Livré : bouton « Imprimer le formulaire » dans l'aperçu, vue
+`PaperPrintView` (contenu, densité, orientation, type de rencontre local, nombre de pages),
+CSS `@page` et `@media print`. Preuves séparées dans
+[pap-2-preuves-impression.md](pap-2-preuves-impression.md) : test de composant, parcours
+Chromium réel et PDF. Le PDF a le même nombre de pages, le même format et le même ordre que
+l'écran pour les 15 combinaisons vérifiées (3 cas, compact et confortable, portrait et
+paysage) : 2, 5 et 11 pages en compact, 3, 6 et 21 en confortable, comme le modèle PAP-1.
+Aucune requête, aucun stockage modifié. Limites : Chromium seulement, scénario limité au type
+de rencontre, aucune impression papier réelle (PAP-4).
 
 ## PAP-3
 

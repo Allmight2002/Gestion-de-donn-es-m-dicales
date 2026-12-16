@@ -1552,7 +1552,7 @@ export function TemplateVersionEditor({
         </div>
       </div>
       <div hidden={space !== 'preview'} id="editor-panel-preview" role="tabpanel" aria-labelledby="editor-space-preview">
-        {previewVisited && <FormPreview version={version} fields={fields} rules={rules} sections={sections} preparationMode={preparationMode} onClose={() => changeSpace('structure')} />}
+        {previewVisited && <FormPreview version={version} fields={fields} rules={rules} sections={sections} preparationMode={preparationMode} templateName={templateName ?? null} onClose={() => changeSpace('structure')} />}
       </div>
     </section>
   );

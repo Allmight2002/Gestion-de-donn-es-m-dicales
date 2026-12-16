@@ -113,6 +113,10 @@ export interface PaperCell {
   options: { valueKey: string; label: string }[];
   /** Colonnes de la grille de cases des options. */
   optionColumns: number;
+  /** Le controle court tient sur la ligne du libelle (PAP-2 : le rendu suit le modele, il ne re-mesure pas). */
+  inline: boolean;
+  /** Colonnes de la grille des raisons de valeur manquante. */
+  reasonColumns: number;
   /** Raisons de valeur manquante proposees pour cette variable, en codes. */
   missingReasons: string[];
   /** Lignes d'ecriture manuscrite (texte et terminologie). */
@@ -219,7 +223,7 @@ const MAX_ANSWER_LINES = 12;
 const SPLITTABLE_MIN_LINES = 4;
 const SPLIT_MIN_LINES_PER_PART = 2;
 
-interface DensityMetrics {
+export interface DensityMetrics {
   writingLineMm: number;
   checkRowMm: number;
   rowGapMm: number;
@@ -251,6 +255,28 @@ const SHORT_CONTROL_MM: Partial<Record<FieldType, number>> = {
 const CALCULATED_CONTROL_MM = 24;
 
 const round = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * Mesures typographiques et cotes de densite exposees au rendu (PAP-2). Le rendu imprime
+ * EXACTEMENT les hauteurs du modele : il lit ces valeurs au lieu d'en inventer d'autres,
+ * sinon le nombre de pages affiche et celui du PDF divergeraient.
+ */
+export const PAPER_TYPOGRAPHY = {
+  labelPt: 9.5,
+  labelLineMm: LABEL_LINE_MM,
+  notePt: 8,
+  noteLineMm: NOTE_LINE_MM,
+  boxMm: BOX_MM,
+  boxGapMm: BOX_GAP_MM,
+  cellPaddingMm: CELL_PADDING_MM,
+  gutterMm: GUTTER_MM,
+  shortControlMm: SHORT_CONTROL_MM,
+  calculatedControlMm: CALCULATED_CONTROL_MM,
+} as const;
+
+export function paperDensityMetrics(density: PaperDensity): Readonly<DensityMetrics> {
+  return METRICS[density];
+}
 
 // ---------------------------------------------------------------------------
 // Geometrie
@@ -398,7 +424,7 @@ interface CellContext {
 }
 
 /** Hauteur d'une cellule de `span` unites, et rangees de cases correspondantes. */
-function measure(cell: PaperCell, span: number, ctx: CellContext): { heightMm: number; optionColumns: number; fits: boolean } {
+function measure(cell: PaperCell, span: number, ctx: CellContext): { heightMm: number; optionColumns: number; inline: boolean; reasonColumns: number; fits: boolean } {
   const { metrics, profile, geometry } = ctx;
   const widthMm = span * geometry.unitMm - GUTTER_MM;
   const marker = cell.required && profile.showRequiredMarkers ? 2 : 0;
@@ -453,6 +479,8 @@ function measure(cell: PaperCell, span: number, ctx: CellContext): { heightMm: n
   return {
     heightMm: round(bodyMm + descriptionMm + conditionMm + reasonsMm + 2 * CELL_PADDING_MM),
     optionColumns,
+    inline,
+    reasonColumns: reasons.columns,
     fits,
   };
 }
@@ -500,6 +528,8 @@ function draftCell(field: TemplateField, companionOf: string | null, ctx: CellCo
       ? fieldOptions(field).filter((option) => option.isActive).map(({ valueKey, label }) => ({ valueKey, label }))
       : [],
     optionColumns: 0,
+    inline: false,
+    reasonColumns: 0,
     missingReasons: allowedMissingReasons(field),
     answerLines,
     conditions: cellConditions,
@@ -544,6 +574,8 @@ function draftCell(field: TemplateField, companionOf: string | null, ctx: CellCo
   cell.span = span;
   cell.heightMm = measured.heightMm;
   cell.optionColumns = measured.optionColumns;
+  cell.inline = measured.inline;
+  cell.reasonColumns = measured.reasonColumns;
 
   const choiceRows = presentation === 'choices' && measured.optionColumns > 0
     ? Math.ceil(cell.options.length / measured.optionColumns)
@@ -793,8 +825,11 @@ function splitText(
   let part = 1;
   while (left > 0) {
     const piece: PaperCell = { ...text, answerLines: lines, part, description: part === 1 ? text.description : null };
-    const heightMm = measure(piece, piece.span, ctx).heightMm;
+    const measured = measure(piece, piece.span, ctx);
+    const heightMm = measured.heightMm;
     piece.heightMm = heightMm;
+    piece.inline = measured.inline;
+    piece.reasonColumns = measured.reasonColumns;
     place({ ...row, cells: [piece], heightMm }, heightMm, [piece]);
     left -= lines;
     part += 1;
