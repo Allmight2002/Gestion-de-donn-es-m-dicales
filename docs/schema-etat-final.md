@@ -5,7 +5,7 @@
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
 - Dernière migration incluse : `20261216230000_visibility_rules_inline_ops.sql`
-- Tables : 61 · Policies RLS : 76 · Triggers : 154 · Fonctions : 458
+- Tables : 61 · Policies RLS : 76 · Triggers : 154 · Fonctions : 460
 
 ## Tables (colonnes, RLS, policies, triggers)
 
@@ -1664,6 +1664,8 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | my_todo_counts | — | INVOKER | sql |
 | normalize_template_section_order | p_version_id uuid | INVOKER | sql |
 | occurrence_evaluation_data | p_version uuid, p_patient_data jsonb, p_data jsonb | INVOKER | sql |
+| occurrence_evaluation_data_in_context | p_patient_keys jsonb, p_patient_data jsonb, p_data jsonb | INVOKER | sql |
+| occurrence_patient_field_keys | p_version uuid | INVOKER | sql |
 | open_or_resume_form_preparation | p_base_id uuid | DEFINER | plpgsql |
 | option_key_repair_plan | p_base_id uuid | DEFINER | sql |
 | owns_base_with_member | p_user uuid | DEFINER | sql |
