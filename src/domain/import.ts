@@ -358,3 +358,13 @@ export function buildImportRows(rows: unknown[][], mapping: ColumnMapping, field
     };
   });
 }
+
+/**
+ * Le serveur numerote ses erreurs par POSITION dans le lot envoye (1, 2, …). Ajouter le debut
+ * du lot ne suffit pas : a la reprise d'un import interrompu, les lignes deja enregistrees sont
+ * retirees du lot, et chaque position decale. On relit donc le numero de ligne du fichier porte
+ * par la ligne envoyee elle-meme.
+ */
+export function errorsWithSourceRows<E extends { row: number }>(errors: E[], sent: ImportRow[], offset: number): E[] {
+  return errors.map((error) => ({ ...error, row: sent[error.row - 1]?.source_row_number ?? error.row + offset }));
+}
