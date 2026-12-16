@@ -3509,3 +3509,23 @@ non enregistrés (PAP-3) ; pas de validation sur papier (PAP-4).
 Le responsable du produit a choisi de garder temporaires les réglages du formulaire papier
 (densité, orientation, contenu, type de rencontre). PAP-3 n'est pas réalisé : aucune migration,
 aucune RPC. Si un besoin d'enregistrement apparaît plus tard, le lot redevient le point d'entrée.
+
+## PAP-5 — blocs répétables sur le formulaire papier (2026-12-16)
+
+### Ce qui a été fait
+
+Le responsable du produit a choisi un nombre d'occurrences demandé à l'impression. La vue
+« Formulaire papier » propose un réglage de 1 à 10 par bloc répétable ; chaque occurrence est
+numérotée, reprend son titre si elle continue sur la page suivante, et le bloc porte une case
+« Aucune occurrence ». Modèle PAP-1 étendu de façon additive ; aucune migration, aucune clé créée.
+
+### Résultat
+
+18 tests du modèle et 3 tests de l'écran passent ; PDF Chromium identique à l'écran sur 15
+réglages d'un cas fictif dédié (2 à 11 pages). Les trois cas de PAP-2 gardent leurs pages. Preuves
+détaillées dans [pap-5-preuves-occurrences.md](pap-5-preuves-occurrences.md).
+
+### Limites
+
+Réglage non enregistré ; ressaisie réelle et papier à vérifier pendant l'essai étudiant (PAP-4) ;
+aucun cas fictif de groupe répétable en sous-section (L72).

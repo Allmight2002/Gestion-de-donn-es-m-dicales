@@ -2,7 +2,8 @@
 // PAP-2 — preuve NAVIGATEUR et preuve PDF du formulaire papier.
 //
 // Le script ouvre `paper-print-harness.html` (le vrai `FormPreview`, sur les cas fictifs de
-// `src/test/fixtures/paperForms.ts`) dans Chromium et joue le parcours reel :
+// `src/test/fixtures/paperForms.ts` et sur le cas `repetable` de PAP-5) dans Chromium et joue
+// le parcours reel :
 //
 //   1. clic sur « Imprimer le formulaire » ;
 //   2. pour chaque reglage (compact, confortable, portrait, paysage), lecture des pages
@@ -13,7 +14,11 @@
 //      que la page affichee (lecture du texte par `pdftotext` quand il est installe) ;
 //   4. controle que le bouton « Imprimer » appelle bien l'impression du navigateur ;
 //   5. releve des requetes reseau et des stockages locaux pendant tout le parcours : aucune
-//      requete hors du serveur de developpement, aucun stockage modifie.
+//      requete hors du serveur de developpement, aucun stockage modifie ;
+//   6. PAP-5, cas `repetable` seulement : chaque reglage est rejoue avec plusieurs nombres
+//      d'occurrences par bloc repetable, et chaque page du PDF doit porter les memes titres
+//      d'occurrence (y compris ceux repetes en haut d'une page) et la meme case « Aucune
+//      occurrence » que la page affichee.
 //
 // Ce que le script ne prouve pas : le rendu d'un pilote d'imprimante reel, ni celui d'un autre
 // navigateur que Chromium. Les PDF de controle sont FICTIFS et restent sous `test-results/`
@@ -21,6 +26,7 @@
 //
 // Usage :
 //   node scripts/paper-print-check.mjs [--cas court,moyen,volumineux] [--out-dir test-results/pap-2]
+//   node scripts/paper-print-check.mjs --cas repetable --out-dir test-results/pap-5
 
 /* global document, window, indexedDB */
 
@@ -31,7 +37,14 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const CASES = ['court', 'moyen', 'volumineux'];
+const CASES = ['court', 'moyen', 'volumineux', 'repetable'];
+const DEFAULT_CASES = ['court', 'moyen', 'volumineux'];
+/** PAP-5 : nombres d'occurrences rejoues sur le cas `repetable` (une, quelques-unes, le maximum). */
+const OCCURRENCE_RUNS = [
+  { lesions: 1, traitements: 1 },
+  { lesions: 3, traitements: 2 },
+  { lesions: 10, traitements: 10 },
+];
 const SETTINGS = [
   { density: 'compact', orientation: 'auto' },
   { density: 'comfortable', orientation: 'auto' },
@@ -48,7 +61,7 @@ const argValue = (name, fallback) => {
 };
 const BASE_URL = process.env.PAPER_PRINT_URL ?? 'http://127.0.0.1:5173';
 const OUT_DIR = resolve(ROOT, argValue('--out-dir', 'test-results/pap-2'));
-const SELECTED = argValue('--cas', CASES.join(',')).split(',').map((value) => value.trim()).filter(Boolean);
+const SELECTED = argValue('--cas', DEFAULT_CASES.join(',')).split(',').map((value) => value.trim()).filter(Boolean);
 for (const key of SELECTED) if (!CASES.includes(key)) throw new Error(`Cas inconnu : ${key}`);
 
 async function serverAlive(url) {
@@ -141,6 +154,11 @@ async function announced(page) {
           widthPx: sheet.getBoundingClientRect().width,
           heightPx: sheet.getBoundingClientRect().height,
           fieldKeys: cells.map((cell) => cell.getAttribute('data-field-key')),
+          // PAP-5 : titres d'occurrence et case « Aucune occurrence » attendus sur cette page.
+          occurrenceTitles: [...sheet.querySelectorAll('.paper-heading-occurrence .paper-heading-title')]
+            .map((node) => normalizeText(node.textContent ?? '')),
+          noneBoxes: [...sheet.querySelectorAll('[data-paper-repeatable] .paper-check')]
+            .map((node) => normalizeText(node.textContent ?? '')),
           first: cells.length > 0 ? label(cells[0]) : null,
           last: cells.length > 0 ? label(cells[cells.length - 1]) : null,
         };
@@ -196,19 +214,24 @@ async function run() {
       const printCalls = await page.evaluate(() => window.__printCalls);
       if (printCalls !== 1) fail(`${caseKey} : le bouton Imprimer n'appelle pas window.print (${printCalls}).`);
 
-      for (const setting of SETTINGS) {
+      const runs = caseKey === 'repetable' ? OCCURRENCE_RUNS : [null];
+      for (const occurrences of runs) for (const setting of SETTINGS) {
+        for (const [sectionKey, count] of Object.entries(occurrences ?? {})) {
+          await page.selectOption(`#paper-occurrences-${sectionKey}`, String(count));
+        }
         await page.selectOption('#paper-density', setting.density);
         await page.selectOption('#paper-orientation', setting.orientation);
         await page.waitForSelector(`.paper-print-root[data-paper-density="${setting.density}"]`);
         const screen = await announced(page);
-        const name = `pap2-${caseKey}-${setting.density}-${setting.orientation}`;
+        const suffix = occurrences ? `-o${Object.values(occurrences).join('-')}` : '';
+        const name = `${caseKey === 'repetable' ? 'pap5' : 'pap2'}-${caseKey}-${setting.density}-${setting.orientation}${suffix}`;
         const pdfPath = join(OUT_DIR, `${name}.pdf`);
         const buffer = await page.pdf({ path: pdfPath, preferCSSPageSize: true, printBackground: true });
         const pdf = pdfPages(buffer);
         const landscape = screen.orientation === 'landscape';
         const expected = landscape ? { width: A4_PT.long, height: A4_PT.short } : { width: A4_PT.short, height: A4_PT.long };
 
-        const label = `${caseKey} ${setting.density}/${setting.orientation}`;
+        const label = `${caseKey} ${setting.density}/${setting.orientation}${suffix}`;
         if (pdf.count !== screen.pages) fail(`${label} : ${screen.pages} pages annoncees, ${pdf.count} dans le PDF.`);
         if (screen.sheets.length !== screen.pages) fail(`${label} : ${screen.sheets.length} feuilles affichees pour ${screen.pages} annoncees.`);
         const badBox = pdf.boxes.find((box) => Math.abs(box.width - expected.width) > 2 || Math.abs(box.height - expected.height) > 2);
@@ -225,7 +248,9 @@ async function run() {
           if (text === null) break;
           const ok = text.includes(normalize(sheet.pageLabel))
             && (sheet.first === null || text.includes(normalize(sheet.first)))
-            && (sheet.last === null || text.includes(normalize(sheet.last)));
+            && (sheet.last === null || text.includes(normalize(sheet.last)))
+            && sheet.occurrenceTitles.every((title) => text.includes(title))
+            && sheet.noneBoxes.every((box) => text.includes(box));
           textChecks.push(ok);
           if (!ok) fail(`${label} : la page ${sheet.number} du PDF ne correspond pas a la page affichee (${sheet.pageLabel}).`);
         }
@@ -234,6 +259,8 @@ async function run() {
           case: caseKey,
           density: setting.density,
           orientation: setting.orientation,
+          occurrences,
+          occurrenceTitles: screen.sheets.reduce((sum, sheet) => sum + sheet.occurrenceTitles.length, 0),
           printedOrientation: screen.orientation,
           announcedPages: screen.pages,
           summary: screen.summary,
@@ -246,7 +273,7 @@ async function run() {
           pdf: pdfPath.replace(`${ROOT}/`, ''),
         });
         process.stdout.write(
-          `${caseKey.padEnd(11)} ${setting.density.padEnd(12)} ${setting.orientation.padEnd(10)} `
+          `${caseKey.padEnd(11)} ${setting.density.padEnd(12)} ${setting.orientation.padEnd(10)}${suffix.padEnd(occurrences ? 10 : 0)} `
           + `ecran ${String(screen.pages).padStart(2)} p.  PDF ${String(pdf.count).padStart(2)} p.  `
           + `${screen.orientation.padEnd(9)} questions ${order.length}  `
           + `texte ${textChecks.length > 0 ? `${textChecks.filter(Boolean).length}/${textChecks.length}` : 'n/a'}  `
@@ -277,7 +304,7 @@ async function run() {
     process.stdout.write(`${failures} controle(s) en echec.\n`);
     process.exitCode = 1;
   } else {
-    process.stdout.write('Tous les controles PAP-2 passent.\n');
+    process.stdout.write(`Tous les controles ${SELECTED.includes('repetable') ? 'PAP-2 et PAP-5' : 'PAP-2'} passent.\n`);
   }
 }
 
