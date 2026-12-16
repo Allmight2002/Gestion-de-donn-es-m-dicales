@@ -1,7 +1,7 @@
 // Re-import d'un export MedData : les en-tetes `<portee>__<cle>` et `option_code__...`
 // doivent etre associes sans intervention manuelle.
 import { describe, expect, test } from 'vitest';
-import { autoMapColumns, buildImportRows, duplicateTargets, findTerminologyColumns } from './import';
+import { autoMapColumns, buildImportRows, duplicateTargets, errorsWithSourceRows, findTerminologyColumns, type ImportRow } from './import';
 import type { TemplateField } from '../data/types';
 
 const field = (
@@ -64,4 +64,18 @@ describe('autoMapColumns — export MedData', () => {
   test('les en-tetes par libelle ou cle nue restent reconnus', () => {
     expect(autoMapColumns(['Score de Glasgow', 'note'], FIELDS)).toEqual({ 0: 'encounter:glasgow_score', 1: 'encounter:note' });
   });
+});
+
+// A la reprise d'un import interrompu, les lignes deja enregistrees sont retirees du lot :
+// la position renvoyee par le serveur ne correspond plus a « debut du lot + position ».
+test('les erreurs d un lot repris gardent le numero de ligne du fichier', () => {
+  const row = (n: number): ImportRow => ({
+    patient_code: `P${n}`, source_row_number: n, normalized_row_hash: `h${n}`, identity: null, patient_data: {}, encounter: null,
+  });
+  // Lot 501..1000 dont 501 et 502 ont deja ete enregistres : on envoie 503, 504, …
+  const sent = [row(503), row(504), row(505)];
+  const errors = [{ row: 2, patient_code: 'P504', message: 'invalide' }];
+  expect(errorsWithSourceRows(errors, sent, 500)).toEqual([{ row: 504, patient_code: 'P504', message: 'invalide' }]);
+  // Sans numero de ligne source, on garde l'ancien calcul.
+  expect(errorsWithSourceRows([{ row: 1 }], [{ ...row(1), source_row_number: undefined }], 500)).toEqual([{ row: 501 }]);
 });

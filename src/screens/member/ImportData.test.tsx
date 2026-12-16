@@ -285,6 +285,36 @@ describe('ImportData (ecran d import)', () => {
     storage.mockRestore();
   });
 
+  test('reprise : une erreur garde le numero de ligne du fichier, pas sa position dans le lot', async () => {
+    // 10 lignes deja enregistrees avant l'interruption : le lot repris commence a la ligne 11.
+    const importRecords = vi.fn(async (_b: string, chunk: ImportRow[], opts: ImportOptions): Promise<ImportReport> => {
+      if (opts.dryRun) {
+        return { dry_run: true, status: 'draft', patients_new: chunk.length, patients_updated: 0, encounters: 0, error_count: 0, errors: [] };
+      }
+      return {
+        dry_run: false, status: 'draft', patients_new: chunk.length - 1, patients_updated: 0, encounters: 0, error_count: 1,
+        errors: [{ row: 1, patient_code: chunk[0].patient_code ?? '', message: 'valeur refusée' }],
+        newly_imported: chunk.length - 1, already_processed: 0, rejected: 1,
+      };
+    });
+    const repos = {
+      beginImportBatch: vi.fn(async () => 'batch-resume-rows'),
+      getImportBatchState: vi.fn(async () => ({
+        batch_id: 'batch-resume-rows', status: 'processing', expected_rows: 301, row_count: 10, error_count: 0,
+        succeeded_source_rows: Array.from({ length: 10 }, (_, i) => i + 1), rejected_source_rows: [],
+      })),
+      completeImportBatch: vi.fn(async () => undefined),
+    };
+    const { getVersion } = renderImport(importRecords, undefined, repos);
+    await waitFor(() => expect(getVersion).toHaveBeenCalled());
+    upload(largeCsv());
+    await waitFor(() => expect((screen.getAllByRole('combobox')[1] as HTMLSelectElement).value).toBe('patient:sexe'));
+    await userEvent.click(screen.getByRole('button', { name: 'Aperçu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Importer' }));
+    expect(await screen.findByText(/Ligne 11 \(P11\) : valeur refusée/)).toBeInTheDocument();
+    expect(screen.queryByText(/Ligne 1 \(P11\)/)).not.toBeInTheDocument();
+  });
+
   test('un lot interrompu peut etre annule seulement apres la fin de l ecriture', async () => {
     let cancelled = false;
     const importRecords = vi.fn(async (_b: string, chunk: ImportRow[], opts: ImportOptions): Promise<ImportReport> => {
