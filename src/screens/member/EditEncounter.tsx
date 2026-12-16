@@ -394,6 +394,7 @@ export function EditEncounter() {
     // Sans la fiche du patient, la visibilite de l'occurrence est inconnue : mieux vaut refuser
     // que retirer en silence une valeur pilotee par la fiche.
     if (occurrenceContextMissing) { setError(t('occurrence_context.record_unavailable')); return; }
+    if (work.candidates.length > 0 || work.discarding) return;
     if (work.locked) { await persistEncounter(); return; }
 
     // Completude exigee des la sortie du brouillon ('complete') pour tous les comptes, compte
@@ -507,7 +508,10 @@ export function EditEncounter() {
       <WorkDraftPanel draft={work} online={online} />
 
       <form onSubmit={submit} onKeyDown={saveOnCtrlEnter} className="space-y-5">
-        <fieldset disabled={busy || work.locked} className="min-w-0 space-y-5">
+        {/* Une saisie precedente attend d'etre reprise ou supprimee (bandeau ci-dessus) : tant
+            qu'elle n'est pas tranchee, aucune session de brouillon n'existe et l'enregistrement
+            echouerait apres coup avec « brouillons serveur indisponibles ». */}
+        <fieldset disabled={busy || work.locked || work.candidates.length > 0 || work.discarding} className="min-w-0 space-y-5">
         <label className="flex flex-col text-sm">
           <span className="text-slate-700">{t('encounter.status')}</span>
           <select className="input mt-1 w-48" value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -572,7 +576,7 @@ export function EditEncounter() {
           onCancel={() => navigate(`/bases/${baseId}/patients/${patientId}`)}
           extra={reloadRequired && <button type="button" onClick={() => navigation.protect(async () => { navigation.resetBaseline(); await load(); })} className="btn-secondary">{t('form.reload_data')}</button>}
         >
-          <button type="submit" disabled={busy} className="btn-primary max-sm:flex-1">
+          <button type="submit" disabled={busy || work.candidates.length > 0 || work.discarding} className="btn-primary max-sm:flex-1">
             {t('encounter.save')}
           </button>
         </FormActionBar>

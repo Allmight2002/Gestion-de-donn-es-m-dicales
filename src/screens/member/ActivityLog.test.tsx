@@ -193,4 +193,38 @@ describe('ActivityLog (C3)', () => {
       action: null,
     });
   });
+
+  test('une page suivante encore en vol ne se mele pas a la liste d un autre filtre', async () => {
+    const firstPage = Array.from({ length: 50 }, (_, i) => ({
+      id: `a${String(i).padStart(2, '0')}`,
+      at: new Date(Date.UTC(2026, 6, 3, 10, 0 - i, 0)).toISOString(),
+      action: 'access_granted',
+      actorName: 'Dr Mbassi',
+      metadata: {},
+    }));
+    let releaseNext: () => void = () => {};
+    const getBaseActivity = vi.fn<AuditRepository['getBaseActivity']>(async (_baseId, options) => {
+      if (options?.before) {
+        await new Promise<void>((resolve) => { releaseNext = resolve; });
+        return [{ id: 'old-next', at: '2026-07-03T08:00:00.000Z', action: 'access_changed', actorName: 'Dr Mbassi', metadata: {} }];
+      }
+      if (options?.action === 'access_revoked') {
+        return [{ id: 'r1', at: '2026-07-03T11:00:00.000Z', action: 'access_revoked', actorName: 'Dr Mbassi', metadata: {} }];
+      }
+      return firstPage;
+    });
+    renderActivity(makeAudit(getBaseActivity));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Charger plus' }));
+    const filters = within(screen.getByRole('group', { name: 'Filtrer par action' }));
+    await userEvent.click(filters.getByRole('button', { name: 'Accès révoqué' }));
+    expect(within(await screen.findByRole('list')).getByText('Accès révoqué')).toBeInTheDocument();
+
+    releaseNext();
+    await new Promise((r) => setTimeout(r, 20));
+    const lists = screen.getAllByRole('list');
+    expect(lists).toHaveLength(1);
+    expect(within(lists[0]).queryByText('Accès modifié')).toBeNull();
+    expect(within(lists[0]).getAllByRole('listitem')).toHaveLength(1);
+  });
 });

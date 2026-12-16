@@ -66,4 +66,29 @@ describe('DatePickerInput', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Saisissez une date valide');
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  test('Entree dans la saisie directe applique la date sans soumettre le formulaire englobant', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    render(
+      <I18nProvider>
+        <form onSubmit={onSubmit}>
+          <DatePickerInput value={null} ariaLabel="Date de naissance" onChange={onChange} />
+          <button type="submit">Enregistrer</button>
+        </form>
+      </I18nProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Date de naissance' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Jour' }));
+    await user.type(screen.getByRole('textbox', { name: 'Jour' }), '3');
+    await user.clear(screen.getByRole('textbox', { name: 'Mois' }));
+    await user.type(screen.getByRole('textbox', { name: 'Mois' }), '4');
+    await user.clear(screen.getByRole('textbox', { name: 'Année' }));
+    await user.type(screen.getByRole('textbox', { name: 'Année' }), '1990{Enter}');
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledWith('1990-04-03');
+  });
 });

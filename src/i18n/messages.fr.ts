@@ -153,6 +153,7 @@ export const messages = {
     'role.system_admin': 'Administrateur système',
     'role.medecin': 'Médecin',
     'role.curateur': 'Curateur',
+    'role.saisisseur': 'Compte de mission',
     'roleadmin.title': 'Gérer les rôles',
     'roleadmin.hint': 'Gérez les rôles des utilisateurs.',
     'roleadmin.user': 'Utilisateur',
@@ -1018,6 +1019,10 @@ export const messages = {
     'patient.sort_code': 'Code patient',
     'patient.sort_asc': 'Ordre croissant',
     'patient.sort_desc': 'Ordre décroissant',
+    // L63 — tri par variable patient (contrat serveur L62).
+    'patient.sort_variables': 'Variables du patient',
+    'patient.sort_direction': 'Sens du tri',
+    'patient.sort_unavailable': 'Ce tri n’est plus disponible pour cette base : la liste est revenue à l’ordre de création.',
     'patient.list_loading': 'Chargement des patients…',
     'patient.list_unavailable': 'La liste des patients est indisponible.',
     'patient.list_retry': 'Recharger les patients',
@@ -1331,6 +1336,7 @@ export const messages = {
     'access.accept_title': 'Accepter une invitation',
     'access.accept_ok': 'Invitation acceptée. Vous avez désormais accès à la base.',
     'access.accepting': 'Acceptation…',
+    'access.accept_no_token': "Ce lien d'invitation est incomplet. Demandez à la personne qui vous a invité de vous le renvoyer.",
     'access.go_dashboard': 'Aller au tableau de bord',
     'del.patient': 'Supprimer ce patient',
     'del.button': 'Supprimer',
@@ -1798,8 +1804,6 @@ export const messages = {
     'op.has_none': 'ne porte aucun de',
     'cohort.presence_hint':
       'Fiches retenues si un diagnostic choisi y figure, à tout rang.',
-    'cohort.not_filterable':
-      'Non filtrable (risque de résultat faux) : utilisez une variable à plusieurs valeurs.',
     // L35 — variables calculées : la calculatrice, jamais une formule livrée.
     'admin.formula': 'Calcul',
     'admin.formula_category': 'Calcul et formule',

@@ -72,6 +72,8 @@
   .dark .text-slate-500 { color: #94a3b8; }
   .dark .text-slate-400 { color: #64748b; }
   .dark .bg-white { background-color: #0f172a; }
+  .dark .bg-white\/95 { background-color: rgb(15 23 42 / 0.95); }
+  .dark .bg-white\/90 { background-color: rgb(15 23 42 / 0.9); }
   .dark .bg-white\/80 { background-color: rgb(15 23 42 / 0.85); }
   .dark .bg-white\/60 { background-color: rgb(15 23 42 / 0.72); }
   .dark .bg-slate-50 { background-color: #1e293b; }
@@ -104,6 +106,7 @@
   .dark .bg-amber-100 { background-color: rgb(120 53 15 / 0.45); }
   .dark .border-amber-200, .dark .border-amber-300 { border-color: rgb(180 83 9 / 0.45); }
   .dark .text-red-600, .dark .text-red-700 { color: #f87171; }
+  .dark .text-red-800 { color: #fecaca; }
   .dark .bg-red-50 { background-color: rgb(127 29 29 / 0.3); }
   .dark .bg-red-100 { background-color: rgb(127 29 29 / 0.45); }
   .dark .border-red-100, .dark .border-red-200 { border-color: rgb(185 28 28 / 0.45); }

@@ -13,6 +13,7 @@ const profiles: AdminProfile[] = [
   { id: 'u1', fullName: 'Dr Alice Martin', globalRole: 'medecin' },
   { id: 'u2', fullName: 'Carl Curateur', globalRole: 'curateur' },
   { id: 'u3', fullName: 'Admin Systeme', globalRole: 'system_admin' },
+  { id: 'u4', fullName: 'Saisie Mission', globalRole: 'saisisseur' },
 ];
 
 function renderRoleAdmin(setGlobalRole: AdminRepository['setGlobalRole']) {
@@ -35,8 +36,15 @@ describe('RoleAdmin', () => {
     renderRoleAdmin(vi.fn(async () => {}));
     expect(await screen.findByText('Dr Alice Martin')).toBeInTheDocument();
     expect(screen.getByText('Carl Curateur')).toBeInTheDocument();
-    // 2 selects (medecin, curateur) ; le system_admin n'a pas de select.
+    // 2 selects (medecin, curateur) ; le system_admin et le compte de mission n'en ont pas.
     expect(screen.getAllByRole('combobox')).toHaveLength(2);
+  });
+
+  test('un compte de mission est nomme comme tel et son role ne se change pas ici', async () => {
+    renderRoleAdmin(vi.fn(async () => {}));
+    const row = (await screen.findByText('Saisie Mission')).closest('tr')!;
+    expect(row).toHaveTextContent('Compte de mission');
+    expect(row.querySelector('select')).toBeNull();
   });
 
   test('attribuer un role appelle setGlobalRole', async () => {

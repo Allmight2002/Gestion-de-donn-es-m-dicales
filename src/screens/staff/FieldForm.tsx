@@ -667,11 +667,11 @@ export function FieldForm({
             <>
               <label className="form-label">
                 {t('admin.min')}
-                <input className={inputCls + ' w-24'} type="number" value={minValue} disabled={lockStructural} onChange={(e) => setMinValue(e.target.value)} />
+                <input className={inputCls + ' w-24'} type="number" step="any" value={minValue} disabled={lockStructural} onChange={(e) => setMinValue(e.target.value)} />
               </label>
               <label className="form-label">
                 {t('admin.max')}
-                <input className={inputCls + ' w-24'} type="number" value={maxValue} disabled={lockStructural} onChange={(e) => setMaxValue(e.target.value)} />
+                <input className={inputCls + ' w-24'} type="number" step="any" value={maxValue} disabled={lockStructural} onChange={(e) => setMaxValue(e.target.value)} />
               </label>
             </>
           )}

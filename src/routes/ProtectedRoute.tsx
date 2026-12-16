@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Navigate } from 'react-router';
+import { Navigate, useLocation, type Location } from 'react-router';
 import { useAuth } from '../auth/useAuth';
 import { useI18n } from '../i18n/useI18n';
 import { isAllowedInArea, landingPathFor, type AppArea } from '../auth/logic';
@@ -23,6 +23,24 @@ function FullScreenLoading() {
   );
 }
 
+/**
+ * Pages qu'on rouvre apres la connexion quand on y arrivait deconnecte. Le lien
+ * d'invitation est a usage unique : sans ce retour, son jeton se perdait a la connexion et
+ * l'invitation n'etait jamais acceptee. La liste reste courte a dessein : apres une
+ * deconnexion sur un appareil partage, la personne suivante ne doit pas atterrir sur la
+ * page (patient, base) de la precedente.
+ */
+const RESUMABLE_AFTER_LOGIN = new Set(['/accept-invitation']);
+
+type ReturnTarget = Pick<Location, 'pathname' | 'search'>;
+
+function returnTargetFrom(state: unknown): string | null {
+  const from = (state as { from?: Partial<ReturnTarget> } | null)?.from;
+  if (!from || typeof from.pathname !== 'string' || !RESUMABLE_AFTER_LOGIN.has(from.pathname)) return null;
+  const search = typeof from.search === 'string' && from.search.startsWith('?') ? from.search : '';
+  return `${from.pathname}${search}`;
+}
+
 /** Route reservee aux personnes connectees ET autorisees dans la zone. */
 export function ProtectedRoute({
   area,
@@ -34,10 +52,14 @@ export function ProtectedRoute({
   children: ReactNode;
 }) {
   const { status, profile } = useAuth();
+  const location = useLocation();
 
   if (status === 'loading') return <FullScreenLoading />;
   if (status === 'unconfigured') return <Unconfigured />;
-  if (status === 'signed_out') return <Navigate to="/login" replace />;
+  if (status === 'signed_out') {
+    const from: ReturnTarget = { pathname: location.pathname, search: location.search };
+    return <Navigate to="/login" replace state={{ from }} />;
+  }
 
   // signed_in mais profil illisible : on n'effectue PAS de redirection (evite les
   // boucles) ; on affiche un etat neutre.
@@ -78,8 +100,13 @@ export function RequireGlobalRole({
 /** Route publique (connexion) : renvoie vers l'accueil si deja connecte. */
 export function PublicOnly({ children }: { children: ReactNode }) {
   const { status, profile } = useAuth();
+  const location = useLocation();
   if (status === 'loading') return <FullScreenLoading />;
   if (status === 'unconfigured') return <Unconfigured />;
-  if (status === 'signed_in') return <Navigate to={profile ? landingPathFor(profile) : '/'} replace />;
+  if (status === 'signed_in') {
+    // La page rouverte refait ses propres controles de role (ProtectedRoute).
+    const target = returnTargetFrom(location.state) ?? (profile ? landingPathFor(profile) : '/');
+    return <Navigate to={target} replace />;
+  }
   return <>{children}</>;
 }

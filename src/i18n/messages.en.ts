@@ -155,6 +155,7 @@ export const messages = {
     'role.system_admin': 'System administrator',
     'role.medecin': 'Physician',
     'role.curateur': 'Curator',
+    'role.saisisseur': 'Mission account',
     'roleadmin.title': 'Manage roles',
     'roleadmin.hint': 'Manage user roles.',
     'roleadmin.user': 'User',
@@ -1012,6 +1013,10 @@ export const messages = {
     'patient.sort_code': 'Patient code',
     'patient.sort_asc': 'Ascending order',
     'patient.sort_desc': 'Descending order',
+    // L63 — sort by a patient variable (server contract L62).
+    'patient.sort_variables': 'Patient variables',
+    'patient.sort_direction': 'Sort direction',
+    'patient.sort_unavailable': 'This sort is no longer available for this base: the list is back to creation order.',
     'patient.list_loading': 'Loading patients…',
     'patient.list_unavailable': 'The patient list is unavailable.',
     'patient.list_retry': 'Reload patients',
@@ -1324,6 +1329,7 @@ export const messages = {
     'access.accept_title': 'Accept an invitation',
     'access.accept_ok': 'Invitation accepted. You now have access to the registry.',
     'access.accepting': 'Accepting…',
+    'access.accept_no_token': 'This invitation link is incomplete. Ask the person who invited you to send it again.',
     'access.go_dashboard': 'Go to dashboard',
     'del.patient': 'Delete this patient',
     'del.button': 'Delete',
@@ -1789,8 +1795,6 @@ export const messages = {
     'op.has_none': 'carries none of',
     'cohort.presence_hint':
       'Records kept if a chosen diagnosis appears, at any rank.',
-    'cohort.not_filterable':
-      'Not filterable (risk of a wrong result): use a multi-value variable.',
     // L35 — calculated variables: the calculator, never a formula we ship.
     'admin.formula': 'Calculation',
     'admin.formula_category': 'Calculation and formula',

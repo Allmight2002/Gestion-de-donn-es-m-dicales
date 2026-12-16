@@ -4,8 +4,8 @@
 > migrations (forward-only) sans avoir à les rejouer de tête. À régénérer après chaque
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
-- Dernière migration incluse : `20261012090000_record_widened_option_lists.sql`
-- Tables : 61 · Policies RLS : 76 · Triggers : 154 · Fonctions : 457
+- Dernière migration incluse : `20261216220000_completion_queue_occurrence_keys.sql`
+- Tables : 61 · Policies RLS : 76 · Triggers : 154 · Fonctions : 460
 
 ## Tables (colonnes, RLS, policies, triggers)
 
@@ -481,7 +481,7 @@ Triggers :
 | group_section_key | text | oui |  |
 
 Policies :
-- `e_select` (SELECT) — USING (has_base_access(base_of_patient(patient_id)) AND (deleted_at IS NULL))
+- `e_select` (SELECT) — USING ((base_of_patient(patient_id) IN ( SELECT accessible_base_ids() AS accessible_base_ids)) AND (deleted_at IS NULL))
 
 Triggers :
 - `export_revision_delete` — AFTER DELETE → `track_sources()`
@@ -772,7 +772,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | row_version | bigint | non | `1` |
 
 Policies :
-- `p_select` (SELECT) — USING (has_base_access(base_id) AND (deleted_at IS NULL))
+- `p_select` (SELECT) — USING ((base_id IN ( SELECT accessible_base_ids() AS accessible_base_ids)) AND (deleted_at IS NULL))
 
 Triggers :
 - `export_revision_delete` — AFTER DELETE → `track_sources()`
@@ -1375,6 +1375,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | Fonction | Arguments | Sécurité | Langage |
 |---|---|---|---|
 | accept_invitation | p_token text | DEFINER | plpgsql |
+| accessible_base_ids | — | DEFINER | sql |
 | activity_public_metadata | p_action text, p_metadata jsonb, p_is_owner boolean | DEFINER | sql |
 | add_template_section | p_version_id uuid, p_key text, p_label text, p_parent_key text | DEFINER | plpgsql |
 | allocate_patient_code | p_base_id uuid | DEFINER | plpgsql |
@@ -1663,6 +1664,8 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | my_todo_counts | — | INVOKER | sql |
 | normalize_template_section_order | p_version_id uuid | INVOKER | sql |
 | occurrence_evaluation_data | p_version uuid, p_patient_data jsonb, p_data jsonb | INVOKER | sql |
+| occurrence_evaluation_data_in_context | p_patient_keys jsonb, p_patient_data jsonb, p_data jsonb | INVOKER | sql |
+| occurrence_patient_field_keys | p_version uuid | INVOKER | sql |
 | open_or_resume_form_preparation | p_base_id uuid | DEFINER | plpgsql |
 | option_key_repair_plan | p_base_id uuid | DEFINER | sql |
 | owns_base_with_member | p_user uuid | DEFINER | sql |
