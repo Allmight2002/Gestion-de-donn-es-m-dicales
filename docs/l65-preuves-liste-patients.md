@@ -7,12 +7,12 @@
 ## 1. Décision
 
 La liste patient est **validée localement** pour la persistance des colonnes, la recherche par
-code, le tri par variable, la recherche nominative contrôlée et la non-divulgation. Trois points
-restent ouverts :
+code, le tri par variable, la recherche nominative contrôlée et la non-divulgation. Un écart voulu
+et deux points ouverts :
 
-1. **Colonne « Nom complet » : spécifiée, non implémentée.** La recherche nominative existe et ne
-   rend que des identifiants ; aucune colonne ne montre le nom dans la liste. L'afficher demande
-   une décision produit (voir §5).
+1. **Colonne « Nom complet » : écart voulu.** Le responsable du produit a décidé le 2026-12-16 de
+   ne pas l'ajouter. La recherche nominative existe et ne rend que des identifiants ; la liste
+   reste entièrement pseudonymisée.
 2. **Aucun parcours navigateur.** Le téléchargement de Chromium est bloqué dans l'environnement de
    validation : desktop, largeur mobile réelle et clavier complet ne sont pas prouvés.
 3. **Rien n'est validé sur la cible.** Les migrations L62 (`20260924120000`) et de recherche
@@ -35,7 +35,7 @@ restent ouverts :
 | Recherche par code avant pagination (P02) | oui | oui | oui | non | non |
 | Tri par variable patient, deux sens (P03, P04) | oui | oui (L62, L63) | oui | non | non |
 | Recherche nominative contrôlée et auditée (P05, P06) | oui | oui | oui | non | non |
-| Colonne « Nom complet » | oui | **non** | — | — | — |
+| Colonne « Nom complet » | retirée le 2026-12-16 | non, par décision | — | — | — |
 | Révocation, changement de base, hors ligne (P07) | oui | oui | oui | non | non |
 | Export, cache, URL, journal sans nom ni terme (P08) | oui | oui | oui | non | non |
 
@@ -87,7 +87,7 @@ PostgreSQL embarqué local. Ce sont des mesures, pas des seuils.
 
 | Constat | Classement | Détail |
 |---|---|---|
-| Colonne « Nom complet » absente | Confirmé | Le §3 du contrat L64 la prévoit ; le code ne la livre pas. Décision produit à prendre avant toute implémentation |
+| Colonne « Nom complet » absente | Écart voulu | Le contrat L64 la prévoyait ; le responsable du produit a décidé le 2026-12-16 de ne pas l'ajouter |
 | Le tri d'une variable texte croît vite avec la taille | Confirmé (mesure) | 511 ms à 20 000 patients, contre environ 100 à 140 ms pour les autres types : le repli de casse et d'accents est vraisemblablement recalculé pour chaque ligne, sans index (choix documenté dans la migration L62) |
 | Recherche globale linéaire | Confirmé (mesure) | Environ 200 ms à 20 000 patients, que le terme soit un code ou un nom, présent ou absent : les migrations de recherche ne créent aucun index pour la forme normalisée du nom ou du code |
 | Égalité de temps entre refus et absence | Risque non vérifié | Non mesuré ; le contrat L64 l'exige |

@@ -3481,5 +3481,5 @@ P01 à P08 réussis localement : 9 fichiers, 106 tests réussis, 2 mesures lanc�
 
 ### Limites
 
-La colonne « Nom complet » n'est pas implémentée et attend une décision produit. Aucun parcours
+La colonne « Nom complet » est un écart voulu : le responsable du produit a décidé de ne pas l'ajouter. Aucun parcours
 navigateur (Chromium non téléchargeable dans l'environnement), aucune validation sur la cible.
