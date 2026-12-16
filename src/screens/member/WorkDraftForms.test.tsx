@@ -87,6 +87,23 @@ describe('clinical form server draft integration', () => {
     expect(patients.updateEncounter).not.toHaveBeenCalled();
   });
 
+  test('correction with an earlier draft waiting cannot be typed and lost: the choice comes first', async () => {
+    const repo = drafts();
+    repo.list.mockResolvedValueOnce([{ id: 'd-old', revision: 1, state: 'active', updatedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      context: { baseId: 'b1', kind: 'encounter_update', targetId: 'e1', templateVersionId: 'v1', entityRevision: String(Date.parse('2026-09-11T00:00:00Z')) },
+      payload: { values: { score: 7 }, status: 'complete', reason: '' } }]);
+    setup(repo, true);
+    expect(await screen.findByLabelText('Score')).toHaveValue(2);
+    await screen.findByRole('button', { name: 'Commencer une autre saisie' });
+    expect(screen.getByLabelText('Score')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Enregistrer la rencontre' })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Commencer une autre saisie' }));
+    expect(screen.getByLabelText('Score')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Enregistrer la rencontre' })).toBeEnabled();
+    expect(repo.commit).not.toHaveBeenCalled();
+  });
+
   test('a recovered draft from another template version cannot silently replace current input', async () => {
     const repo = drafts();
     repo.list.mockResolvedValueOnce([{ id: 'd1', revision: 1, state: 'active', updatedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
