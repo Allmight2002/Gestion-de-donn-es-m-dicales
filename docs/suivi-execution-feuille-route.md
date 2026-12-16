@@ -3503,3 +3503,9 @@ parcours. Preuves détaillées dans [pap-2-preuves-impression.md](pap-2-preuves-
 
 Chromium seulement, sans imprimante réelle ; scénario limité au type de rencontre ; réglages
 non enregistrés (PAP-3) ; pas de validation sur papier (PAP-4).
+
+## PAP-3 — décision : réglages papier temporaires (2026-12-16)
+
+Le responsable du produit a choisi de garder temporaires les réglages du formulaire papier
+(densité, orientation, contenu, type de rencontre). PAP-3 n'est pas réalisé : aucune migration,
+aucune RPC. Si un besoin d'enregistrement apparaît plus tard, le lot redevient le point d'entrée.
