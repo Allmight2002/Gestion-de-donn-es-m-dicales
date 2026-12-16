@@ -70,9 +70,16 @@ export function FieldInput({
       return (
         <input
           type="number"
+          // Sans `step`, le navigateur applique un pas de 1 : 37.5 serait refuse a
+          // l'enregistrement (« les deux valeurs valides les plus proches sont 37 et 38 »).
+          // Les entiers restent controles par la validation du domaine.
+          step={field.type === 'number' ? 'any' : '1'}
           className={cls}
           aria-label={field.label}
-          value={value === null || value === undefined ? '' : String(value)}
+          // La valeur reste un NOMBRE : React compare alors au texte saisi de facon souple
+          // et ne remplace pas « 0.0 » ou « 1. » par « 0 » ou « 1 » pendant la frappe
+          // (sinon 0.05 devenait impossible a taper et se lisait 5).
+          value={typeof value === 'number' ? value : value === null || value === undefined ? '' : String(value)}
           onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
         />
       );
