@@ -46,6 +46,22 @@ describe('AddImage (documents)', () => {
     expect(addImage).not.toHaveBeenCalled();
   });
 
+  test('L40 : refuse une image demesuree sans la decoder pour l apercu', async () => {
+    const addImage = vi.fn(async (_i: AddImageInput) => ({ id: 'a1' }));
+    const createObjectURL = vi.fn(() => 'blob:apercu');
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    renderAddImage(addImage);
+    const be32 = (n: number) => [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff];
+    const header = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...be32(13), 0x49, 0x48, 0x44, 0x52,
+      ...be32(25_000), ...be32(25_000), 8, 6, 0, 0, 0,
+    ]);
+    fireEvent.change(fileInput(), { target: { files: [new File([header], 'scan.png', { type: 'image/png' })] } });
+    expect(await screen.findByText(/image trop grande/i)).toBeInTheDocument();
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Envoyer le document' })).toBeDisabled();
+  });
+
   test('le libelle ET la deidentification sont obligatoires', async () => {
     const addImage = vi.fn(async (_i: AddImageInput) => ({ id: 'a1' }));
     renderAddImage(addImage);

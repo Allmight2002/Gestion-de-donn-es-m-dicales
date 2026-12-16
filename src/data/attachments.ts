@@ -5,7 +5,7 @@
 // libelle du document est OBLIGATOIRE. Un fichier a la fois.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { inspectFile, sha256Hex } from '../domain/imageUpload';
+import { inspectFile, inspectImageDimensions, sha256Hex, validateImageDimensions } from '../domain/imageUpload';
 import { signedRead } from './signedRead';
 import {
   REQUIRE_SERVER_INSPECTION,
@@ -60,17 +60,33 @@ type AttachmentRow = {
 const NOT_CONFIGURED = 'Backend Supabase non configure';
 
 // Reencodage via canvas : supprime les metadonnees (EXIF/GPS). Navigateur uniquement.
-async function reencodeImage(file: File, type: string): Promise<Blob> {
+//
+// L40 — les dimensions sont controlees dans l'EN-TETE avant de decoder, puis de nouveau sur le
+// bitmap decode quand l'en-tete ne les donnait pas. Le bitmap et la surface du canvas sont
+// liberes des que le reencodage est termine, en cas d'echec comme de succes : sans cela, une
+// grande image garde sa memoire decodee jusqu'au passage du ramasse-miettes.
+export async function reencodeImage(file: File, type: string): Promise<Blob> {
+  const fromHeader = await inspectImageDimensions(file);
+  if (!fromHeader.ok) throw new Error(fromHeader.error);
+
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement('canvas');
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas indisponible');
-  ctx.drawImage(bitmap, 0, 0);
-  return await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Echec du reencodage'))), type, 0.92),
-  );
+  try {
+    const decoded = validateImageDimensions({ width: bitmap.width, height: bitmap.height });
+    if (!decoded.ok) throw new Error(decoded.error);
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas indisponible');
+    ctx.drawImage(bitmap, 0, 0);
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Echec du reencodage'))), type, 0.92),
+    );
+  } finally {
+    bitmap.close();
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }
 
 export function makeAttachmentRepository(client: SupabaseClient | null): AttachmentRepository {
