@@ -309,6 +309,9 @@ export function EncounterForm() {
     e.preventDefault();
     if (!baseId || !patientId) return;
     if (busy) return;
+    // Meme garde que la creation de patient et la correction (#467) : une saisie precedente
+    // attend d'etre reprise ou supprimee, aucune session de brouillon n'existe encore.
+    if (work.candidates.length > 0 || work.discarding) return;
     if (work.locked) { await persistEncounter(); return; }
 
     // Seuls les champs APPLICABLES au type choisi sont valides / envoyes (ex: pas d'admission
@@ -452,7 +455,9 @@ export function EncounterForm() {
       )}
 
       <form onSubmit={submit} onKeyDown={saveOnCtrlEnter} className="space-y-5">
-        <fieldset disabled={busy || work.locked} className="min-w-0 space-y-5">
+        {/* Une saisie precedente attend d'etre reprise ou supprimee (bandeau ci-dessus) : tant
+            qu'elle n'est pas tranchee, la saisie serait perdue a l'enregistrement. */}
+        <fieldset disabled={busy || work.locked || work.candidates.length > 0 || work.discarding} className="min-w-0 space-y-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="flex flex-col text-sm">
             <span className="text-slate-700">{t('encounter.type')}</span>
@@ -546,7 +551,7 @@ export function EncounterForm() {
 
         </fieldset>
         <FormActionBar onCancel={() => navigate(`/bases/${baseId}/patients/${patientId}`)}>
-          <button type="submit" disabled={busy} className="btn-primary max-sm:flex-1">
+          <button type="submit" disabled={busy || work.candidates.length > 0 || work.discarding} className="btn-primary max-sm:flex-1">
             {t('encounter.save')}
           </button>
         </FormActionBar>
