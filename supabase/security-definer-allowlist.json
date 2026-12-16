@@ -25,6 +25,7 @@
       "id": "authorization-policy-helper",
       "rationale": "Required by RLS, Storage policies or guarded RPCs to evaluate the authenticated caller without recursive policy evaluation.",
       "signatures": [
+        "accessible_base_ids()",
         "base_of_cohort(p_cohort uuid)",
         "base_of_patient(p_patient uuid)",
         "assert_common_layout_access(p_version_id uuid)",

@@ -241,6 +241,21 @@ describe('TerminologyInput (F6)', () => {
     await waitFor(() => expect(screen.queryByRole('option', { name: 'Cholera' })).toBeNull());
   });
 
+  test('une reponse arrivee apres que le texte est redescendu sous deux caracteres est ignoree', async () => {
+    let release: (value: TerminologyOption[]) => void = () => {};
+    const search = vi.fn(() => new Promise<TerminologyOption[]>((resolve) => { release = resolve; }));
+    renderInput({ search });
+    const box = screen.getByRole('combobox', { name: 'Diagnostic' });
+    await userEvent.type(box, 'ch');
+    await waitFor(() => expect(search).toHaveBeenCalledWith('ch'));
+    await userEvent.type(box, '{Backspace}');
+    release([CHOLERA]);
+
+    await new Promise((r) => setTimeout(r, 50));
+    expect(box).toHaveValue('c');
+    expect(screen.queryByRole('option', { name: 'Cholera' })).toBeNull();
+  });
+
   test('une copie perimee en ligne est ignoree au profit de la recherche serveur', async () => {
     await downloadReference({
       search: async () => [],
