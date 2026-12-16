@@ -8,6 +8,7 @@ import { canCreateBase } from '../auth/logic';
 import { useI18n } from '../i18n/useI18n';
 import type { MessageKey } from '../i18n/messages';
 import { flushOutbox, isOfflineEnabled, useOnline, useOutbox, type FlushDeps } from '../data/offline';
+import { useIntakeQueue } from '../data/offlineIntake';
 import { useBaseRepository, usePatientRepository } from '../data/RepositoryProvider';
 import { recentBases } from '../lib/recentBases';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -64,7 +65,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const bases = useBaseRepository();
   const patients = usePatientRepository();
   const outboxEntries = useOutbox();
-  const unsyncedEntries = outboxEntries.filter((e) => ['pending', 'syncing', 'conflict', 'rejected'].includes(e.state));
+  // O6 : un patient cree hors-ligne et pas encore envoye est aussi une donnee locale que la
+  // deconnexion detruit. Il doit donc declencher le meme avertissement que les modifications.
+  const intakeEntries = useIntakeQueue();
+  const unsyncedEntries = [
+    ...outboxEntries.filter((e) => ['pending', 'syncing', 'conflict', 'rejected'].includes(e.state)),
+    ...intakeEntries.filter((e) => e.state !== 'succeeded' && e.state !== 'expired'),
+  ];
   const pendingCount = outboxEntries.filter((e) => e.state === 'pending').length;
   const conflictCount = outboxEntries.filter((e) => e.state === 'conflict').length;
   const rejectedCount = outboxEntries.filter((e) => e.state === 'rejected').length;

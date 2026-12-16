@@ -10,7 +10,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, type Page } from '@playwright/test';
 
-export type Role = 'MEDECIN' | 'CURATEUR' | 'ADMIN';
+export type Role = 'MEDECIN' | 'CURATEUR' | 'ADMIN' | 'EDITEUR';
 
 // Identifiant unique par execution : un code patient reste unique meme si deux runs se
 // chevauchent ou qu'un run precedent a laisse du residu apres un echec.
@@ -58,7 +58,24 @@ function allowedProjectRefs(): string[] {
   return [...DEFAULT_ALLOWED_REFS, ...extra];
 }
 
+/** Pile Supabase locale (`supabase start`) : uniquement une adresse de bouclage. */
+export function isLoopbackSupabase(url: string): boolean {
+  try {
+    const { hostname } = new URL(url);
+    return hostname === '127.0.0.1' || hostname === 'localhost';
+  } catch {
+    return false;
+  }
+}
+
 export function assertNonProductionSupabase(url: string): void {
+  // Preuve O6 locale : la pile Supabase de cette machine, jamais un projet distant.
+  if (process.env.E2E_TARGET === 'local') {
+    if (!isLoopbackSupabase(url)) {
+      throw new Error(`URL Supabase refusee en cible locale (${url}) : seule 127.0.0.1/localhost est admise.`);
+    }
+    return;
+  }
   if (process.env.E2E_TARGET !== 'staging') {
     throw new Error('Les fixtures serveur E2E exigent E2E_TARGET=staging (la production est interdite).');
   }
@@ -106,6 +123,16 @@ export async function medecinClient(): Promise<SupabaseClient> {
   const client = createClient(backend.url, backend.anonKey, { auth: { persistSession: false } });
   const { error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw new Error(`Fixture indisponible : connexion medecin impossible (${error.message}).`);
+  return client;
+}
+
+/** Client fixture d'un role quelconque (setup/verification uniquement, jamais le parcours). */
+export async function roleClient(role: Role): Promise<SupabaseClient> {
+  const backend = fixtureBackend();
+  const { email, password } = credentials(role);
+  const client = createClient(backend.url, backend.anonKey, { auth: { persistSession: false } });
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(`Fixture indisponible : connexion ${role} impossible (${error.message}).`);
   return client;
 }
 

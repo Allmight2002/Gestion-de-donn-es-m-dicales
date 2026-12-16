@@ -1,6 +1,7 @@
 # Feuille de route technique — saisie de nouveaux patients hors-ligne
 
-- **Statut :** code des lots O0 à O5 livré localement le 2026-08-23 ; O6 (preuve navigateur) et
+- **Statut :** code des lots O0 à O5 livré localement le 2026-08-23 ; O6 prouvé en local le
+  2026-12-16 ([note](o6-preuve-hors-ligne.md)) ; la preuve O6 sur staging et
   O7 (autorisation/activation vérifiée) restent ouverts. Le workflow de release configure un build
   `demo`, ce qui ne prouve ni la cible ni l'achèvement d'O7.
 - **Date de cadrage :** 2026-08-21
@@ -244,7 +245,11 @@ npm run db:verify
 npm run build
 ```
 
-### O6 — Preuve navigateur de bout en bout — **à exécuter**
+### O6 — Preuve navigateur de bout en bout — **exécutée en local le 2026-12-16 ; staging à faire**
+
+> Preuve locale (preview de production, service worker réel, Supabase local, données du seed) :
+> 3 tests verts sur 3 exécutions ; trois défauts corrigés. Détail, couverture et limites :
+> [o6-preuve-hors-ligne.md](o6-preuve-hors-ligne.md).
 
 Le scénario doit être exécuté sur un preview isolé avec données fictives et service worker réel :
 
