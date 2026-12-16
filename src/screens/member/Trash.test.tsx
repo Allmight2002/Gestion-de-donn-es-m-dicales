@@ -68,7 +68,8 @@ describe('Trash (corbeille des bases)', () => {
 
     expect(await screen.findByText('Registre clos')).toBeInTheDocument();
     expect(screen.getByText('Création par erreur')).toBeInTheDocument();
-    expect(screen.getByText(/Supprimée le/)).toBeInTheDocument();
+    // Date dans la langue de l'application, pas au format du navigateur (« 8/1/2026 »).
+    expect(screen.getByText(/Supprimée le 1 août 2026/)).toBeInTheDocument();
     expect(screen.getByText(/Purge définitive disponible immédiatement/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restaurer' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Supprimer définitivement' })).toBeInTheDocument();

@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { MoreHorizontal } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useTemplateRepository } from '../../data/RepositoryProvider';
 import type { Template, TemplateVersion } from '../../data/types';
 import { currentTemplateVersion, preferredTemplateVersion } from '../../domain/templateVersions';
@@ -38,7 +37,7 @@ export function TemplatesAdmin() {
     setSelected({ versionId: result.versionId, templateName: importedName });
   });
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
 
   function startEdit(tpl: TemplateWithVersions) {
     setEditId(tpl.id);
@@ -61,8 +60,7 @@ export function TemplatesAdmin() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo]);
+  }, [repo, msg]);
 
   useEffect(() => {
     void reload();

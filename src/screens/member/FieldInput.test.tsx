@@ -5,8 +5,9 @@
 //   * une option DESACTIVEE ne doit plus etre proposee a la saisie ;
 //   * une fiche qui en porte une doit rester lisible ET modifiable -- si le menu la
 //     laissait tomber, la valeur serait effacee au premier enregistrement.
+import { useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { FieldInput } from './FieldInput';
@@ -110,5 +111,34 @@ describe('FieldInput — liste multiple a code stable (L30)', () => {
   test('une valeur hors liste reste cochee et nommee telle quelle', () => {
     renderInput(SIGNES, ['dyspnee']);
     expect((screen.getByLabelText('dyspnee') as HTMLInputElement).checked).toBe(true);
+  });
+});
+
+describe('FieldInput — nombres decimaux', () => {
+  function Controlled({ f, onValue }: { f: TemplateField; onValue: (v: unknown) => void }) {
+    const [value, setValue] = useState<unknown>(null);
+    return (
+      <I18nProvider>
+        <FieldInput field={f} value={value} onChange={(v) => { setValue(v); onValue(v); }} />
+      </I18nProvider>
+    );
+  }
+
+  test('un champ decimal accepte toute precision ; un entier garde le pas de 1', () => {
+    render(<I18nProvider><FieldInput field={field({ fieldKey: 'temperature', type: 'number' })} value={37.5} onChange={vi.fn()} /></I18nProvider>);
+    render(<I18nProvider><FieldInput field={field({ fieldKey: 'age', type: 'integer' })} value={4} onChange={vi.fn()} /></I18nProvider>);
+    expect(screen.getByLabelText('temperature').getAttribute('step')).toBe('any');
+    expect(screen.getByLabelText('age').getAttribute('step')).toBe('1');
+  });
+
+  test('0.05 se tape chiffre par chiffre sans que le zero apres la virgule disparaisse', () => {
+    const onValue = vi.fn();
+    render(<Controlled f={field({ fieldKey: 'dose', type: 'number' })} onValue={onValue} />);
+    const input = screen.getByLabelText('dose') as HTMLInputElement;
+    for (const typed of ['0', '0.', '0.0']) fireEvent.change(input, { target: { value: typed } });
+    expect(input.value).toBe('0.0');
+    fireEvent.change(input, { target: { value: '0.05' } });
+    expect(input.value).toBe('0.05');
+    expect(onValue).toHaveBeenLastCalledWith(0.05);
   });
 });

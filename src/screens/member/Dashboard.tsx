@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { Database, Plus, X } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { canCreateBase, isMissionAccount } from '../../auth/logic';
 import { useBaseRepository } from '../../data/RepositoryProvider';
@@ -13,13 +12,14 @@ import { PageHeader } from '../../components/PageHeader';
 import { SectionCard } from '../../components/SectionCard';
 import { EmptyState } from '../../components/EmptyState';
 import { TodoSection } from './TodoSection';
+import { formatDate } from '../../lib/formatDate';
 
 // Tableau de bord (cahier §8.3) : bases possedees + partagees. La creation de base est
 // reservee au role MEDECIN (le staff voit seulement les bases auxquelles il a acces).
 export function Dashboard() {
   const repo = useBaseRepository();
   const { profile } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const online = useOnline();
   const mayCreate = canCreateBase(profile);
   const isMission = isMissionAccount(profile);
@@ -39,7 +39,7 @@ export function Dashboard() {
   const [busy, setBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -65,8 +65,7 @@ export function Dashboard() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo, online]);
+  }, [repo, online, msg]);
 
   useEffect(() => {
     void reload();
@@ -266,7 +265,7 @@ export function Dashboard() {
                     </div>
                     <div className="font-semibold text-slate-900">{m.baseName}</div>
                     <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-400">
-                      <span>{m.patientCount} {t('offline.patients')} · {t('offline.cached_at')} {new Date(m.cachedAt).toLocaleDateString()}</span>
+                      <span>{m.patientCount} {t('offline.patients')} · {t('offline.cached_at')} {formatDate(m.cachedAt, lang)}</span>
                       <span className="text-amber-600 transition motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none">→</span>
                     </div>
                   </button>

@@ -1,7 +1,7 @@
 import { errorMessage } from '../../lib/errorMessage';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { usePatientRepository } from '../../data/RepositoryProvider';
 import { displayFieldValue, terminologyMarks, type TemplateField, type TerminologyMarks } from '../../data/types';
 import {
@@ -16,6 +16,7 @@ import {
 import { mergeKeepBoth } from '../../domain/conflictMerge';
 import { recentClientErrors } from '../../lib/reportError';
 import { HelpDetails } from '../../components/HelpTip';
+import { formatDateTime } from '../../lib/formatDate';
 
 function conflictValue(value: unknown, field: TemplateField | undefined, unreadable: string, marks: TerminologyMarks): string {
   if (value === null || value === undefined || value === '') return '—';
@@ -60,7 +61,7 @@ function conflictRows(
 // resolution des conflits. La synchro rejoue chaque correction via la RPC validee
 // (verrou optimiste) ; un conflit = la rencontre a change cote serveur entre-temps.
 export function SyncCenter() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const online = useOnline();
   const patients = usePatientRepository();
@@ -78,17 +79,17 @@ export function SyncCenter() {
   const buildBranch = __GIT_BRANCH__ || t('status.build_unknown');
   const buildTime = __BUILD_TIME__ || t('status.build_unknown');
 
-  const deps: FlushDeps = {
+  const deps = useMemo<FlushDeps>(() => ({
     updateEncounter: (id, data, status, reason, exp, operationId) => patients.updateEncounter(id, data, status, reason, exp, operationId),
     getEncounter: (id) => patients.getEncounter(id),
-  };
+  }), [patients]);
   // Creations preparees hors-ligne : rejeu IDEMPOTENT via les RPC dediees ; l'ordre
   // patient -> rencontres est garanti par flushIntake et par le serveur.
-  const intakeDeps: IntakeFlushDeps = {
+  const intakeDeps = useMemo<IntakeFlushDeps>(() => ({
     replayPatientCreate: (input) => patients.replayPatientCreate(input.baseId, input),
     replayEncounterCreate: (input) => patients.replayEncounterCreate(input),
-  };
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  }), [patients]);
+  const msg = useErrorMessage();
 
   const sync = useCallback(async () => {
     setBusy(true);
@@ -101,17 +102,20 @@ export function SyncCenter() {
     } finally {
       setBusy(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [patients]);
+  }, [deps, intakeDeps, msg]);
 
   // Reprise AUTOMATIQUE au retour du reseau (feuille de route O4), seulement s'il
   // reste du travail en attente ; la synchronisation manuelle reste toujours possible.
   const hasUnsynced = entries.some((e) => e.state === 'pending' || e.state === 'syncing')
     || intakeEntries.some((e) => e.state === 'pending' || e.state === 'syncing');
+  // L41 : l'effet ne reagit qu'au RETOUR du reseau. L'apparition d'une entree en attente ne
+  // declenche pas de synchronisation a elle seule ; l'etat de la file et `sync` sont lus a
+  // jour au moment ou le reseau revient.
+  const latestAutoSync = useRef({ hasUnsynced, sync });
+  useLayoutEffect(() => { latestAutoSync.current = { hasUnsynced, sync }; });
   useEffect(() => {
-    if (!online || !hasUnsynced) return;
-    void sync();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!online || !latestAutoSync.current.hasUnsynced) return;
+    void latestAutoSync.current.sync();
   }, [online]);
 
   const pending = entries.filter((e) => e.state === 'pending');
@@ -159,7 +163,7 @@ export function SyncCenter() {
             {snapshots.map((s) => (
               <li key={s.baseId} className="flex items-center justify-between border-b border-slate-100 pb-1">
                 <span className="font-medium text-slate-600">{s.baseName}</span>
-                <span>{s.patientCount} {t('status.patients')} · {new Date(s.cachedAt).toLocaleString()}</span>
+                <span>{s.patientCount} {t('status.patients')} · {formatDateTime(s.cachedAt, lang)}</span>
               </li>
             ))}
           </ul>
@@ -198,7 +202,7 @@ export function SyncCenter() {
               {errors.slice().reverse().map((e, i) => (
                 <li key={i} className="border-b border-slate-100 pb-1">
                   <span className="font-mono">{e.name}: {e.message}</span>
-                  <span className="ml-2 text-slate-400">{new Date(e.at).toLocaleString()}</span>
+                  <span className="ml-2 text-slate-400">{formatDateTime(e.at, lang)}</span>
                 </li>
               ))}
             </ul>
@@ -279,7 +283,7 @@ async function copyEntry(entry: OutboxEntry): Promise<void> {
 }
 
 function EntryDetails({ entry }: { entry: OutboxEntry }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const stateLabel = entry.state === 'pending' ? t('sync.pending')
     : entry.state === 'syncing' ? t('sync.syncing')
       : entry.state === 'conflict' ? t('sync.conflicts')
@@ -289,10 +293,10 @@ function EntryDetails({ entry }: { entry: OutboxEntry }) {
     <>
       <dl className="mb-2 grid gap-1 text-xs text-slate-500 sm:grid-cols-2">
         <div><dt className="inline font-semibold">{t('sync.state')} : </dt><dd className="inline">{stateLabel}</dd></div>
-        <div><dt className="inline font-semibold">{t('sync.created_at')} : </dt><dd className="inline">{new Date(entry.createdAt).toLocaleString()}</dd></div>
+        <div><dt className="inline font-semibold">{t('sync.created_at')} : </dt><dd className="inline">{formatDateTime(entry.createdAt, lang)}</dd></div>
         <div><dt className="inline font-semibold">Ressource : </dt><dd className="inline font-mono">{entry.encounterId}</dd></div>
         <div><dt className="inline font-semibold">{t('sync.attempts')} : </dt><dd className="inline">{entry.attemptCount ?? 0}</dd></div>
-        <div><dt className="inline font-semibold">{t('offline.expires_at')} : </dt><dd className="inline">{new Date(entry.expiresAt).toLocaleString()}</dd></div>
+        <div><dt className="inline font-semibold">{t('offline.expires_at')} : </dt><dd className="inline">{formatDateTime(entry.expiresAt, lang)}</dd></div>
       </dl>
       {outboxEntryRequiresOnline(entry) ? (
         <p role="alert" className="mb-2 text-xs text-red-700">{t('sync.grouped_requires_online')}</p>
@@ -427,7 +431,7 @@ function IntakeCard({ entry, onRetry, onDiscard }: {
   onRetry: () => Promise<void>;
   onDiscard: (entryId: string) => Promise<number>;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const run = async (action: () => Promise<void>) => {
@@ -456,7 +460,7 @@ function IntakeCard({ entry, onRetry, onDiscard }: {
       )}
       <dl className="mt-2 grid gap-1 text-xs text-slate-500 sm:grid-cols-2">
         <div><dt className="inline font-semibold">{t('sync.attempts')} : </dt><dd className="inline">{entry.attemptCount ?? 0}</dd></div>
-        <div><dt className="inline font-semibold">{t('offline.expires_at')} : </dt><dd className="inline">{new Date(entry.expiresAt).toLocaleString()}</dd></div>
+        <div><dt className="inline font-semibold">{t('offline.expires_at')} : </dt><dd className="inline">{formatDateTime(entry.expiresAt, lang)}</dd></div>
       </dl>
       {entry.lastError && <p role="alert" className="mt-1 text-xs text-red-700"><span className="font-semibold">{t('sync.last_error')} :</span> {entry.lastError}</p>}
       <div className="mt-3 flex flex-wrap gap-2">

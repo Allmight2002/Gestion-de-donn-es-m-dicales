@@ -1,7 +1,6 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { useAuth } from '../../auth/useAuth';
 import { useCurationRepository } from '../../data/RepositoryProvider';
@@ -24,7 +23,7 @@ export function CurationPool() {
 
   const role = profile?.globalRole;
   const isStaff = role === 'curateur';
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -36,8 +35,7 @@ export function CurationPool() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curation]);
+  }, [curation, msg]);
 
   useEffect(() => {
     void load();

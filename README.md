@@ -135,6 +135,13 @@ PostgreSQL 18 embarqué** (binaire téléchargé par npm, aucun service externe)
 Supabase fournit déjà (`auth.uid()`, rôles `anon`/`authenticated`/`service_role`) ; il
 **n'est jamais appliqué** sur un vrai projet Supabase.
 
+Les migrations sont appliquées **une seule fois** par exécution, dans une base modèle
+([test/harness/db-global-setup.ts](test/harness/db-global-setup.ts)) ; chaque fichier de test
+reçoit sa propre base clonée de ce modèle et les fichiers tournent en parallèle (4 au plus,
+`MEDDATA_TEST_DB_WORKERS` pour ajuster). Les tests de montée de version (`beforeMigration`)
+gardent leur propre serveur. `MEDDATA_TEST_DB_PER_FILE=1 MEDDATA_TEST_DB_WORKERS=1` rétablit
+l'ancien mode, un serveur par fichier en série.
+
 ---
 
 ## 2. Structure des fichiers

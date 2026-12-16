@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { errorMessage, structuredErrorCode } from '../../lib/errorMessage';
 import { sectionLabel } from '../../domain/templateSections';
 import { fieldTypeLabel } from '../../domain/templateLabels';
@@ -10,6 +10,7 @@ import type {
   TemplateField, TemplateSection, ValidationRule,
 } from '../../data/types';
 import { RuleSummary } from './RuleForm';
+import { foldForSearch } from '../../lib/searchText';
 
 /** Forme minimale lue dans la règle source : le reste appartient au moteur, pas à cet écran. */
 type ConditionalRule = {
@@ -40,6 +41,7 @@ export function RuleBatchPanel({ versionId, source, fields, sections, repo, onCl
   onOpenRule?: (ruleId: string) => void;
 }) {
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const rule = source.rule as ConditionalRule;
   const condition = (rule.if ?? {}) as Record<string, unknown>;
   const effect = rule.then?.operator === 'visible' ? 'visible' : 'required';
@@ -70,9 +72,9 @@ export function RuleBatchPanel({ versionId, source, fields, sections, repo, onCl
     () => fields.filter((field) => field.fieldKey !== driverKey),
     [fields, driverKey],
   );
-  const needle = query.trim().toLocaleLowerCase();
-  const shown = candidates.filter((field) => !needle
-    || `${field.label} ${field.fieldKey}`.toLocaleLowerCase().includes(needle));
+  const needle = foldForSearch(query);
+  const shown = useMemo(() => candidates.filter((field) => !needle
+    || foldForSearch(`${field.label} ${field.fieldKey}`).includes(needle)), [candidates, needle]);
   // Regroupées par section : sur un modèle volumineux, une liste plate ne dit pas d'où vient
   // une variable, et deux libellés proches deviennent impossibles à départager.
   const groups = useMemo(() => {
@@ -89,17 +91,19 @@ export function RuleBatchPanel({ versionId, source, fields, sections, repo, onCl
       }),
       items,
     }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown.map((field) => field.id).join(','), sections, t]);
+  }, [shown, sections, t]);
 
+  // La condition est relue de `source` a chaque rendu : on la fige sur son CONTENU, pour que
+  // la charge (et l'apercu serveur qui en depend) ne change que si la condition change (L41).
+  const conditionJson = JSON.stringify(condition);
+  const stableCondition = useMemo(() => JSON.parse(conditionJson) as Record<string, unknown>, [conditionJson]);
   const payload: RuleBatchPayload = useMemo(() => ({
-    condition,
+    condition: stableCondition,
     effect,
     targets: selected,
     message: source.message,
     severity: source.severity as RuleSeverity,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [JSON.stringify(condition), effect, selected, source.message, source.severity]);
+  }), [stableCondition, effect, selected, source.message, source.severity]);
   const payloadKey = JSON.stringify(payload);
 
   const check = useCallback(async () => {
@@ -110,12 +114,11 @@ export function RuleBatchPanel({ versionId, source, fields, sections, repo, onCl
       setCheckError(null);
     } catch (failure) {
       setPlan(null);
-      setCheckError(errorMessage(failure, t('common.error')));
+      setCheckError(errorMessage(failure, tr('common.error')));
     } finally {
       setChecking(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo, versionId, payloadKey, selected.length]);
+  }, [repo, versionId, payload, selected.length, tr]);
 
   // L'aperçu suit la sélection : ce qui est affiché est toujours le verdict du serveur pour
   // la sélection courante, jamais une estimation locale devenue fausse.

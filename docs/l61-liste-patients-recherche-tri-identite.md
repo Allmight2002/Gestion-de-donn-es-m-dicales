@@ -14,8 +14,8 @@ socle est déjà présente ; elle ne doit donc pas être recréée sous un autre
 |---|---|---|
 | Colonnes analytiques choisies par l'utilisateur | `BaseHome` les persiste dans `base_view_preference` par utilisateur et par base ; le cache `localStorage` ne sert que de repli/migration et les clés supprimées sont purgées | Prouver le comportement sur un navigateur et sur la cible |
 | Recherche dans la base | Recherche par **code patient**, côté serveur avant pagination, séparée de `Ctrl/Cmd+K` | Recherche nominative contrôlée dans L64 |
-| Tri | Ordre serveur par `created_at` ou `patient_code`, avec départage par `id` ; contrat serveur du tri par variable patient (L62) implémenté localement le 2026-09-24 | Commande d'interface L63 ; migration L62 sur la cible |
-| Nom complet dans la liste | Les lignes restent pseudonymisées. Une recherche nominative contrôlée existe localement et ne renvoie que des identifiants ; la colonne « Nom complet » n'est pas livrée | Décider et réaliser séparément l'affichage éventuel, sans élargir la fuite d'identité |
+| Tri | Ordre serveur par `created_at` ou `patient_code`, avec départage par `id` ; contrat serveur du tri par variable patient (L62) implémenté localement le 2026-09-24 ; commande d'interface (L63) implémentée localement le 2026-12-16 | Migration L62 sur la cible ; preuve navigateur et mobile (L65) |
+| Nom complet dans la liste | Les lignes restent pseudonymisées. Une recherche nominative contrôlée existe localement et ne renvoie que des identifiants | **Écart voulu** : le responsable du produit a décidé le 2026-12-16 de ne pas ajouter la colonne « Nom complet » (voir le point 5 du §2) |
 
 Le rapport de suivi UX postérieur consigne une exécution locale saine de `Patients.test.tsx` et des
 tests de recherche identité. Cette preuve reste locale et ne couvre ni le tri clinique, ni un
@@ -47,6 +47,10 @@ parcours navigateur, ni une cible déployée ; consulter
    médecin qui possède `can_view_identity` sur **cette base** peut sélectionner « Nom complet » et
    chercher par nom. La vérification est faite par le serveur à chaque lecture ; le sélecteur
    d'interface ne vaut jamais autorisation.
+   **Écart voulu au 2026-12-16 :** le responsable du produit a décidé de ne pas livrer la colonne
+   « Nom complet ». Seule la recherche par nom est retenue ; la liste reste entièrement
+   pseudonymisée. Les parties de L64 et de P05 qui portent sur l'affichage du nom sont donc sans
+   objet tant que cette décision n'est pas révisée.
 6. Le nom, la date de naissance, les termes de recherche nominative et les résultats d'identité ne
    sont jamais écrits dans l'URL, le cache hors-ligne, les exports, `localStorage`, les messages
    d'erreur ou les métadonnées d'audit. Une révocation de droit masque les valeurs déjà affichées

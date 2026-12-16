@@ -1,7 +1,7 @@
 # Formulaire papier compact - lots PAP-0 à PAP-5
 
 - Révision : **2026-09-18**.
-- Statut : **PAP-0 mesuré le 2026-09-18 ; PAP-1 à PAP-5 restent à réaliser**.
+- Statut : **PAP-0 mesuré le 2026-09-18 ; PAP-1 livré le 2026-12-16 (modèle pur, sans rendu) ; PAP-2 livré le 2026-12-16 (aperçu A4 et impression navigateur) ; PAP-3 écarté le 2026-12-16 (réglages temporaires) ; PAP-4 et PAP-5 restent à réaliser**.
 - Référence normative : [spécification du formulaire vierge imprimable](spec-formulaire-papier.md).
 - Les identifiants **PAP** appartiennent à ce chantier. Ils ne renumérotent pas les lots L, UX,
   E ou O existants.
@@ -38,9 +38,9 @@ sont **2, 6 et 13 pages** à contenu complet, sous les seuils de lisibilité de 
 | Lot | Résultat | Prérequis | État | Preuves attendues |
 |---|---|---|---|---|
 | [PAP-0](#pap-0) | Mesure du gaspillage papier et fixtures fictives | Spécification | **Mesuré le 2026-09-18** | [Fiche de baseline](pap-0-baseline-formulaire-papier.md) et [relevés](pap-0-baseline-releves.json) : trois cas fictifs, 32 pages de référence, seuils fixés |
-| [PAP-1](#pap-1) | Modèle de document et algorithme déterministe de placement | PAP-0 | À réaliser | Tests purs du modèle et des règles de placement |
-| [PAP-2](#pap-2) | Prévisualisation A4 et impression navigateur | PAP-1 | À réaliser | Parcours réel, PDF de contrôle et vérification d'absence d'écriture |
-| [PAP-3](#pap-3) | Réglages de présentation persistants, si retenus | PAP-1 ; décision de persistance | À réaliser | Migration, RLS/ACL, concurrence, snapshot et tests |
+| [PAP-1](#pap-1) | Modèle de document et algorithme déterministe de placement | PAP-0 | Fait le 2026-12-16 (modèle seul) | Tests purs du modèle et des règles de placement |
+| [PAP-2](#pap-2) | Prévisualisation A4 et impression navigateur | PAP-1 | Livré le 2026-12-16 ([preuves](pap-2-preuves-impression.md)) | Parcours réel, PDF de contrôle et vérification d'absence d'écriture |
+| [PAP-3](#pap-3) | Réglages de présentation persistants, si retenus | PAP-1 ; décision de persistance | **Écarté le 2026-12-16** : réglages temporaires, voir [décision](#pap-3) | Migration, RLS/ACL, concurrence, snapshot et tests |
 | [PAP-4](#pap-4) | Réglages dans l'éditeur et validation terrain | PAP-2 ; PAP-3 pour la sauvegarde | À réaliser | Tests web, PDF, impression papier et retour étudiant |
 | [PAP-5](#pap-5) | Compatibilité des groupes répétables | Contrat L66 à L71 ou équivalent stabilisé | Conditionnel | Cas d'occurrences, pagination et preuve de ressaisie |
 
@@ -171,6 +171,33 @@ des sections sans propriétaire commun. Si `src/data/types.ts` ou `FormPreview.t
 par un autre lot, le responsable doit rebaser ou attendre ; il ne doit pas résoudre le conflit en
 dupliquant les types.
 
+**Résultat, livré le 2026-12-16.** Module pur `src/domain/paperLayout.ts`
+(`buildPaperDocument`, `printedFieldKeys`, `paperGeometry`), testé par
+`src/domain/paperLayout.test.tsx` sans navigateur. Aucune migration, aucun écran.
+
+- **Ordre.** Il reprend `groupFieldsBySection`, le même regroupement que l'écran de saisie : un
+  bloc racine porte d'abord ses variables directes, puis ses sous-sections, comme à l'écran. Les
+  rubriques communes suivent leur ancre ; une section absente du dictionnaire de la version
+  tombe dans une zone de secours visible ; la valeur proposée est imprimée juste après sa source.
+- **Conditions.** En mode générique, rien n'est retiré : une cible de règle porte la mention
+  `rule`, une variable d'un bloc conditionnel `block_rule` (mention sur le titre du bloc), une
+  variable réservée à certains types de rencontre `encounter_type`. Un scénario local ne retire
+  que ce qu'il résout entièrement, en cascade.
+- **Placement.** Grille de 12 unités (4, 6 ou 12), sans réordonner ; présentation par type
+  (zone courte, Oui / Non, cases des options actives, ligne Code / Libellé, lignes d'écriture,
+  résultat calculé) ; raisons de valeur manquante imprimées ; une consigne longue reste seule
+  sur sa ligne ; surcharges temporaires de largeur, de lignes de texte (0 à 12) et de saut.
+- **Pagination.** A4 portrait par défaut (paysage sur demande), en-tête et pied réservés ; un
+  titre reste avec sa première rangée ; une rangée ne se coupe pas ; une zone de texte d'au
+  moins 4 lignes se fractionne entre deux lignes d'écriture ; aucune page vide ; la portée
+  rencontre commence sur une page neuve, réglable.
+- **Estimation du modèle**, profil compact, portées patient et rencontre : **2, 5 et 11 pages**
+  pour les cas court, moyen et volumineux, contre des plafonds de 2, 6 et 13. Les hauteurs
+  viennent d'une largeur moyenne de caractère prudente, pas du navigateur : **ce n'est pas une
+  mesure d'impression**. PAP-2 doit confronter ces nombres au PDF Chromium.
+- Profil confortable : 3, 6 et 21 pages estimées. Il n'est pas tenu par les plafonds, mais le
+  cas volumineux y dépasse la baseline : à revoir en PAP-4 avec les étudiants.
+
 ## PAP-2
 
 ### Prévisualisation A4 et impression navigateur
@@ -207,6 +234,16 @@ paysage et un formulaire long.
 un PDF de contrôle issu de données fictives et inspecter les appels réseau ou les effets locaux
 pertinents. Un test de composant seul ne suffit pas à prouver le PDF.
 
+**Résultat (2026-12-16).** Livré : bouton « Imprimer le formulaire » dans l'aperçu, vue
+`PaperPrintView` (contenu, densité, orientation, type de rencontre local, nombre de pages),
+CSS `@page` et `@media print`. Preuves séparées dans
+[pap-2-preuves-impression.md](pap-2-preuves-impression.md) : test de composant, parcours
+Chromium réel et PDF. Le PDF a le même nombre de pages, le même format et le même ordre que
+l'écran pour les 15 combinaisons vérifiées (3 cas, compact et confortable, portrait et
+paysage) : 2, 5 et 11 pages en compact, 3, 6 et 21 en confortable, comme le modèle PAP-1.
+Aucune requête, aucun stockage modifié. Limites : Chromium seulement, scénario limité au type
+de rencontre, aucune impression papier réelle (PAP-4).
+
 ## PAP-3
 
 ### Réglages de présentation persistants
@@ -218,6 +255,12 @@ les sauts de page, les largeurs ou les overrides par bloc, sous-section ou varia
 session. Si l'utilisateur peut enregistrer ou partager un réglage, le contrat doit être versionné
 et attaché à la version de formulaire correcte ; un réglage de présentation ne doit pas devenir
 une modification clinique implicite.
+
+**Décision du 2026-12-16 : réglages temporaires.** Le responsable du produit a choisi de ne pas
+enregistrer les réglages papier. Densité, orientation, contenu et type de rencontre se choisissent
+à chaque ouverture de la vue papier (PAP-2) et ne sont conservés nulle part. PAP-3 n'est donc pas
+réalisé : aucune migration, aucune RPC. PAP-4 ne doit présenter aucun réglage comme enregistré.
+Si un besoin d'enregistrement apparaît plus tard, ce lot redevient le point d'entrée.
 
 **Travail.**
 
@@ -349,7 +392,7 @@ surface déjà réservée à un autre lot.
 | PAP-0 | Cas fictifs, banc et script de mesure (hors produit) | `paperForms.test.tsx` : 29/29 | Baseline mesurée sur Chromium local, 6 PDF de contrôle | Aucune | Aucune |
 | PAP-1 | Non vérifié | Aucune | Aucune | Aucune | Aucune |
 | PAP-2 | Non vérifié | Aucune | Aucune | Aucune | Aucune |
-| PAP-3 | Non vérifié | Aucune | Aucune | Aucune | Aucune |
+| PAP-3 | Écarté le 2026-12-16 (réglages temporaires) | Sans objet | Sans objet | Sans objet | Sans objet |
 | PAP-4 | Non vérifié | Aucune | Aucune | Aucune | Aucune |
 | PAP-5 | Non vérifié | Aucune | Aucune | Aucune | Aucune |
 

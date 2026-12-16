@@ -3461,3 +3461,51 @@ aucune modification cloud. Les modifications locales d'autres lots présentes da
 partagé (`templates.ts`, `AccessManagement.tsx`, `test/harness/db.ts`, migration et tests des
 groupes répétables, `schema-etat-final.md`, `security-definer-allowlist.json`) n'ont pas été
 touchées.
+
+## L65 — preuves intégrées de la liste patient (2026-12-16)
+
+### Ce qui a été fait
+
+Validation seule, sans changement de produit, sur `develop` à `db1cf84`. Deux tests ajoutés
+pour les cas que les suites L61 à L64 ne couvraient pas avec des rôles réels :
+`test/l65-patient-list-proofs.test.ts` (accès direct à `patient_identity`, révocation après une
+recherche nominative, journal et instantané hors ligne sans nom ni terme, mesure de recherche)
+et `src/screens/member/BaseHomeNoLeak.test.tsx` (adresse et stockage du navigateur sans le terme).
+Tableau complet : [l65-preuves-liste-patients.md](l65-preuves-liste-patients.md).
+
+### Résultat
+
+P01 à P08 réussis localement : 9 fichiers, 106 tests réussis, 2 mesures lancées à part. Mesures à
+20 000 patients fictifs : tri par variable texte 511 ms, autres tris 96 à 142 ms, recherche globale
+185 à 239 ms.
+
+### Limites
+
+La colonne « Nom complet » est un écart voulu : le responsable du produit a décidé de ne pas l'ajouter. Aucun parcours
+navigateur (Chromium non téléchargeable dans l'environnement), aucune validation sur la cible.
+
+## PAP-2 — aperçu A4 et impression navigateur (2026-12-16)
+
+### Ce qui a été fait
+
+Bouton « Imprimer le formulaire » dans l'aperçu et vue `PaperPrintView` qui dessine en
+millimètres les pages du modèle PAP-1 : contenu, densité, orientation, type de rencontre local,
+nombre de pages, puis impression par le navigateur. Règles `@page` et `@media print`. Aucune
+migration, aucun dépôt appelé.
+
+### Résultat
+
+PDF Chromium identique à l'écran (pages, format A4, ordre) sur 15 réglages fictifs : 2, 5 et 11
+pages en compact, 3, 6 et 21 en confortable. Aucune requête ni stockage modifié pendant le
+parcours. Preuves détaillées dans [pap-2-preuves-impression.md](pap-2-preuves-impression.md).
+
+### Limites
+
+Chromium seulement, sans imprimante réelle ; scénario limité au type de rencontre ; réglages
+non enregistrés (PAP-3) ; pas de validation sur papier (PAP-4).
+
+## PAP-3 — décision : réglages papier temporaires (2026-12-16)
+
+Le responsable du produit a choisi de garder temporaires les réglages du formulaire papier
+(densité, orientation, contenu, type de rencontre). PAP-3 n'est pas réalisé : aucune migration,
+aucune RPC. Si un besoin d'enregistrement apparaît plus tard, le lot redevient le point d'entrée.

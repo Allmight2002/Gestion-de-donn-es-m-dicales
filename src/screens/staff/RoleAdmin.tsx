@@ -1,7 +1,6 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { useAdminRepository } from '../../data/RepositoryProvider';
 import { ASSIGNABLE_ROLES, type AdminProfile } from '../../data/admin';
@@ -21,7 +20,7 @@ export function RoleAdmin() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -33,8 +32,7 @@ export function RoleAdmin() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [admin]);
+  }, [admin, msg]);
 
   useEffect(() => {
     void load();
@@ -80,8 +78,11 @@ export function RoleAdmin() {
                 <tr key={p.id} className="border-b border-slate-100 last:border-0">
                   <td className="px-4 py-2.5">{p.fullName || <span className="font-mono text-xs text-slate-400">{p.id.slice(0, 8)}</span>}</td>
                   <td className="px-4 py-2.5">
-                    {p.globalRole === 'system_admin' ? (
-                      <span className="badge">{t('role.system_admin')}</span>
+                    {/* Le role d'un compte de mission se gere depuis sa base (duree, revocation) :
+                        un menu limite a medecin/curateur l'affichait « Medecin » et permettait de
+                        le promouvoir par megarde. */}
+                    {p.globalRole === 'system_admin' || p.globalRole === 'saisisseur' ? (
+                      <span className="badge">{t(`role.${p.globalRole}`)}</span>
                     ) : (
                       <select
                         className="input max-w-xs"

@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDirtyForm } from '../../lib/useUnsavedChanges';
 import { useNavigate, useParams } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { useAuth } from '../../auth/useAuth';
 import { useAuditRepository, useCurationRepository, useTemplateRepository } from '../../data/RepositoryProvider';
@@ -75,7 +74,7 @@ export function CurationTask() {
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [pendingPersistence, setPendingPersistence] = useState<'save' | 'finalize' | null>(null);
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
   const { track: trackPatientVisibilityWithdrawal } = useVisibilityWithdrawal(rules, patientFields, sections);
   const { track: trackEncounterVisibilityWithdrawal } = useVisibilityWithdrawal(rules, encounterFields, sections);
   const navigation = useDirtyForm({ patientData, encounters, question, answer, docLabel, file: docFile ? [docFile.name, docFile.size, docFile.lastModified] : null }, !loading && bundle !== null, taskId ?? '');
@@ -146,14 +145,16 @@ export function CurationTask() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [taskId, curation, templates]);
+  }, [taskId, curation, templates, msg]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  if (loading) return <SkeletonList rows={7} label={t('common.loading')} />;
+  // Squelette au PREMIER chargement d'un cas seulement : apres une action (prise en charge,
+  // document, clarification…), la page restait remplacee par un squelette, perdait sa position
+  // de defilement et demontait les champs en cours. Un autre cas ne s'affiche jamais a sa place.
+  if (loading && bundle?.task.id !== taskId) return <SkeletonList rows={7} label={t('common.loading')} />;
   if (!bundle) return <p className="text-slate-500">{t('notfound.title')}</p>;
 
   const { task, documents, draft, patientIdentity, clarifications } = bundle;

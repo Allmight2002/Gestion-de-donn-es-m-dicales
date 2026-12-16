@@ -15,6 +15,7 @@ import {
   finalizeUploadOperation,
   inspectUploadedFile,
   retryUploadedFileInspection,
+  forgetUploadOperationKey,
   stableUploadOperationKey,
   type InspectionStatus,
 } from './inspection';
@@ -375,11 +376,8 @@ export function makeCurationRepository(client: SupabaseClient | null): CurationR
       const v = await inspectFile(input.file, 'curation');
       if (!v.ok) throw new Error(v.error);
       const fileHash = await sha256Hex(input.file);
-      const operationKey = await stableUploadOperationKey(
-        `raw-document:${input.baseId}:${input.submissionId}:${v.ext}`,
-        fileHash,
-        input.label ?? null,
-      );
+      const operationScope = `raw-document:${input.baseId}:${input.submissionId}:${v.ext}`;
+      const operationKey = await stableUploadOperationKey(operationScope, fileHash, input.label ?? null);
       const operation = await createUploadOperation(client, {
         baseId: input.baseId, bucket: RAW_DOCUMENTS_BUCKET,
         path: `${input.baseId}/${input.submissionId}/${operationKey}.${v.ext}`,
@@ -396,6 +394,8 @@ export function makeCurationRepository(client: SupabaseClient | null): CurationR
           submission_id: input.submissionId, label: input.label ?? null,
         });
       }
+      // L44 : le document est persiste, la cle de reprise locale n'a plus d'usage.
+      await forgetUploadOperationKey(operationScope, fileHash, input.label ?? null);
       await inspectUploadedFile(client, 'raw_document', id).catch(() => undefined);
       return { id, inspectionPending: REQUIRE_SERVER_INSPECTION };
     },

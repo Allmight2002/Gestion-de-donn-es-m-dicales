@@ -2,7 +2,7 @@ import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ChevronDown, ChevronRight, Download, Lock, Trash2 } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { BaseListing, ObservationModel } from '../../data/bases';
 import { getTemplateFields } from '../../data/templates';
@@ -55,6 +55,7 @@ export function BaseSettings() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, lang } = useI18n();
+  const tr = useStableTranslator();
   const bases = useBaseRepository();
   const patients = usePatientRepository();
   const templates = useTemplateRepository();
@@ -96,12 +97,11 @@ export function BaseSettings() {
         .then((snapshot) => { if (!isCancelled()) setCachedMeta(snapshot ? snapshotMeta(snapshot) : null); })
         .catch(() => {});
     } catch (e) {
-      if (!isCancelled()) setError(errorMessage(e, t('common.error')));
+      if (!isCancelled()) setError(errorMessage(e, tr('common.error')));
     } finally {
       if (!isCancelled()) setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, bases, patients]);
+  }, [id, bases, patients, tr]);
 
   useEffect(() => {
     let cancelled = false;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
   Download,
@@ -12,9 +12,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { errorMessage } from '../../lib/errorMessage';
 import { formatDate } from '../../lib/formatDate';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useBaseRepository, useCohortRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { CohortSummary, FilterCondition, FilterDefinition, FilterOp } from '../../data/cohorts';
 import { getTemplateFields } from '../../data/templates';
@@ -40,7 +39,11 @@ const SIMPLE_OPS: FilterOp[] = ['eq', 'neq'];
 const TEXT_OPS: FilterOp[] = ['eq', 'neq', 'in'];
 /** L23 — une liste de diagnostics se filtre par PRESENCE, jamais par egalite. */
 const MULTI_OPS: FilterOp[] = ['has_any', 'has_none'];
-const NO_OPS: FilterOp[] = [];
+/**
+ * L34 — un diagnostic UNITAIRE se compare par son CODE : le serveur lit le code du couple
+ * { code, libelle } enregistre, et une donnee manquante ne correspond a aucune comparaison.
+ */
+const TERMINOLOGY_OPS: FilterOp[] = ['eq', 'neq', 'in'];
 
 interface FreezeCandidate {
   cohort: CohortSummary;
@@ -53,11 +56,8 @@ function operatorsFor(field: TemplateField | undefined): FilterOp[] {
   // resultat faux SANS LE SIGNALER : la comparaison porterait sur la representation JSON du
   // tableau entier. Une cohorte fausse ne se voit pas, elle se publie.
   if (isMultipleTerminology(field)) return MULTI_OPS;
-  // Un diagnostic UNITAIRE n'est filtrable par aucun operateur existant : sa valeur est un
-  // couple { code, libelle }, et `->>` en rend le JSON complet -- « n'est pas » serait donc
-  // vrai pour tout le monde. Le rendre juste demande un operateur serveur, donc une migration.
-  // En attendant, on n'offre rien plutot qu'un filtre qui ne peut que mentir.
-  if (field.type === 'terminology') return NO_OPS;
+  // L34 : la migration 20261216200000 apprend a `jsonb_matches` a comparer le CODE du couple.
+  if (field.type === 'terminology') return TERMINOLOGY_OPS;
   if (['number', 'integer', 'date', 'datetime', 'time'].includes(field.type)) return ALL_OPS;
   if (field.type === 'select' || field.type === 'boolean') return SIMPLE_OPS;
   return TEXT_OPS;
@@ -95,13 +95,14 @@ export function CohortBuilder() {
   const [freezeCandidate, setFreezeCandidate] = useState<FreezeCandidate | null>(null);
   const [deleteCandidate, setDeleteCandidate] = useState<CohortSummary | null>(null);
 
-  const msg = (value: unknown) => errorMessage(value, t('common.error'));
+  const msg = useErrorMessage();
   const selectedField = fields.find((field) => field.fieldKey === draftField);
-  const availableOps = operatorsFor(selectedField);
+  // Memoise : l'effet de resynchronisation ci-dessous en depend (L41).
+  const availableOps = useMemo(() => operatorsFor(selectedField), [selectedField]);
   const isPresenceOp = draftOp === 'has_any' || draftOp === 'has_none';
-  /** Une variable sans aucun operateur offert n'est pas filtrable : voir `operatorsFor`. */
-  const filterable = availableOps.length > 0;
-  const hasDraftValue = isPresenceOp ? draftConcepts.length > 0 : draftValue.trim() !== '';
+  /** Valeur choisie dans le referentiel : listes de diagnostics (L23) et diagnostic unitaire (L34). */
+  const usesConcepts = isPresenceOp || selectedField?.type === 'terminology';
+  const hasDraftValue = usesConcepts ? draftConcepts.length > 0 : draftValue.trim() !== '';
   const labelOf = (key: string) => fields.find((field) => field.fieldKey === key)?.label ?? key;
   const currentStep = counts ? 3 : conditions.length > 0 ? 2 : 1;
 
@@ -133,8 +134,7 @@ export function CohortBuilder() {
     } catch (value) {
       setError(msg(value));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, bases, templates, cohorts]);
+  }, [baseId, bases, templates, cohorts, msg]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -142,11 +142,9 @@ export function CohortBuilder() {
   // resynchronisation, une base dont la premiere variable est un diagnostic multivalue
   // afficherait « porte au moins un de » pendant que l'etat dit encore `eq` -- et c'est un
   // `eq` qui partirait dans le critere, silencieusement faux.
-  const opsKey = availableOps.join(',');
   useEffect(() => {
     if (availableOps.length > 0 && !availableOps.includes(draftOp)) setDraftOp(availableOps[0]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opsKey]);
+  }, [availableOps, draftOp]);
 
   function resetBuilder() {
     setConditions([]);
@@ -173,8 +171,6 @@ export function CohortBuilder() {
   function onFieldChange(fieldKey: string) {
     const field = fields.find((item) => item.fieldKey === fieldKey);
     setDraftField(fieldKey);
-    // Une variable non filtrable n'offre aucun operateur : la valeur retenue ici n'est jamais
-    // utilisee, le bloc de saisie etant remplace par son explication.
     setDraftOp(operatorsFor(field)[0] ?? 'eq');
     setDraftValue('');
     setDraftValue2('');
@@ -185,14 +181,16 @@ export function CohortBuilder() {
     const field = fields.find((item) => item.fieldKey === draftField);
     if (!field) return;
     // L23 — critere de PRESENCE : la valeur est un tableau de codes issus du referentiel.
+    // L34 — diagnostic unitaire : un code (« est », « n'est pas ») ou une liste (« figure dans »).
     // Aucun controle de forme n'a lieu d'etre ici, rien n'ayant ete tape a la main.
-    if (isPresenceOp) {
+    if (usesConcepts) {
       if (draftConcepts.length === 0) return;
+      const codes = draftConcepts.map((concept) => concept.code);
       setConditions((current) => [...current, {
         scope: field.scope,
         field: field.fieldKey,
         op: draftOp,
-        value: draftConcepts.map((concept) => concept.code),
+        value: isPresenceOp || draftOp === 'in' ? codes : codes[0],
       }]);
       setDraftConcepts([]);
       setCounts(null);
@@ -332,11 +330,14 @@ export function CohortBuilder() {
     // L23 : MEME composant que la saisie d'une fiche, en mode multivalue. Les diagnostics
     // recherches viennent donc du referentiel, jamais d'une frappe libre, et un code retire
     // ici ne laisse pas de liste vide -- elle est simplement sans critere tant qu'elle l'est.
-    if (isPresenceOp) {
+    // L34 : le diagnostic unitaire reprend le meme composant, unitaire pour « est » et
+    // « n'est pas », en liste pour « figure dans ».
+    if (usesConcepts) {
+      const multiple = isPresenceOp || draftOp === 'in';
       return (
         <TerminologyInput
-          field={{ label, isMultiple: true }}
-          value={draftConcepts}
+          field={{ label, isMultiple: multiple }}
+          value={multiple ? draftConcepts : draftConcepts[0] ?? null}
           freeText={false}
           onChange={(next) => setDraftConcepts(
             (Array.isArray(next) ? next : next ? [next] : []).filter(isTerminologyValue),
@@ -460,43 +461,33 @@ export function CohortBuilder() {
                     ))}
                   </select>
                 </label>
-                {/* Une variable non filtrable ne montre NI comparaison NI valeur : offrir un
-                    filtre qui ne peut que mentir serait pire que ne rien offrir. */}
-                {filterable ? (
-                  <>
-                    <label className="form-label md:col-span-3">
-                      {t('cohort.op')}
-                      <select className="input" value={draftOp} onChange={(event) => { setDraftOp(event.target.value as FilterOp); setDraftValue2(''); }}>
-                        {availableOps.map((operator) => <option key={operator} value={operator}>{t(`op.${operator}` as MessageKey)}</option>)}
-                      </select>
-                    </label>
-                    <label className={`form-label ${draftOp === 'between' ? 'md:col-span-2' : 'md:col-span-3'}`}>
-                      {t('cohort.value')}
-                      {renderDraftValue(t('cohort.value'), draftValue, setDraftValue)}
-                    </label>
-                    {draftOp === 'between' && (
-                      <label className="form-label md:col-span-2">
-                        {t('cohort.value2')}
-                        {renderDraftValue(t('cohort.value2'), draftValue2, setDraftValue2)}
-                      </label>
-                    )}
-                    <button
-                      type="button"
-                      onClick={addCondition}
-                      disabled={!hasDraftValue || (draftOp === 'between' && !draftValue2.trim())}
-                      className="btn-secondary md:col-span-2"
-                    >
-                      <Plus size={16} aria-hidden /> {t('cohort.add_condition')}
-                    </button>
-                  </>
-                ) : (
-                  <p role="status" className="text-xs text-amber-700 md:col-span-8">
-                    {t('cohort.not_filterable')}
-                  </p>
+                <label className="form-label md:col-span-3">
+                  {t('cohort.op')}
+                  <select className="input" value={draftOp} onChange={(event) => { setDraftOp(event.target.value as FilterOp); setDraftValue2(''); setDraftConcepts([]); }}>
+                    {availableOps.map((operator) => <option key={operator} value={operator}>{t(`op.${operator}` as MessageKey)}</option>)}
+                  </select>
+                </label>
+                <label className={`form-label ${draftOp === 'between' ? 'md:col-span-2' : 'md:col-span-3'}`}>
+                  {t('cohort.value')}
+                  {renderDraftValue(t('cohort.value'), draftValue, setDraftValue)}
+                </label>
+                {draftOp === 'between' && (
+                  <label className="form-label md:col-span-2">
+                    {t('cohort.value2')}
+                    {renderDraftValue(t('cohort.value2'), draftValue2, setDraftValue2)}
+                  </label>
                 )}
+                <button
+                  type="button"
+                  onClick={addCondition}
+                  disabled={!hasDraftValue || (draftOp === 'between' && !draftValue2.trim())}
+                  className="btn-secondary md:col-span-2"
+                >
+                  <Plus size={16} aria-hidden /> {t('cohort.add_condition')}
+                </button>
               </div>
-              {draftOp === 'in' && <p className="helper-text">{t('cohort.in_hint')}</p>}
-              {filterable && isPresenceOp && <p className="helper-text">{t('cohort.presence_hint')}</p>}
+              {draftOp === 'in' && !usesConcepts && <p className="helper-text">{t('cohort.in_hint')}</p>}
+              {isPresenceOp && <p className="helper-text">{t('cohort.presence_hint')}</p>}
               {/* L35 : ces variables sont absentes de la liste ci-dessus. Sans cette phrase,
                   elles seraient cherchees, puis supposees perdues. */}
               {calculatedFields.length > 0 && (

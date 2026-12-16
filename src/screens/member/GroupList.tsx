@@ -2,7 +2,7 @@ import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Users } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useGroupRepository } from '../../data/RepositoryProvider';
 import type { ResearchGroup } from '../../data/groups';
 import { PageHeader } from '../../components/PageHeader';
@@ -14,6 +14,7 @@ import { SkeletonList } from '../../components/Skeleton';
 // Cette version n'affecte PAS l'acces (toujours gere par base) ; c'est une vue d'organisation.
 export function GroupList() {
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const navigate = useNavigate();
   const groups = useGroupRepository();
 
@@ -26,10 +27,9 @@ export function GroupList() {
   const load = useCallback(async () => {
     setLoading(true);
     try { setItems(await groups.listGroups()); setError(null); }
-    catch (e) { setError(errorMessage(e, t('common.error'))); }
+    catch (e) { setError(errorMessage(e, tr('common.error'))); }
     finally { setLoading(false); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groups]);
+  }, [groups, tr]);
 
   useEffect(() => { void load(); }, [load]);
 

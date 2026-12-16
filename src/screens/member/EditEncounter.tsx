@@ -2,7 +2,7 @@ import { withSections } from '../../data/templates';
 import { errorMessage, isRefreshRequiredError } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { FieldChange, RecordFormContext } from '../../data/patients';
@@ -64,6 +64,7 @@ export function EditEncounter() {
   const focusFieldKey = searchParams.get('field');
   const navigate = useNavigate();
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const online = useOnline();
   const bases = useBaseRepository();
   const templates = useTemplateRepository();
@@ -107,9 +108,9 @@ export function EditEncounter() {
   const compatibleAttempt = useRef<{ requestKey: string; operationId: string } | null>(null);
 
   const labelOf = (key: string) => fields.find((f) => f.fieldKey === key)?.label ?? key;
-  const msg = (e: unknown) => e instanceof Error && e.message === OFFLINE_GROUP_ENCOUNTER_REQUIRES_ONLINE
-    ? t('offline.group_edit_requires_online')
-    : errorMessage(e, t('common.error'));
+  const msg = useCallback((e: unknown) => e instanceof Error && e.message === OFFLINE_GROUP_ENCOUNTER_REQUIRES_ONLINE
+    ? tr('offline.group_edit_requires_online')
+    : errorMessage(e, tr('common.error')), [tr]);
   const fmt = (v: unknown): string => {
     if (isMissing(v)) return t(`missing.${missingCodeOf(v)!}`);
     // Historique : confirmer une proposition doit se lire « X (a confirmer) -> X », pas « X -> X ».
@@ -187,7 +188,7 @@ export function EditEncounter() {
         if (!enc) {
           setOfflineEditAllowed(false);
           setOfflineEditBlocked(true);
-          setError(t('offline.not_cached'));
+          setError(tr('offline.not_cached'));
           return;
         }
         const encounterSections = sectionsForOfflineVersion(snap!, enc.templateVersionId);
@@ -198,7 +199,7 @@ export function EditEncounter() {
           || !offlineEncounterFieldScopesKnown(dict, encounterSections)) {
           setOfflineEditAllowed(false);
           setOfflineEditBlocked(true);
-          setError(t('offline.group_edit_requires_online'));
+          setError(tr('offline.group_edit_requires_online'));
           setValues({});
           setInitialValues({});
           setFields([]);
@@ -337,8 +338,7 @@ export function EditEncounter() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, encounterId, online, bases, templates, patients, t]);
+  }, [baseId, patientId, encounterId, online, bases, templates, patients, msg, tr]);
 
   useEffect(() => {
     if (loadedFor.current !== `${baseId}:${encounterId}`) {
@@ -394,6 +394,7 @@ export function EditEncounter() {
     // Sans la fiche du patient, la visibilite de l'occurrence est inconnue : mieux vaut refuser
     // que retirer en silence une valeur pilotee par la fiche.
     if (occurrenceContextMissing) { setError(t('occurrence_context.record_unavailable')); return; }
+    if (work.candidates.length > 0 || work.discarding) return;
     if (work.locked) { await persistEncounter(); return; }
 
     // Completude exigee des la sortie du brouillon ('complete') pour tous les comptes, compte
@@ -507,7 +508,10 @@ export function EditEncounter() {
       <WorkDraftPanel draft={work} online={online} />
 
       <form onSubmit={submit} onKeyDown={saveOnCtrlEnter} className="space-y-5">
-        <fieldset disabled={busy || work.locked} className="min-w-0 space-y-5">
+        {/* Une saisie precedente attend d'etre reprise ou supprimee (bandeau ci-dessus) : tant
+            qu'elle n'est pas tranchee, aucune session de brouillon n'existe et l'enregistrement
+            echouerait apres coup avec « brouillons serveur indisponibles ». */}
+        <fieldset disabled={busy || work.locked || work.candidates.length > 0 || work.discarding} className="min-w-0 space-y-5">
         <label className="flex flex-col text-sm">
           <span className="text-slate-700">{t('encounter.status')}</span>
           <select className="input mt-1 w-48" value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -572,7 +576,7 @@ export function EditEncounter() {
           onCancel={() => navigate(`/bases/${baseId}/patients/${patientId}`)}
           extra={reloadRequired && <button type="button" onClick={() => navigation.protect(async () => { navigation.resetBaseline(); await load(); })} className="btn-secondary">{t('form.reload_data')}</button>}
         >
-          <button type="submit" disabled={busy} className="btn-primary max-sm:flex-1">
+          <button type="submit" disabled={busy || work.candidates.length > 0 || work.discarding} className="btn-primary max-sm:flex-1">
             {t('encounter.save')}
           </button>
         </FormActionBar>

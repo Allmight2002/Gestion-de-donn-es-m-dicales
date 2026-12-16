@@ -2,7 +2,7 @@ import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import { ChevronDown, ClipboardCheck, Target, TrendingUp } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useBaseRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { CompletenessRow, InclusionStats } from '../../data/bases';
 import { getTemplateFields } from '../../data/templates';
@@ -12,6 +12,7 @@ import { useToast } from '../../components/Toast';
 import { SkeletonList } from '../../components/Skeleton';
 import { PageHeader } from '../../components/PageHeader';
 import { SectionCard } from '../../components/SectionCard';
+import { foldForSearch } from '../../lib/searchText';
 
 // D2 — Courbe d'inclusion : inclusions cumulees par mois vs OBJECTIF date (le graphique de
 // reunion d'etude). Analytique pur (aucune identite). L'objectif est fixe par le proprietaire.
@@ -57,6 +58,7 @@ function groupCompletenessBySection(
 export function BaseStats() {
   const { id: baseId } = useParams();
   const { t, lang } = useI18n();
+  const tr = useStableTranslator();
   const bases = useBaseRepository();
   const templates = useTemplateRepository();
   const { toast } = useToast();
@@ -75,6 +77,10 @@ export function BaseStats() {
   const [currentVersionId, setCurrentVersionId] = useState<string | null>(null);
   const [fieldsByVersion, setFieldsByVersion] = useState<ReadonlyMap<string, readonly TemplateField[]> | null>(null);
 
+  // Base dont les chiffres sont affiches : le squelette ne revient pas apres un enregistrement,
+  // seulement quand on arrive sur une autre base.
+  const [loadedBaseId, setLoadedBaseId] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     if (!baseId) return;
     setLoading(true);
@@ -92,14 +98,14 @@ export function BaseStats() {
       setFieldsByVersion(null);
       setTarget(s.target != null ? String(s.target) : '');
       setTargetDate(s.targetDate ?? '');
+      setLoadedBaseId(baseId);
       setError(null);
     } catch (e) {
-      setError(errorMessage(e, t('common.error')));
+      setError(errorMessage(e, tr('common.error')));
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, bases]);
+  }, [baseId, bases, tr]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -163,13 +169,13 @@ export function BaseStats() {
     };
   }, [completeness]);
 
-  if (loading) return <SkeletonList rows={4} />;
+  if (loading && loadedBaseId !== baseId) return <SkeletonList rows={4} />;
   if (!stats) return error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null;
 
   const pct = stats.target ? Math.min(100, Math.round((stats.total / stats.target) * 100)) : null;
-  const query = completenessQuery.trim().toLocaleLowerCase();
+  const query = foldForSearch(completenessQuery);
   const shownCompleteness = allCompleteness
-    ? completeness.filter((r) => !query || r.label.toLocaleLowerCase().includes(query))
+    ? completeness.filter((r) => !query || foldForSearch(r.label).includes(query))
     : completeness.slice(0, COMPLETENESS_PREVIEW);
   const completenessGroups = allCompleteness && fieldsByVersion
     ? groupCompletenessBySection(shownCompleteness, fieldsByVersion, currentVersionId, t)

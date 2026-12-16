@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, ChevronRight, FileText, Image as ImageIcon, Lock, Plus } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useAttachmentRepository, useAuditRepository, useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { Encounter, PatientIdentityInfo, PatientListItem } from '../../data/patients';
 import type { AttachmentItem } from '../../data/attachments';
@@ -185,6 +185,7 @@ export function PatientDetail() {
   const { id: baseId, patientId } = useParams();
   const navigate = useNavigate();
   const { t, lang } = useI18n();
+  const tr = useStableTranslator();
   const online = useOnline();
   const { profile } = useAuth();
   const bases = useBaseRepository();
@@ -255,7 +256,7 @@ export function PatientDetail() {
             if (!local) {
               setLocalPending(null);
               setPatient(null);
-              setError(t('intake.parent_missing'));
+              setError(tr('intake.parent_missing'));
               return;
             }
             setBlockedServerIdOffline(false);
@@ -285,7 +286,7 @@ export function PatientDetail() {
           setPatient(null);
           setEncounters([]);
           setOfflineEncounterScopeKnown({});
-          setError(t('offline.not_cached'));
+          setError(tr('offline.not_cached'));
           return;
         }
         setCurrentVersionId(snap?.templateVersionId ?? null);
@@ -378,12 +379,11 @@ export function PatientDetail() {
       }
       setError(null);
     } catch (e) {
-      setError(errorMessage(e, t('common.error')));
+      setError(errorMessage(e, tr('common.error')));
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, patientId, online, bases, templates, patients, attachmentsRepo, audit]);
+  }, [baseId, patientId, online, bases, templates, patients, attachmentsRepo, tr]);
 
   useEffect(() => {
     void load();

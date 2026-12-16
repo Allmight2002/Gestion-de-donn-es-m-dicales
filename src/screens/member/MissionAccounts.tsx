@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ChevronDown, Copy, Eye, EyeOff, MoreHorizontal, Plus, RotateCcw, UserPlus, X } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { useBaseRepository, useMissionRepository } from '../../data/RepositoryProvider';
 import {
@@ -17,11 +16,12 @@ import { PageHeader } from '../../components/PageHeader';
 import { SectionCard } from '../../components/SectionCard';
 import { Checkbox } from '../../components/Checkbox';
 import { SkeletonList } from '../../components/Skeleton';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Menu, MenuItem } from '../../components/Menu';
+import { formatDate } from '../../lib/formatDate';
 
 const isoDate = (d: Date): string => d.toISOString().slice(0, 10);
 const endOfDay = (value: string): string => new Date(`${value}T23:59:59`).toISOString();
-const showDate = (iso: string): string => new Date(iso).toLocaleDateString();
 
 const STATUS_TONE: Record<string, string> = {
   active: 'bg-teal-100 text-teal-800',
@@ -33,11 +33,13 @@ const STATUS_TONE: Record<string, string> = {
 export function MissionAccounts() {
   const { id: routeBaseId } = useParams();
   const globalView = !routeBaseId;
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const bases = useBaseRepository();
   const missions = useMissionRepository();
 
   const [ownedBases, setOwnedBases] = useState<BaseListing[]>([]);
+  // Confirmation en modale de l'application (UI-2), plus window.confirm.
+  const [pendingAction, setPendingAction] = useState<{ kind: 'regenerate' | 'revoke'; mission: MissionAccount } | null>(null);
   const [selectedBaseId, setSelectedBaseId] = useState(routeBaseId ?? '');
   const [canManage, setCanManage] = useState(false);
   const [items, setItems] = useState<MissionAccount[]>([]);
@@ -64,7 +66,7 @@ export function MissionAccounts() {
   const createOperation = useRef<string | null>(null);
   const regenerationOperations = useRef(new Map<string, string>());
 
-  const msg = (e: unknown) => errorMessage(e, t('common.error'));
+  const msg = useErrorMessage();
   const maxDate = isoDate(maxExpiryDate());
   const minDate = isoDate(new Date(Date.now() + 86_400_000));
   const targetBaseId = routeBaseId ?? selectedBaseId;
@@ -95,8 +97,7 @@ export function MissionAccounts() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeBaseId, bases, missions]);
+  }, [routeBaseId, bases, missions, msg]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -182,7 +183,6 @@ export function MissionAccounts() {
   }
 
   async function regenerate(mission: MissionAccount) {
-    if (!window.confirm(t('mission.regenerate_confirm'))) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -202,7 +202,6 @@ export function MissionAccounts() {
   }
 
   async function revoke(mission: MissionAccount) {
-    if (!window.confirm(t('mission.revoke_confirm'))) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -216,6 +215,13 @@ export function MissionAccounts() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function confirmPending() {
+    const action = pendingAction;
+    if (!action) return;
+    setPendingAction(null);
+    void (action.kind === 'regenerate' ? regenerate(action.mission) : revoke(action.mission));
   }
 
   if (loading) return <SkeletonList rows={5} label={t('common.loading')} />;
@@ -252,11 +258,11 @@ export function MissionAccounts() {
               triggerContent={<MoreHorizontal size={20} aria-hidden />}
               panelClassName="card absolute right-0 z-10 mt-2 w-64 space-y-1 p-2 shadow-lg"
             >
-              <MenuItem onSelect={() => void regenerate(mission)} disabled={busy} className="btn-ghost w-full justify-start">
+              <MenuItem onSelect={() => setPendingAction({ kind: 'regenerate', mission })} disabled={busy} className="btn-ghost w-full justify-start">
                 <RotateCcw size={16} aria-hidden /> {t('mission.regenerate')}
               </MenuItem>
               <MenuItem
-                onSelect={() => void revoke(mission)}
+                onSelect={() => setPendingAction({ kind: 'revoke', mission })}
                 disabled={busy}
                 className="flex min-h-11 w-full items-center rounded-xl px-3 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/40"
               >
@@ -311,7 +317,7 @@ export function MissionAccounts() {
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
           <span>
-            {t('mission.until')} {showDate(mission.expiresAt)}
+            {t('mission.until')} {formatDate(mission.expiresAt, lang)}
             {live && left >= 0 && ` — ${t('mission.days_left').replace('{n}', String(left))}`}
           </span>
           {mission.canViewIdentity && (
@@ -513,6 +519,15 @@ export function MissionAccounts() {
           )}
         </>
       )}
+      <ConfirmDialog
+        open={!!pendingAction}
+        title={pendingAction?.kind === 'revoke' ? t('mission.revoke') : t('mission.regenerate')}
+        body={pendingAction?.kind === 'revoke' ? t('mission.revoke_confirm') : t('mission.regenerate_confirm')}
+        confirmLabel={pendingAction?.kind === 'revoke' ? t('mission.revoke') : t('mission.regenerate')}
+        danger
+        onConfirm={confirmPending}
+        onCancel={() => setPendingAction(null)}
+      />
     </section>
   );
 }

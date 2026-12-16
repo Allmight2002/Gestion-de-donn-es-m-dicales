@@ -1,7 +1,6 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useAuditRepository, useBaseRepository, useCohortRepository, useExportRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { EncounterScopeOption, ExportLogItem, ExportProfile } from '../../data/exports';
 import type { ObservationModel } from '../../data/bases';
@@ -12,6 +11,7 @@ import { sectionLabel } from '../../domain/templateSections';
 import type { SectionProjectionMode } from '../../domain/export';
 import { HelpTip } from '../../components/HelpTip';
 import { exportDiagnosisCategories, type ExportDiagnosisCategory } from '../../domain/exportCategories';
+import { foldForSearch } from '../../lib/searchText';
 
 function downloadUrl(url: string, filename: string) {
   try {
@@ -50,12 +50,9 @@ function FieldHint({ id, children }: { id: string; children: ReactNode }) {
 }
 
 /** Recherche sans accents ni casse, sur le libelle ou la cle. */
-function normalize(text: string): string {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
 function matches(query: string, ...candidates: string[]): boolean {
-  const q = normalize(query.trim());
-  return q === '' || candidates.some((c) => normalize(c).includes(q));
+  const q = foldForSearch(query);
+  return q === '' || candidates.some((c) => foldForSearch(c).includes(q));
 }
 
 /** Forme des lignes imposee par le modele d'observation : ce n'est jamais une question. */
@@ -109,7 +106,7 @@ export function ExportPanel() {
   const [generationFailed, setGenerationFailed] = useState(false);
   const [downloadError, setDownloadError] = useState<{ id: string; message: string } | null>(null);
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
   const mode = rowShapeOf(observationModel);
   // Blocs des categories cochees ; `null` = aucun filtre par categorie.
   const categoryBlocks = useMemo(() => {
@@ -154,8 +151,7 @@ export function ExportPanel() {
     } catch (e) {
       setError(msg(e));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, cohortId, bases, exportsRepo, templates]);
+  }, [baseId, cohortId, bases, exportsRepo, templates, msg]);
 
   useEffect(() => {
     void load();

@@ -1,7 +1,6 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { useBaseRepository, useFormPreparationRepository } from '../../data/RepositoryProvider';
 import type { DeletedBase } from '../../data/bases';
 import type { PurgeChallengeReceipt } from '../../data/formPreparations';
@@ -12,6 +11,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ConfirmationCode } from '../../components/ConfirmationCode';
 import { EmptyState } from '../../components/EmptyState';
 import { SkeletonList } from '../../components/Skeleton';
+import { formatDate } from '../../lib/formatDate';
 
 // Corbeille des bases (demenagee du tableau de bord vers la barre laterale) : la
 // restauration remet la base en ligne sans remettre les acces partages. D10 ajoute
@@ -25,7 +25,7 @@ function newOperationId(): string {
 export function Trash() {
   const repo = useBaseRepository();
   const formPreparations = useFormPreparationRepository();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const online = useOnline();
   const [deleted, setDeleted] = useState<DeletedBase[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,7 +48,7 @@ export function Trash() {
   const purgeConfirmed = useRef(false);
   const purgeDialogBaseId = useRef<string | null>(null);
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
 
   const reload = useCallback(async () => {
     if (!online) {
@@ -65,8 +65,7 @@ export function Trash() {
     } finally {
       setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo, online, t]);
+  }, [repo, online, msg]);
 
   useEffect(() => {
     void reload();
@@ -246,7 +245,7 @@ export function Trash() {
                 <h3 className="font-semibold text-slate-900">{base.name}</h3>
                 {base.deletionReason && <p className="mt-1 text-sm text-slate-500">{base.deletionReason}</p>}
                 <p className="mt-1 text-xs text-slate-400">
-                  {t('base.deleted_on').replace('{date}', new Date(base.deletedAt).toLocaleDateString())}
+                  {t('base.deleted_on').replace('{date}', formatDate(base.deletedAt, lang))}
                   {' · '}
                   {t('base.purge_immediate')}
                 </p>

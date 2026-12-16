@@ -43,3 +43,18 @@ test('consignes réservées aux lecteurs d’écran et effacement court à l’�
   await userEvent.click(clear);
   expect(screen.getByRole('radio', { name: 'Masculin' })).not.toBeChecked();
 });
+
+// Sur un telephone, on tape rarement les accents : « fievre » doit trouver « Fièvre ».
+test('la recherche trouve une option sans taper ses accents ni sa ligature', async () => {
+  const options = [
+    { valueKey: 'fievre', label: 'Fièvre', isActive: true },
+    { valueKey: 'oedeme', label: 'Œdème des membres', isActive: true },
+    { valueKey: 'toux', label: 'Toux', isActive: true },
+  ];
+  render(<I18nProvider><ChoiceInput label="Signes" options={options} value={[]} presentation="search-multiple" onChange={() => {}} /></I18nProvider>);
+  await userEvent.type(screen.getByRole('searchbox'), 'fievre');
+  expect(screen.getAllByRole('checkbox').map((control) => control.getAttribute('aria-label'))).toEqual(['Fièvre']);
+  await userEvent.clear(screen.getByRole('searchbox'));
+  await userEvent.type(screen.getByRole('searchbox'), 'oedeme');
+  expect(screen.getAllByRole('checkbox').map((control) => control.getAttribute('aria-label'))).toEqual(['Œdème des membres']);
+});

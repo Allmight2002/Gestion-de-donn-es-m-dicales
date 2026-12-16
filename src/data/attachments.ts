@@ -5,7 +5,7 @@
 // libelle du document est OBLIGATOIRE. Un fichier a la fois.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { inspectFile, sha256Hex } from '../domain/imageUpload';
+import { inspectFile, inspectImageDimensions, sha256Hex, validateImageDimensions } from '../domain/imageUpload';
 import { signedRead } from './signedRead';
 import {
   REQUIRE_SERVER_INSPECTION,
@@ -13,6 +13,7 @@ import {
   finalizeUploadOperation,
   inspectUploadedFile,
   retryUploadedFileInspection,
+  forgetUploadOperationKey,
   stableUploadOperationKey,
   type InspectionStatus,
 } from './inspection';
@@ -60,17 +61,33 @@ type AttachmentRow = {
 const NOT_CONFIGURED = 'Backend Supabase non configure';
 
 // Reencodage via canvas : supprime les metadonnees (EXIF/GPS). Navigateur uniquement.
-async function reencodeImage(file: File, type: string): Promise<Blob> {
+//
+// L40 — les dimensions sont controlees dans l'EN-TETE avant de decoder, puis de nouveau sur le
+// bitmap decode quand l'en-tete ne les donnait pas. Le bitmap et la surface du canvas sont
+// liberes des que le reencodage est termine, en cas d'echec comme de succes : sans cela, une
+// grande image garde sa memoire decodee jusqu'au passage du ramasse-miettes.
+export async function reencodeImage(file: File, type: string): Promise<Blob> {
+  const fromHeader = await inspectImageDimensions(file);
+  if (!fromHeader.ok) throw new Error(fromHeader.error);
+
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement('canvas');
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas indisponible');
-  ctx.drawImage(bitmap, 0, 0);
-  return await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Echec du reencodage'))), type, 0.92),
-  );
+  try {
+    const decoded = validateImageDimensions({ width: bitmap.width, height: bitmap.height });
+    if (!decoded.ok) throw new Error(decoded.error);
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas indisponible');
+    ctx.drawImage(bitmap, 0, 0);
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Echec du reencodage'))), type, 0.92),
+    );
+  } finally {
+    bitmap.close();
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }
 
 export function makeAttachmentRepository(client: SupabaseClient | null): AttachmentRepository {
@@ -122,11 +139,8 @@ export function makeAttachmentRepository(client: SupabaseClient | null): Attachm
       // Images : reencodees (EXIF supprime). PDF : envoyes tels quels (Office refuse ici).
       const blob: Blob = v.isImage ? await reencodeImage(input.file, v.type) : input.file;
       const fileHash = await sha256Hex(blob);
-      const operationKey = await stableUploadOperationKey(
-        `attachment:${input.baseId}:${input.patientId}:${input.encounterId ?? ''}:${v.ext}`,
-        fileHash,
-        input.label.trim(),
-      );
+      const operationScope = `attachment:${input.baseId}:${input.patientId}:${input.encounterId ?? ''}:${v.ext}`;
+      const operationKey = await stableUploadOperationKey(operationScope, fileHash, input.label.trim());
       const operation = await createUploadOperation(client, {
         baseId: input.baseId, bucket: ATTACHMENTS_BUCKET,
         path: `${input.baseId}/${input.patientId}/${operationKey}.${v.ext}`,
@@ -147,6 +161,8 @@ export function makeAttachmentRepository(client: SupabaseClient | null): Attachm
           kind: v.isImage ? 'imagerie' : 'document', label: input.label.trim(),
         });
       }
+      // L44 : le document est persiste, la cle de reprise locale n'a plus d'usage.
+      await forgetUploadOperationKey(operationScope, fileHash, input.label.trim());
       // The document is durable now. Inspection errors are represented by the persisted
       // status, not as a claim that the upload itself was lost.
       await inspectUploadedFile(client, 'attachment', id).catch(() => undefined);

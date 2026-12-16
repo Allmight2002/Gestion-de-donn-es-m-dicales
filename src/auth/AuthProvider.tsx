@@ -10,6 +10,9 @@ import {
 } from 'react';
 import type { AuthBackend } from './backend';
 import { supabaseBackend } from '../lib/supabaseBackend';
+import { useStableTranslator } from '../i18n/useI18n';
+import type { MessageKey } from '../i18n/messages';
+import { authErrorKey } from './authErrors';
 import {
   initializeOfflineForUser,
   isOfflineEnabled,
@@ -242,6 +245,15 @@ export function AuthProvider({ children, backend = supabaseBackend, initializeOf
     return () => window.removeEventListener('online', refresh);
   }, [applyUser]);
 
+  const translate = useStableTranslator();
+  const authError = useCallback(
+    (e: unknown, fallback: MessageKey) => {
+      const key = authErrorKey(e);
+      return key ? translate(key) : errorMessage(e, translate(fallback));
+    },
+    [translate],
+  );
+
   const signIn = useCallback(
     async (identifier: string, password: string) => {
       setBusy(true);
@@ -250,13 +262,13 @@ export function AuthProvider({ children, backend = supabaseBackend, initializeOf
         await backend.signIn(identifier, password);
         return true;
       } catch (e) {
-        setError(errorMessage(e, 'Echec de la connexion'));
+        setError(authError(e, 'auth.error.sign_in_failed'));
         return false;
       } finally {
         if (mounted.current) setBusy(false);
       }
     },
-    [backend],
+    [backend, authError],
   );
 
   const signOut = useCallback(async () => {
@@ -292,13 +304,13 @@ export function AuthProvider({ children, backend = supabaseBackend, initializeOf
         await backend.sendPasswordReset(email);
         return true;
       } catch (e) {
-        setError(errorMessage(e, 'Echec de l envoi'));
+        setError(authError(e, 'auth.error.reset_send_failed'));
         return false;
       } finally {
         if (mounted.current) setBusy(false);
       }
     },
-    [backend],
+    [backend, authError],
   );
 
   const updatePassword = useCallback(
@@ -309,13 +321,13 @@ export function AuthProvider({ children, backend = supabaseBackend, initializeOf
         await backend.updatePassword(newPassword);
         return true;
       } catch (e) {
-        setError(errorMessage(e, 'Echec de la mise a jour'));
+        setError(authError(e, 'auth.error.update_failed'));
         return false;
       } finally {
         if (mounted.current) setBusy(false);
       }
     },
-    [backend],
+    [backend, authError],
   );
 
   const value = useMemo<AuthContextValue>(

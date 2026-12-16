@@ -194,17 +194,17 @@ analytique explicite la justifie.
 | ~~L31~~ | ~~Sections personnalisables~~ | **Livré le 2026-08-15** (`template_section` rattachée à la version, `section` conservé en miroir du code) | — |
 | ~~L32~~ | ~~Affichage conditionnel~~ | **Livré le 2026-08-15** (valeur masquée effacée, jamais en silence) | — |
 | ~~L33~~ | ~~Raisons de valeur manquante par variable~~ | **Livré le 2026-08-14** (`refus` et `non_documente` ajoutés ; `allow_missing_codes` conservé en miroir) | — |
-| **L34** | Filtre d'une variable Diagnostic à valeur unique | migration (`jsonb_matches`), `CohortBuilder.tsx` | L24, L25 (L26 étant clos, sa contrainte d'exclusion tombe) |
+| ~~L34~~ | ~~Filtre d'une variable Diagnostic à valeur unique~~ | **Implémenté localement le 2026-12-16, non déployé** (voie A : `eq`/`neq`/`in` corrigés en place, migration `20261216200000`) ; `CohortBuilder.tsx` | — |
 | ~~L35~~ | ~~Variables calculées : arithmétique définie par l'utilisateur~~ | **Livré le 2026-08-21** (migrations `20260820120000`, `20260821120000`, `20260821130000`, évaluateur partagé navigateur/Edge) | — |
 | ~~L36~~ | ~~Parité d'export des listes à choix multiples~~ | **Livré le 2026-08-20 dans le profil Export complet ; requalifié par L47 le 2026-08-24** | — |
 | ~~L37~~ | ~~Feuille de fréquences prête à l'analyse~~ | **Écarté du profil Analyse le 2026-08-24** ; à réévaluer seulement sur besoin analytique explicite | — |
 | **L38** | Interdire `inspection=paused` en production (audit P0) | `.github/workflows/coordinated-release.yml`, `scripts/release-env-check.mjs`, `scripts/check-inspection-env.mjs`, `.env.production.example` | — |
 | **L39** | Durcir la persistance des brouillons cliniques (audit P1) | `src/data/drafts.ts`, `src/screens/member/EncounterForm.tsx` | — |
-| **L40** | Limites de dimensions/mégapixels sur les images (audit P2) | `src/domain/imageUpload.ts` | **jamais avec L44** |
-| **L41** | `react-hooks/exhaustive-deps` en erreur bloquante (audit P2) | config ESLint, 28 fichiers dont `CohortBuilder.tsx` et `NewPatient.tsx` | **jamais avant L35** (`CohortBuilder.tsx`) ; **jamais avec L42** (`NewPatient.tsx`) |
+| ~~L40~~ | ~~Limites de dimensions/mégapixels sur les images (audit P2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; `src/domain/imageUpload.ts`, `src/data/attachments.ts`, `AddImage.tsx` | **jamais avec L44** |
+| ~~L41~~ | ~~`react-hooks/exhaustive-deps` en erreur bloquante (audit P2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; config ESLint, 33 écrans, `src/i18n/useI18n.ts` | après L35 et L42 (tous deux fusionnés) |
 | **L42** | Génération du code patient côté serveur (audit P2) | migration (RPC d'allocation), `src/screens/member/NewPatient.tsx`, `src/data/patients.ts` | **jamais avec L41** (même fichier) |
 | **L43** | Gestion explicite de l'échec de `getSession()` (audit P2) | `src/auth/AuthProvider.tsx` | — |
-| **L44** | Validation DOCX/XLSX et nettoyage des métadonnées d'upload locales (audit P3 ×2) | `src/domain/imageUpload.ts`, `src/data/attachments.ts`, `src/data/inspection.ts` | **jamais avec L40** |
+| ~~L44~~ | ~~Validation DOCX/XLSX et nettoyage des métadonnées d'upload locales (audit P3 ×2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; `src/domain/imageUpload.ts`, `src/data/attachments.ts`, `src/data/curation.ts`, `src/data/inspection.ts` | **jamais avec L40** |
 | ~~L45~~ | ~~Contrat des profils Export Analyse / Export complet~~ | **Livré le 2026-08-28** (`analysis`/`complete`, Analyse par défaut, profil au journal et au nom de fichier) ; **choix du profil dans l’interface le 2026-09-01** | — |
 | ~~L46~~ | ~~Identifiants analytiques, noms de colonnes et feuille `Modalités`~~ | **Livré le 2026-08-28** (repli déterministe `scope__field_key`, collisions refusées, aucune migration) | — |
 | ~~L47~~ | ~~Multiselect en indicatrices binaires dans le profil Analyse~~ | **Livré le 2026-08-28** (`has__…` en `0`/`1`, refus 413 au-delà de 100 codes ; Complet inchangé) | — |
@@ -223,7 +223,7 @@ analytique explicite la justifie.
 | ~~L60~~ | ~~Blocs réutilisables : reconnexion de la règle d’activation~~ | **Implémenté localement** ; chemin de règles existant, sans RPC parallèle | Non déployé |
 | **L61** | Liste patient : stabiliser et prouver le socle colonnes/recherche par code/tri technique déjà présent | `BaseHome.tsx`, `patients.ts`, `Patients.test.tsx`, documentation | **Socle prouvé localement le 2026-09-20** (un écart corrigé : repli de session quand le stockage refuse) ; **preuve navigateur toujours due**. Débloque L62 |
 | **L62** | Liste patient : contrat serveur de tri par variable analytique | migration/RPC si nécessaire, `patients.ts`, tests DB et snapshot | **après L61** ; jamais avec L42, L56 ou un autre lot modifiant les RPC/repository patients |
-| **L63** | Liste patient : sélecteur de variable et deux sens de tri accessibles | `BaseHome.tsx`, `Patients.test.tsx`, i18n | **après L62** ; jamais avec L61/L64 (même écran) |
+| ~~L63~~ | ~~Liste patient : sélecteur de variable et deux sens de tri accessibles~~ | **Implémenté localement le 2026-12-16, non déployé** ; `BaseHome.tsx`, `BaseHomeSort.test.tsx`, i18n. Parcours navigateur et largeur mobile réelle laissés à L65 | — |
 | **L64** | Liste patient : nom complet sélectionnable et recherche nominative auditée | migration/RPC, `patients.ts`, `BaseHome.tsx`, allowlist/ACL, tests DB/web | **après L63** ; jamais en parallèle avec un lot identité ou `BaseHome` |
 | **L65** | Liste patient : preuves intégrées, performance et clôture documentaire | tests web/DB/ACL/browser, documentation | **après L61 à L64** ; validation seule, sans élargir le produit |
 | ~~L66~~ | ~~Groupes répétables : socle serveur (`is_repeatable`, `group_section_key`, règle d’applicabilité, RPC, gardes)~~ | **Implémenté localement, non déployé** ; migration `20260918191752_repeatable_groups.sql`, preuves ci-dessous | Débloque L67 à L71 |
@@ -761,7 +761,24 @@ manquent à un registre clinique : **refus** du patient et **non documenté** �
 Les codes existants ne changent ni de nom ni de sens : la migration est additive et les données
 déjà saisies restent lisibles telles quelles.
 
-### L34 — Filtre d'une variable Diagnostic à valeur unique
+### ~~L34 — Filtre d'une variable Diagnostic à valeur unique~~ — **implémenté localement le 2026-12-16, non déployé**
+
+> **Décision du porteur (2026-12-16) : voie A**, corriger `eq`, `neq` et `in` en place. La
+> migration additive `20261216200000_l34_jsonb_matches_code.sql` redéfinit `jsonb_matches` : une
+> valeur objet se compare par sa clé `code` ; un code de donnée manquante (`__missing__`) ou un
+> texte non codé ne correspond à aucune de ces trois comparaisons ; une valeur scalaire ou une
+> clé absente garde le comportement antérieur ; `has_any`/`has_none` sont inchangés.
+> `CohortBuilder.tsx` rend « est », « n'est pas » et « figure dans » au diagnostic unitaire, la
+> valeur se choisissant dans le référentiel avec `TerminologyInput` ; la clé
+> `cohort.not_filterable` disparaît. Tests : `test/cohort-diagnosis-single.test.ts` (dont une
+> cohorte figée avant la migration, inchangée après) et `CohortBuilder.test.tsx`.
+>
+> **Effet sur l'existant** : une cohorte DYNAMIQUE dont un critère `eq`/`neq`/`in` porte sur une
+> variable Diagnostic change de population (elle était fausse). Une cohorte dynamique dont un
+> critère `neq` porte sur une variable scalaire exclut désormais les fiches marquées « donnée
+> manquante ». Les cohortes FIGÉES ne bougent pas. L'inventaire des cohortes concernées se fait
+> en lecture seule, par le porteur, avec la requête jointe à la PR ; elle n'a été exécutée que sur
+> une base de test locale.
 
 Défaut **antérieur** à la famille L20-L26, nommé pendant L23 le 2026-08-18 et volontairement non
 corrigé par lui. `jsonb_matches` compare `p_data ->> field` ; or une variable Diagnostic à valeur
@@ -1037,6 +1054,16 @@ plafonds explicites, et libérer la ressource de décodage une fois la validatio
 Fichier principal : `src/domain/imageUpload.ts`, qui porte déjà `ALLOWED_ATTACHMENT_FORMATS` —
 **partagé avec L44**, à ne pas lancer ensemble.
 
+**Implémenté localement le 2026-12-16, non déployé.** Les dimensions sont lues dans l'**en-tête**
+du fichier (PNG IHDR, WebP VP8/VP8L/VP8X, premier SOF d'un JPEG, sur les 256 premiers Ko), sans
+décodage, puis plafonnées à **16 384 px par côté** et **50 mégapixels** (≈ 200 Mo décodés au pire ;
+les modes 50 Mpx des téléphones passent). Le contrôle est fait **avant l'aperçu** d'`AddImage`
+(l'`<img>` décodait déjà l'image) et **avant** `createImageBitmap` dans le réencodage ; quand
+l'en-tête ne donne pas les dimensions, elles sont revérifiées sur le bitmap décodé. Le bitmap
+(`close()`) et la surface du canvas sont libérés dans tous les cas. Tests :
+`src/domain/imageDimensions.test.tsx`, `src/data/attachmentsReencode.test.tsx`,
+`AddImage.test.tsx`. Les documents de curation ne sont pas décodés côté client : hors périmètre.
+
 ### L41 — `react-hooks/exhaustive-deps` en erreur bloquante
 
 Priorité 4 de l'audit (sévérité moyenne). La règle est aujourd'hui en `warn` dans la config
@@ -1054,6 +1081,24 @@ trop. C'est le plus long des sept lots de cette famille.
 **Seconde collision, avec L42** : la suppression à corriger dans `NewPatient.tsx:121` porte
 exactement sur le `useEffect`/`useCallback` dont L42 réécrit le contenu (retrait du calcul local
 du code patient, ligne 114). Ne pas lancer les deux ensemble sur ce fichier.
+
+**Implémenté localement le 2026-12-16, non déployé.** La règle passe en `error` et les 40
+suppressions `eslint-disable-next-line react-hooks/exhaustive-deps` sont retirées, une par une :
+
+- `useI18n.ts` expose `useStableTranslator()` (traducteur d'identité stable, qui lit toujours la
+  langue courante) et `useErrorMessage()`. Les chargements de données en dépendent sans se
+  relancer — donc sans nouvelle requête — à chaque changement de langue.
+- Quand une valeur ne doit **pas** relancer un effet (synchronisation automatique de
+  `SyncCenter`, analyse terminologique facturée de `TerminologyInput`, affichage de
+  `SectionedFields`), elle est lue par une référence mise à jour en `useLayoutEffect`, le motif
+  déjà employé par `useUnsavedChanges` et `useWorkDraft`. Les déclencheurs restent inchangés.
+- Deux vrais défauts corrigés : l'annotation « Ajoutée automatiquement » du formulaire court
+  (`NewPatient`, `EditPatient`) restait dans l'ancienne langue après un changement de langue, et
+  `EditEncounter` ne rechargeait pas la rencontre si l'identifiant du patient changeait sans
+  changement d'identifiant de rencontre.
+
+Tests : `src/i18n/useI18n.test.tsx` et `NewPatientEntryFormLanguage.test.tsx` (qui échoue sans le
+correctif).
 
 ### L42 — Génération du code patient côté serveur
 
@@ -1096,6 +1141,19 @@ périmètre Storage/upload — sur le modèle de L24, petit lot isolé à faible
 
 Fichiers principaux : `src/domain/imageUpload.ts` (catalogue de formats — **partagé avec L40**,
 à ne pas lancer ensemble), `src/data/attachments.ts`, `src/data/inspection.ts`.
+
+**Implémenté localement le 2026-12-16, non déployé**, sur la branche de L40 pour éviter la
+collision. **Partie A** : pour un docx/xlsx, `inspectFile` lit la fin de l'archive (au plus
+64 Ko + 42 octets) puis son **répertoire central**, sans rien décompresser ni ajouter de
+bibliothèque, et exige `[Content_Types].xml` à la racine plus une entrée sous `word/` (docx) ou
+`xl/` (xlsx). ZIP64 est pris en charge ; une fausse fin d'archive glissée dans le commentaire est
+ignorée. doc/xls restent contrôlés au seul conteneur OLE. Le commentaire du fichier rappelle que
+ce contrôle client ne remplace pas l'inspection serveur. **Partie B** : la clé locale était déjà
+opaque depuis UX-8 ; elle est maintenant **retirée** de `localStorage` dès que le document est
+persisté (pièce jointe et document source), et conservée en cas d'échec pour que la relance
+retrouve la même opération. La clé envoyée au serveur ne change pas. Tests :
+`src/domain/officeStructure.test.tsx` (docx fictif généré par pandoc, classeur d'exemple du
+dépôt, archives fabriquées), `src/data/uploadOperationCleanup.test.tsx`.
 
 ### ~~D10 — Purge définitive des bases de la corbeille~~ — **livré le 2026-08-20**
 

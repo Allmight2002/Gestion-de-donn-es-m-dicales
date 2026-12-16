@@ -563,4 +563,52 @@ describe('E4 — payload de l’éditeur de préparation', () => {
     // La version active reste juge : un code inconnu des deux listes est toujours refusé.
     await expect(compatible({ lateralite: 'inconnue' })).rejects.toThrow();
   }, 180_000);
+
+  test('ajouter une option à une liste multiple stockée avec des valeurs vides reste additif', async () => {
+    const fixture = await createFixture();
+    // Formes vides équivalentes que le formulaire de variable réécrit en `null` : liste de
+    // types de rencontre vide (= tous les types) et unité vide.
+    await db.admin.query(
+      `insert into public.template_field(template_version_id,field_key,label,section,section_id,type,
+         allowed_values,scope,unit,required,allow_missing_codes,missing_reasons,encounter_types,display_order)
+       select $1,'symptomes','Symptômes','clinique',s.id,'multiselect','["toux","fievre"]'::jsonb,
+         'encounter','',false,true,array['non_fait','inconnu','non_applicable']::text[],'{}'::text[],10
+         from public.template_section s where s.template_version_id=$1 and s.section_key='clinique'`,
+      [fixture.versionId],
+    );
+    const context = await readContext(fixture);
+    const adapter = createPreparationTemplateRepository(editorSource(fixture), context.definition);
+    const loaded = await adapter.getVersion(fixture.versionId);
+    const symptomes = loaded.fields.find((field) => field.fieldKey === 'symptomes')!;
+    const options = [...fieldOptions(symptomes), { valueKey: 'dyspnee', label: 'Dyspnée', isActive: true }];
+    // Ce que `FieldForm` envoie réellement pour une liste : unité et types vides ramenés à null.
+    await adapter.updateField(symptomes.id, templateFieldToNewField(symptomes, {
+      allowedOptions: options,
+      allowedValues: options.map((option) => option.valueKey),
+      unit: null,
+      encounterTypes: null,
+    }));
+
+    const session: Session = {
+      preparationId: randomUUID(),
+      sourceRevision: context.sourceRevision,
+      sourceFingerprint: context.sourceFingerprint,
+      revision: 0,
+    };
+    const { preview } = await saveAndPreview(session, fixture, adapter.getPreparationPayload());
+    // Avant la reprise de la forme source : FORM_SEMANTIC_MIGRATION_REQUIRED.
+    expect(preview.error).toBeUndefined();
+    expect(preview.preparation.classification).toBe('additive');
+
+    const applied = await rpc<Receipt>(
+      'select public.apply_form_preparation($1,$2,$3,$4,$5) as result',
+      [session.preparationId, session.revision, session.sourceRevision, session.sourceFingerprint, randomUUID()],
+    );
+    expect(applied.error).toBeUndefined();
+    const row = (await db.admin.query(
+      `select allowed_values from public.template_field where template_version_id=$1 and field_key='symptomes'`,
+      [applied.application!.targetTemplateVersionId],
+    )).rows[0] as { allowed_values: unknown };
+    expect(row.allowed_values).toEqual(['toux', 'fievre', 'dyspnee']);
+  }, 120_000);
 });

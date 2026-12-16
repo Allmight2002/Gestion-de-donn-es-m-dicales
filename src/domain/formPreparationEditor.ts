@@ -298,6 +298,42 @@ function editableFieldEntry(field: NewField): DefinitionEntry {
   };
 }
 
+/** Listes dont l'ordre n'a pas de sens : le formulaire les retrie. */
+const UNORDERED_FIELD_KEYS = new Set(['encounterTypes', 'missingReasons']);
+
+function isEmptyValue(value: unknown): boolean {
+  return value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
+}
+
+function sameMeaning(before: unknown, after: unknown, unordered: boolean): boolean {
+  if (isEmptyValue(before) && isEmptyValue(after)) return true;
+  if (!unordered || !Array.isArray(before) || !Array.isArray(after) || before.length !== after.length) return false;
+  const remaining = after.map((item) => JSON.stringify(item));
+  return before.every((item) => {
+    const index = remaining.indexOf(JSON.stringify(item));
+    if (index < 0) return false;
+    remaining.splice(index, 1);
+    return true;
+  });
+}
+
+/**
+ * Le formulaire de variable réécrit certaines valeurs sans en changer le sens : `''` ou `[]`
+ * deviennent `null` (unité, types de rencontre…), une liste de raisons est retriée. Le serveur
+ * compare le candidat à la source attribut par attribut : sans cette reprise de la forme
+ * d'origine, ajouter une simple option à une variable stockée avec `encounter_types = '{}'`
+ * ou `unit = ''` était classé comme migration sémantique.
+ */
+function keepSourceEncoding(previous: DefinitionEntry, next: DefinitionEntry): DefinitionEntry {
+  const kept: DefinitionEntry = { ...next };
+  for (const key of Object.keys(next)) {
+    if (hasOwn(previous, key) && sameMeaning(previous[key], next[key], UNORDERED_FIELD_KEYS.has(key))) {
+      kept[key] = previous[key];
+    }
+  }
+  return kept;
+}
+
 function unsupported<T>(): Promise<T> {
   return Promise.reject(new Error('FORM_CHANGE_UNSUPPORTED'));
 }
@@ -481,7 +517,7 @@ export function createPreparationTemplateRepository(
       const section = field.section ?? null;
       withFields(fields.map((entry, position) => (position === index ? {
         ...previous,
-        ...editableFieldEntry(field),
+        ...keepSourceEncoding(previous, editableFieldEntry(field)),
         displayOrder: numberValue(previous.displayOrder, index),
         // Une variable rattachée à un bloc ne peut pas rester dans une rubrique commune.
         commonGroupKey: section === null ? nullableString(previous.commonGroupKey) : null,

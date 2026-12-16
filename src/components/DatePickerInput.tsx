@@ -226,7 +226,17 @@ export function DatePickerInput({
 
           <div className="mt-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
             <p className="text-xs text-slate-500 dark:text-slate-400">{t('date.direct_entry')}</p>
-            <div className="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)] gap-2">
+            {/* Entree dans un de ces champs vaut « Utiliser cette date ». Sans cela, le
+                navigateur soumettait le formulaire englobant (patient, consultation) avec
+                l'ancienne date, ou sans date. */}
+            <div
+              className="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)] gap-2"
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                applyDraftDate();
+              }}
+            >
               <label className="text-xs text-slate-600 dark:text-slate-300">
                 {t('date.day')}
                 <input

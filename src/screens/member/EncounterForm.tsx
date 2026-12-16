@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Send } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage, useStableTranslator } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { isMissionAccount } from '../../auth/logic';
 import { useBaseRepository, useCurationRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
@@ -29,6 +28,7 @@ import { WorkDraftPanel } from './WorkDraftPanel';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { localWorkDraftRepository } from '../../data/localWorkDrafts';
 import { WORK_DRAFT_DEBOUNCE_MS, WORK_DRAFT_MAX_WAIT_MS } from '../../data/workDrafts';
+import { formatDateTime, formatTime } from '../../lib/formatDate';
 
 // A4 : un brouillon de rencontre ne retient que de l'ANALYTIQUE (aucune identite).
 interface EncounterDraft {
@@ -47,7 +47,8 @@ const STATUSES = ['draft', 'complete', 'curated'] as const;
 export function EncounterForm() {
   const { id: baseId, patientId } = useParams();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const tr = useStableTranslator();
   const online = useOnline();
   const bases = useBaseRepository();
   const templates = useTemplateRepository();
@@ -94,7 +95,7 @@ export function EncounterForm() {
   const draftReady = useRef(false); // A4 : autorise l'autosave seulement apres chargement + restauration
 
   const labelOf = (key: string) => fields.find((f) => f.fieldKey === key)?.label ?? key;
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
   const { track: trackVisibilityWithdrawal, reset: resetVisibilityWithdrawal } = useVisibilityWithdrawal(rules, fields, sections);
   const navigation = useDirtyForm({ values, encounterType, encounterDate, status }, !loading && versionId !== null, `${baseId}:${patientId}`);
   const work = useWorkDraft({
@@ -154,12 +155,12 @@ export function EncounterForm() {
       if (offlineIntakeMode && patientId) {
         const parent = await intakeQueue.localPatient(patientId);
         if (!parent) {
-          setError(t('intake.parent_missing'));
+          setError(tr('intake.parent_missing'));
           return;
         }
         const ctx = await intakeContextCache.get(baseId);
         if (!ctx) {
-          setError(t('intake.context_required'));
+          setError(tr('intake.context_required'));
           return;
         }
         setLocalParent(parent);
@@ -182,12 +183,12 @@ export function EncounterForm() {
       }
       if (!online && isOfflineIntakeEnabled()) {
         // Les rencontres des patients DEJA ENREGISTRES ne se saisissent pas hors-ligne.
-        setError(t('intake.server_patient_unsupported'));
+        setError(tr('intake.server_patient_unsupported'));
         return;
       }
       const base = await bases.getBase(baseId);
       if (!base?.base.currentTemplateVersionId) {
-        setError(t('common.error'));
+        setError(tr('common.error'));
         return;
       }
       const version = await templates.getVersion(base.base.currentTemplateVersionId);
@@ -223,8 +224,7 @@ export function EncounterForm() {
       setLoading(false);
       draftReady.current = true; // autosave actif seulement apres ce premier chargement
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, patientId, bases, templates, online, offlineIntakeMode]);
+  }, [baseId, patientId, bases, templates, online, offlineIntakeMode, msg, tr]);
 
   // A4 : sauvegarde continue (debounce) du brouillon ANALYTIQUE tant qu'il y a du contenu.
   //
@@ -310,6 +310,9 @@ export function EncounterForm() {
     e.preventDefault();
     if (!baseId || !patientId) return;
     if (busy) return;
+    // Meme garde que la creation de patient et la correction (#467) : une saisie precedente
+    // attend d'etre reprise ou supprimee, aucune session de brouillon n'existe encore.
+    if (work.candidates.length > 0 || work.discarding) return;
     if (work.locked) { await persistEncounter(); return; }
 
     // Seuls les champs APPLICABLES au type choisi sont valides / envoyes (ex: pas d'admission
@@ -434,14 +437,14 @@ export function EncounterForm() {
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <WorkDraftPanel draft={work} online={online} />
       {localCandidate && <div className="space-y-2 rounded-xl border border-sky-200 p-3 text-sm">
-        <p>Un brouillon sur cet appareil du {new Date(localCandidate.at).toLocaleString()} est disponible.</p>
-        <button type="button" className="btn-secondary" onClick={() => navigation.protect(resumeLocalDraft)}>Reprendre le brouillon local</button>{' '}
-        <button type="button" className="btn-secondary" onClick={() => setDiscardLocalOpen(true)}>Supprimer le brouillon local</button>
+        <p>{t('encounter.local_draft_available').replace('{date}', formatDateTime(localCandidate.at, lang))}</p>
+        <button type="button" className="btn-secondary" onClick={() => navigation.protect(resumeLocalDraft)}>{t('encounter.local_draft_resume')}</button>{' '}
+        <button type="button" className="btn-secondary" onClick={() => setDiscardLocalOpen(true)}>{t('encounter.local_draft_discard')}</button>
       </div>}
-      {offlineIntakeMode && !work.enabled && <p role="status" className="text-sm text-slate-600">{localSaveError ? 'Sauvegarde locale impossible — dernières modifications non protégées.'
-        : localSavedAt ? `Brouillon conservé sur cet appareil à ${new Date(localSavedAt).toLocaleTimeString()}` : 'Modifications non sauvegardées sur cet appareil.'}</p>}
-      <ConfirmDialog open={discardLocalOpen} title="Supprimer le brouillon local ?" body="Le brouillon sera supprimé et le formulaire remis à son état initial."
-        confirmLabel="Supprimer le brouillon" onConfirm={discardDraft} onCancel={() => setDiscardLocalOpen(false)} />
+      {offlineIntakeMode && !work.enabled && <p role="status" className="text-sm text-slate-600">{localSaveError ? t('encounter.local_save_failed')
+        : localSavedAt ? t('encounter.local_saved_at').replace('{time}', formatTime(localSavedAt, lang)) : t('encounter.local_unsaved')}</p>}
+      <ConfirmDialog open={discardLocalOpen} title={t('encounter.local_draft_discard_title')} body={t('encounter.local_draft_discard_body')}
+        confirmLabel={t('encounter.local_draft_discard_confirm')} onConfirm={discardDraft} onCancel={() => setDiscardLocalOpen(false)} />
 
       {draftRestored && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-900">
@@ -453,7 +456,9 @@ export function EncounterForm() {
       )}
 
       <form onSubmit={submit} onKeyDown={saveOnCtrlEnter} className="space-y-5">
-        <fieldset disabled={busy || work.locked} className="min-w-0 space-y-5">
+        {/* Une saisie precedente attend d'etre reprise ou supprimee (bandeau ci-dessus) : tant
+            qu'elle n'est pas tranchee, la saisie serait perdue a l'enregistrement. */}
+        <fieldset disabled={busy || work.locked || work.candidates.length > 0 || work.discarding} className="min-w-0 space-y-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="flex flex-col text-sm">
             <span className="text-slate-700">{t('encounter.type')}</span>
@@ -547,7 +552,7 @@ export function EncounterForm() {
 
         </fieldset>
         <FormActionBar onCancel={() => navigate(`/bases/${baseId}/patients/${patientId}`)}>
-          <button type="submit" disabled={busy} className="btn-primary max-sm:flex-1">
+          <button type="submit" disabled={busy || work.candidates.length > 0 || work.discarding} className="btn-primary max-sm:flex-1">
             {t('encounter.save')}
           </button>
         </FormActionBar>

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { Menu, MenuItem } from '../../components/Menu';
@@ -198,6 +198,9 @@ export function TerminologyInput({
   useEffect(() => {
     const needle = query.trim();
     if (needle.length < MIN_QUERY_LENGTH) {
+      // Une recherche encore en vol (« ch » efface puis « c ») ne doit plus afficher ses
+      // propositions sous un texte qui ne les a pas demandees.
+      ++requestRef.current;
       setOptions([]);
       setSearching(false);
       setError(null);
@@ -250,8 +253,14 @@ export function TerminologyInput({
       : []
   );
   const restoreKey = restorable.map((e) => choiceKey(e.raw, e.normalized)).join('\n');
+  // L41 : chaque analyse est facturee, l'effet ne se relance donc QUE sur `restoreKey` (resume
+  // de `restorable`), `codeText` et `online`. Les autres valeurs sont lues a jour via une ref,
+  // au lieu d'etre omises de la liste de dependances.
+  const latestRestore = useRef({ restorable, choices, codingFor, multiple });
+  useLayoutEffect(() => { latestRestore.current = { restorable, choices, codingFor, multiple }; });
   useEffect(() => {
     if (!codeText || !online) return;
+    const { restorable, choices, codingFor, multiple } = latestRestore.current;
     for (const entry of restorable) {
       const key = choiceKey(entry.raw, entry.normalized);
       if (choices[key] || restoredRef.current.has(key)) continue;
@@ -267,8 +276,6 @@ export function TerminologyInput({
         })
         .catch(() => undefined);
     }
-    // `restoreKey` resume `restorable` ; `codingFor` ne depend que de refs et de `codeText`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restoreKey, codeText, online]);
 
   // --- Ecriture de la valeur -------------------------------------------------------------

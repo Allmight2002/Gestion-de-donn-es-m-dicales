@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useI18n } from '../../i18n/useI18n';
+import { formatDateTime } from '../../lib/formatDate';
 import type { useWorkDraft } from './useWorkDraft';
 
 export function PatientDraftDialog({ draft, onCancel, onNew }: {
@@ -8,10 +9,10 @@ export function PatientDraftDialog({ draft, onCancel, onNew }: {
   onCancel: () => void;
   onNew: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [selectedId, setSelectedId] = useState('');
   const selected = draft.candidates.find((candidate) => candidate.id === selectedId) ?? draft.candidates[0];
-  const dateOf = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+  const dateOf = (date: string) => formatDateTime(date, lang);
   return <ConfirmDialog
     open={draft.enabled && draft.candidates.length > 0}
     title={t('draft.entry_title')}

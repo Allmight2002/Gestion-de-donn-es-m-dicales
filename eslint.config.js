@@ -38,7 +38,7 @@ export default tseslint.config(
     rules: {
       // LA regle qui aurait signale la famille de bugs §7.2 (closure de hook perimee).
       'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
+      'react-hooks/exhaustive-deps': 'error',
       // Convention du projet : un prefixe `_` marque une valeur volontairement ignoree.
       '@typescript-eslint/no-unused-vars': [
         'error',
@@ -48,7 +48,7 @@ export default tseslint.config(
   },
   {
     // Scripts Node (ESM) + tests + configs : globals Node en plus du navigateur (jsdom).
-    files: ['scripts/**/*.mjs', 'services/**/*.mjs', 'test/**/*.ts', '*.config.js', '*.config.ts', 'vitest.config.ts', 'vite.config.ts'],
+    files: ['scripts/**/*.mjs', 'services/**/*.mjs', 'test/**/*.ts', 'test/**/*.mjs', '*.config.js', '*.config.ts', 'vitest.config.ts', 'vite.config.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
   {
