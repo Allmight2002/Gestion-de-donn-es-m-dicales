@@ -32,6 +32,7 @@ import {
   useIntakeQueue,
   type IntakeEntry, type IntakeContextSource, type OfflineIntakeMeta,
 } from '../../data/offlineIntake';
+import { formatDate } from '../../lib/formatDate';
 
 const PAGE_SIZE = 20;
 
@@ -91,7 +92,6 @@ const sortByOrder = <T extends { displayOrder: number }>(a: T, b: T) => a.displa
 const offlineItem = (p: OfflinePatient): PatientListItem => ({
   id: p.id, code: p.code, templateVersionId: p.templateVersionId, data: p.data, validationStatus: p.validationStatus, identity: null,
 });
-const fmtDate = (ms: number) => new Date(ms).toLocaleDateString();
 
 // Accueil d'une base : informations + tableau des patients (cahier §8.4), pagine.
 // Hors-ligne (§13) : lecture seule a partir de l'instantane ANALYTIQUE enregistre (sans identite).
@@ -612,7 +612,7 @@ export function BaseHome() {
         <div className="inline-flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
           <span className="inline-flex items-center gap-1.5 text-slate-500">
             <Download size={14} className="shrink-0 text-slate-400" aria-hidden />
-            {t('offline.available')} · {t('offline.cached_at')} {fmtDate(cachedMeta.cachedAt)}
+            {t('offline.available')} · {t('offline.cached_at')} {formatDate(cachedMeta.cachedAt, lang)}
           </span>
           {canManageOffline && (
             <button onClick={() => void makeAvailableOffline()} disabled={saving} className="font-medium text-teal-700 hover:underline disabled:opacity-50">
@@ -625,7 +625,7 @@ export function BaseHome() {
       ) : offlineView ? (
         cachedMeta && (
           <div className="text-xs text-slate-500">
-            {t('offline.identity_unavailable')} · {t('offline.cached_at')} {fmtDate(cachedMeta.cachedAt)} · {t('offline.expires_at')} {fmtDate(cachedMeta.expiresAt)}
+            {t('offline.identity_unavailable')} · {t('offline.cached_at')} {formatDate(cachedMeta.cachedAt, lang)} · {t('offline.expires_at')} {formatDate(cachedMeta.expiresAt, lang)}
           </div>
         )
       ) : null}
