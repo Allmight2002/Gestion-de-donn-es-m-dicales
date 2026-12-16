@@ -226,7 +226,8 @@ curl http://127.0.0.1:8088/health
 ```
 
 Le compose utilise l'image officielle `clamav/clamav:stable` epinglee par digest et le service
-`services/clamav-scanner`, construit depuis une base `node:22-alpine` elle aussi epinglee. Pour
+`services/clamav-scanner`, construit depuis une base `node:22-alpine` elle aussi epinglee, tiree du
+miroir officiel `public.ecr.aws/docker/library/node` (meme digest, sans la limite anonyme de Docker Hub). Pour
 mettre a jour ces images, relevez le nouveau digest avec `docker buildx imagetools inspect`, puis
 validez `docker compose -f docker-compose.clamav.yml config` avant de redeployer. Le scanner expose :
 
