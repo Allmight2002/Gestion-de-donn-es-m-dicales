@@ -3,7 +3,7 @@
 // proprietaire fixe l'objectif.
 // Audit UI mobile, lot 4 (5.8-A/B) : objectif a la demande, completude resumee.
 import { describe, expect, test, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { I18nProvider } from '../../i18n/I18nProvider';
@@ -78,6 +78,33 @@ describe('BaseStats (D2)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer l’objectif' }));
     await waitFor(() => expect(setInclusionTarget).toHaveBeenCalledWith('b1', 30, '2026-12-01', 7));
     // Enregistre : le reglage se referme.
+    await waitFor(() => expect(screen.getByRole('button', { name: /Objectif de recrutement/ }))
+      .toHaveAttribute('aria-expanded', 'false'));
+  });
+
+  test('apres un enregistrement, la page reste affichee pendant le rechargement', async () => {
+    let releaseReload: (() => void) | null = null;
+    let calls = 0;
+    const bases = {
+      async getInclusionStats() {
+        calls += 1;
+        if (calls > 1) await new Promise<void>((resolve) => { releaseReload = resolve; });
+        return stats;
+      },
+      async getCompletenessStats() { return []; },
+      async getBase() { return listing; },
+      setInclusionTarget: vi.fn(async () => {}),
+    } as unknown as BaseRepository;
+
+    renderStats(bases);
+    expect(await screen.findByText('Patients inclus')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Objectif de recrutement/ }));
+    fireEvent.change(screen.getByLabelText('Objectif'), { target: { value: '30' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer l’objectif' }));
+    await waitFor(() => expect(calls).toBe(2));
+    // Rechargement en cours : les chiffres restent a l'ecran, pas de squelette.
+    expect(screen.getByText('Patients inclus')).toBeInTheDocument();
+    act(() => releaseReload?.());
     await waitFor(() => expect(screen.getByRole('button', { name: /Objectif de recrutement/ }))
       .toHaveAttribute('aria-expanded', 'false'));
   });

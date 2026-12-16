@@ -151,7 +151,10 @@ export function CurationTask() {
     void load();
   }, [load]);
 
-  if (loading) return <SkeletonList rows={7} label={t('common.loading')} />;
+  // Squelette au PREMIER chargement d'un cas seulement : apres une action (prise en charge,
+  // document, clarification…), la page restait remplacee par un squelette, perdait sa position
+  // de defilement et demontait les champs en cours. Un autre cas ne s'affiche jamais a sa place.
+  if (loading && bundle?.task.id !== taskId) return <SkeletonList rows={7} label={t('common.loading')} />;
   if (!bundle) return <p className="text-slate-500">{t('notfound.title')}</p>;
 
   const { task, documents, draft, patientIdentity, clarifications } = bundle;
