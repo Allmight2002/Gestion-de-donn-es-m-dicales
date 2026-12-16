@@ -4,7 +4,7 @@
 > migrations (forward-only) sans avoir à les rejouer de tête. À régénérer après chaque
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
-- Dernière migration incluse : `20261216220000_completion_queue_occurrence_keys.sql`
+- Dernière migration incluse : `20261216230000_visibility_rules_inline_ops.sql`
 - Tables : 61 · Policies RLS : 76 · Triggers : 154 · Fonctions : 460
 
 ## Tables (colonnes, RLS, policies, triggers)
