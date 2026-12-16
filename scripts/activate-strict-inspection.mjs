@@ -10,6 +10,7 @@ import {
   INSPECTION_MODE_ERROR,
   INSPECTION_PAUSED,
   inspectionPauseBanner,
+  inspectionTargetError,
   readInspectionMode,
 } from './inspection-mode.mjs';
 
@@ -157,6 +158,9 @@ export async function runInspectionPause({ target, env = process.env }) {
   if (!['staging', 'production'].includes(target)) {
     throw new SafeActivationError('--target=staging ou --target=production est requis.');
   }
+  // L38 : refuser AVANT toute connexion a la base. La production ne se suspend jamais.
+  const forbidden = inspectionTargetError(target, INSPECTION_PAUSED);
+  if (forbidden) throw new SafeActivationError(forbidden);
   const targetErrors = validateSupabaseTarget({ target, env });
   if (targetErrors.length) throw new SafeActivationError(targetErrors.join(' '));
   // La lecture auditee par `signed-read` n'est PAS concernee par la derogation : elle reste due.

@@ -129,3 +129,7 @@ ses six familles. Aucune autre modification n'est requise.
 
 **À déclarer telle quelle dans le dossier ANSICE**, et à lever avant toute donnée
 réelle.
+
+**Verrou préparé (L38)** : une fois fusionné, le workflow de release refuse toute release
+production qui ne déclare pas `inspection: strict`. La dérogation reste alors possible en
+staging seulement. Ce verrou est à fusionner avant la première donnée réelle.
