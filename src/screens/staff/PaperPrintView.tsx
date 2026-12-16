@@ -6,6 +6,7 @@ import type { MessageKey } from '../../i18n/messages';
 import type { TemplateField, TemplateSection, TemplateVersion, ValidationRule } from '../../data/types';
 import { sectionLabel } from '../../domain/templateSections';
 import {
+  MAX_PAPER_OCCURRENCES,
   PAPER_TYPOGRAPHY as TYPO,
   buildPaperDocument,
   paperDensityMetrics,
@@ -28,8 +29,9 @@ import {
 //
 // RIEN NE S'ECRIT ET RIEN NE PART. Ce composant n'appelle aucun depot, aucune RPC, aucune
 // terminologie ; il ne lit ni patient ni rencontre. Les reglages (contenu, densite,
-// orientation, type de rencontre) restent en memoire et ne modifient pas la version. Le PDF
-// est produit sur l'appareil par la fenetre d'impression du navigateur.
+// orientation, type de rencontre, occurrences des blocs repetables) restent en memoire et ne
+// modifient pas la version. Le PDF est produit sur l'appareil par la fenetre d'impression du
+// navigateur.
 
 const MM = (value: number) => `${value}mm`;
 const PT = (value: number) => `${value}pt`;
@@ -65,6 +67,8 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
   const [density, setDensity] = useState<PaperDensity>('compact');
   const [orientation, setOrientation] = useState<PaperOrientation>('auto');
   const [encounterType, setEncounterType] = useState('');
+  // PAP-5 : occurrences vierges par bloc repetable, choisies a l'impression (1 par defaut).
+  const [occurrences, setOccurrences] = useState<Record<string, number>>({});
   const backRef = useRef<HTMLButtonElement>(null);
 
   const document = useMemo<PaperDocument>(() => buildPaperDocument({
@@ -75,12 +79,13 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
     scope,
     encounterType: encounterType === '' ? null : encounterType,
     profile: { density, orientation },
+    occurrences,
     labels: {
       yes: t('common.yes'),
       no: t('common.no'),
       missingReason: (code) => t(`missing.${code}` as MessageKey),
     },
-  }), [fields, sections, rules, version.commonLayout, scope, encounterType, density, orientation, t]);
+  }), [fields, sections, rules, version.commonLayout, scope, encounterType, density, orientation, occurrences, t]);
 
   // Pendant l'ouverture : la page imprimee est la seule visible a l'impression, et le titre
   // du document devient le nom de fichier propose (aucune donnee patient, spec §3).
@@ -167,6 +172,13 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
               ['', t('paper.encounter_type_all')],
               ...encounterTypes.map((type): [string, string] => [type, t(`encountertype.${type}` as MessageKey)]),
             ])}
+            {document.repeatableGroups.map((group) => select(
+              `paper-occurrences-${group.sectionKey}`,
+              t('paper.occurrences').replace('{block}', group.label ?? group.sectionKey),
+              String(group.occurrences),
+              (next) => setOccurrences((current) => ({ ...current, [group.sectionKey]: Number(next) })),
+              Array.from({ length: MAX_PAPER_OCCURRENCES }, (_, index): [string, string] => [String(index + 1), String(index + 1)]),
+            ))}
           </div>
           <p className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100">
             {t('paper.blank_notice')} {t('paper.settings_hint')}
@@ -199,9 +211,9 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
               }}
             >
               {page.items.map((item) => item.kind === 'heading'
-                ? <Heading key={`h-${item.level}-${item.key}-${item.topMm}`} heading={item} />
+                ? <Heading key={`h-${item.level}-${item.key}-${item.occurrence ?? 0}-${item.topMm}`} heading={item} metrics={metrics} />
                 : item.cells.map((cell) => (
-                  <Cell key={`c-${cell.fieldKey}-${cell.part ?? 0}`} cell={cell} topMm={item.topMm} geometry={geometry} metrics={metrics} />
+                  <Cell key={`c-${cell.fieldKey}-${cell.occurrence ?? 0}-${cell.part ?? 0}`} cell={cell} topMm={item.topMm} geometry={geometry} metrics={metrics} />
                 )))}
             </div>
           </div>
@@ -238,24 +250,41 @@ function PageFrame({ geometry, title, pageNumber, pageCount, versionNumber, lang
   );
 }
 
-function Heading({ heading }: { heading: PaperHeading }) {
+function Heading({ heading, metrics }: { heading: PaperHeading; metrics: Readonly<DensityMetrics> }) {
   const { t } = useI18n();
-  const label = heading.level === 'scope'
+  const blockLabel = heading.level === 'scope'
     ? t(heading.key === 'patient' ? 'preview.tab_patient' : 'preview.tab_encounter')
     : heading.label ?? sectionLabel(t, { sectionKey: heading.level === 'common' ? '__common__' : 'other', label: null });
-  const notes = [
-    heading.conditional ? t('paper.block_conditional') : null,
-    heading.repeatable ? t('paper.block_repeatable') : null,
-  ].filter((note): note is string => note !== null);
-  const titleMm = heading.heightMm - notes.length * TYPO.noteLineMm;
+  const isOccurrence = heading.level === 'occurrence';
+  const label = isOccurrence
+    ? `${t('paper.occurrence_heading')
+      .replace('{block}', blockLabel)
+      .replace('{n}', String(heading.occurrence))
+      .replace('{count}', String(heading.occurrenceCount))}${heading.continued ? ` ${t('paper.continued')}` : ''}`
+    : blockLabel;
+  // Le titre d'un bloc repetable porte la case « Aucune occurrence » : sans elle, une feuille
+  // vierge rendue telle quelle ne distingue pas « aucune » de « oublie ».
+  const repeatableLine = !isOccurrence && heading.repeatable && heading.occurrenceCount !== null;
+  const conditionalNote = !isOccurrence && heading.conditional;
+  const titleMm = heading.heightMm - (conditionalNote ? TYPO.noteLineMm : 0) - (repeatableLine ? metrics.checkRowMm : 0);
   return (
     <div
       className={`paper-heading paper-heading-${heading.level}`}
       data-heading-key={heading.key}
+      data-occurrence={heading.occurrence ?? undefined}
+      data-continued={heading.continued ? 'true' : undefined}
       style={{ top: MM(heading.topMm), height: MM(heading.heightMm) }}
     >
       <div className="paper-heading-title" style={{ height: MM(titleMm), lineHeight: MM(titleMm) }}>{label}</div>
-      {notes.map((note) => <div key={note} className="paper-note" style={{ height: MM(TYPO.noteLineMm), lineHeight: MM(TYPO.noteLineMm) }}>{note}</div>)}
+      {conditionalNote && (
+        <div className="paper-note" style={{ height: MM(TYPO.noteLineMm), lineHeight: MM(TYPO.noteLineMm) }}>{t('paper.block_conditional')}</div>
+      )}
+      {repeatableLine && (
+        <div className="paper-repeatable" data-paper-repeatable style={{ height: MM(metrics.checkRowMm) }}>
+          <span className="paper-check"><Box />{t('paper.repeatable_none')}</span>
+          <span className="paper-note">{t('paper.block_repeatable').replace('{count}', String(heading.occurrenceCount))}</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -354,6 +383,7 @@ function Cell({ cell, topMm, geometry, metrics }: { cell: PaperCell; topMm: numb
       data-field-key={cell.fieldKey}
       data-presentation={cell.presentation}
       data-part={cell.part ?? undefined}
+      data-occurrence={cell.occurrence ?? undefined}
       style={{
         top: MM(topMm),
         left: MM(cell.startUnit * geometry.unitMm),

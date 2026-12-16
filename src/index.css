@@ -347,6 +347,20 @@
   font-size: 9.5pt;
   border-bottom: 0.2mm solid #999;
 }
+/* PAP-5 : titre d'une occurrence vierge, et ligne « Aucune occurrence » d'un bloc repetable. */
+.paper-heading-occurrence .paper-heading-title {
+  font-size: 9.5pt;
+  border-bottom: 0.2mm dashed #555;
+}
+.paper-repeatable {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+  overflow: hidden;
+}
+.paper-repeatable > .paper-check {
+  flex: none;
+}
 .paper-note {
   overflow: hidden;
   white-space: nowrap;
