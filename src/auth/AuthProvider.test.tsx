@@ -469,3 +469,38 @@ describe('UX-8 — ouverture de session sans marqueur de proprietaire', () => {
     setOfflineUser(null);
   });
 });
+
+describe('messages d erreur de connexion', () => {
+  // Forme d'une AuthApiError de Supabase : message anglais, code stable.
+  const supabaseError = (code: string, message: string, status = 400) =>
+    Object.assign(new Error(message), { name: 'AuthApiError', code, status });
+
+  async function failSignIn(error: unknown) {
+    const backend = fakeBackend({ user: null, profile: null });
+    backend.signIn = async () => { throw error; };
+    renderApp(backend);
+    await userEvent.type(await screen.findByLabelText(/Identifiant|Identifier/i), 'mission-neuro-01');
+    await userEvent.type(screen.getByLabelText(/^(Mot de passe|Password)$/i), 'secret-fictif');
+    await userEvent.click(screen.getByRole('button', { name: /^(Se connecter|Sign in)$/i }));
+    return screen.findByRole('alert');
+  }
+
+  afterEach(() => localStorage.removeItem('registre.lang'));
+
+  test('un mauvais mot de passe est explique en francais, sans le message anglais du serveur', async () => {
+    const alert = await failSignIn(supabaseError('invalid_credentials', 'Invalid login credentials'));
+    expect(alert).toHaveTextContent('Identifiant ou mot de passe incorrect.');
+    expect(alert).not.toHaveTextContent(/Invalid login/i);
+  });
+
+  test('le message suit la langue de l interface', async () => {
+    localStorage.setItem('registre.lang', 'en');
+    const alert = await failSignIn(supabaseError('over_request_rate_limit', 'Request rate limit reached', 429));
+    expect(alert).toHaveTextContent('Too many attempts. Wait a few minutes before trying again.');
+  });
+
+  test('une erreur sans message affiche un repli traduit', async () => {
+    const alert = await failSignIn({});
+    expect(alert).toHaveTextContent('La connexion a échoué.');
+  });
+});
