@@ -1331,6 +1331,7 @@ export const messages = {
     'access.accept_title': 'Accepter une invitation',
     'access.accept_ok': 'Invitation acceptée. Vous avez désormais accès à la base.',
     'access.accepting': 'Acceptation…',
+    'access.accept_no_token': "Ce lien d'invitation est incomplet. Demandez à la personne qui vous a invité de vous le renvoyer.",
     'access.go_dashboard': 'Aller au tableau de bord',
     'del.patient': 'Supprimer ce patient',
     'del.button': 'Supprimer',
