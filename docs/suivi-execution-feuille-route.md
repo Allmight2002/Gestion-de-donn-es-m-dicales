@@ -3483,3 +3483,23 @@ P01 à P08 réussis localement : 9 fichiers, 106 tests réussis, 2 mesures lanc�
 
 La colonne « Nom complet » est un écart voulu : le responsable du produit a décidé de ne pas l'ajouter. Aucun parcours
 navigateur (Chromium non téléchargeable dans l'environnement), aucune validation sur la cible.
+
+## PAP-2 — aperçu A4 et impression navigateur (2026-12-16)
+
+### Ce qui a été fait
+
+Bouton « Imprimer le formulaire » dans l'aperçu et vue `PaperPrintView` qui dessine en
+millimètres les pages du modèle PAP-1 : contenu, densité, orientation, type de rencontre local,
+nombre de pages, puis impression par le navigateur. Règles `@page` et `@media print`. Aucune
+migration, aucun dépôt appelé.
+
+### Résultat
+
+PDF Chromium identique à l'écran (pages, format A4, ordre) sur 15 réglages fictifs : 2, 5 et 11
+pages en compact, 3, 6 et 21 en confortable. Aucune requête ni stockage modifié pendant le
+parcours. Preuves détaillées dans [pap-2-preuves-impression.md](pap-2-preuves-impression.md).
+
+### Limites
+
+Chromium seulement, sans imprimante réelle ; scénario limité au type de rencontre ; réglages
+non enregistrés (PAP-3) ; pas de validation sur papier (PAP-4).

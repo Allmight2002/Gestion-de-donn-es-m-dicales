@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Monitor, Smartphone } from 'lucide-react';
+import { Monitor, Printer, Smartphone } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { repeatableLabels } from '../../domain/repeatableLabels';
 import type { MessageKey } from '../../i18n/messages';
@@ -15,6 +15,7 @@ import { CalculatedValue, EncounterFields, SectionedFields, fieldAppliesToType }
 import { FieldInput } from '../member/FieldInput';
 import { ChoiceWithProposal } from '../member/ChoiceWithProposal';
 import { DiagnosisCoverageNotice, useDiagnosisCoverage } from '../member/DiagnosisCoverageNotice';
+import { PaperPrintView } from './PaperPrintView';
 import { FORMULA_TIME_UNITS, formulaUsesTemporalOperands, isCalculatedField, normalizeFormulaTimeUnit } from '../../domain/fieldFormula';
 
 // L29 — apercu du formulaire tel que le verra la personne qui saisit, sans creer de
@@ -86,6 +87,7 @@ export function FormPreview({
   rules,
   sections,
   preparationMode = false,
+  templateName = null,
   onClose,
 }: {
   version: TemplateVersion;
@@ -95,9 +97,12 @@ export function FormPreview({
   sections?: readonly TemplateSection[] | null;
   /** En préparation E4, le numéro de la version source reste une information secondaire. */
   preparationMode?: boolean;
+  /** PAP-2 : nom du formulaire, imprime en tete de page et repris dans le nom du PDF. */
+  templateName?: string | null;
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const [paperOpen, setPaperOpen] = useState(false);
 
   // L67 — les blocs REPETABLES se saisissent en tableau, une ligne par occurrence. Leurs
   // variables quittent donc le formulaire de rencontre ordinaire : hors occurrence, elles ne
@@ -322,11 +327,28 @@ export function FormPreview({
             {preparationMode ? `${t('formprep.source_version')} ${version.versionNumber}` : `${t('admin.version')} ${version.versionNumber}`}
           </span>
         </div>
-        <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 p-1 max-md:hidden dark:border-slate-700">
-          {viewportButton('desktop', t('preview.desktop'), <Monitor size={16} aria-hidden />)}
-          {viewportButton('mobile', t('preview.mobile'), <Smartphone size={16} aria-hidden />)}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* PAP-2 : le formulaire VIERGE sur papier. Aucune valeur saisie dans l'apercu n'y passe. */}
+          <button type="button" onClick={() => setPaperOpen(true)} className="btn-ghost min-h-11 gap-1.5 px-3 text-sm">
+            <Printer size={16} aria-hidden /> {t('paper.open')}
+          </button>
+          <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 p-1 max-md:hidden dark:border-slate-700">
+            {viewportButton('desktop', t('preview.desktop'), <Monitor size={16} aria-hidden />)}
+            {viewportButton('mobile', t('preview.mobile'), <Smartphone size={16} aria-hidden />)}
+          </div>
         </div>
       </div>
+      {paperOpen && (
+        <PaperPrintView
+          version={version}
+          templateName={templateName}
+          fields={fields}
+          rules={rules}
+          sections={sections}
+          encounterTypes={ENCOUNTER_TYPES}
+          onClose={() => setPaperOpen(false)}
+        />
+      )}
 
       {/* Le message le plus important de l'ecran : ce qui est tape ici ne part nulle part. */}
       <p role="status" className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 max-md:px-3 max-md:py-2 max-md:text-xs dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100">

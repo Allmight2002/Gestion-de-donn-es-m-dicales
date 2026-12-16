@@ -237,3 +237,244 @@
     }
   }
 }
+
+/* PAP-2 — formulaire papier VIERGE. Les positions et hauteurs viennent du modele PAP-1, en
+   millimetres : ces regles ne decident d'aucun saut de page, elles ne font que dessiner. A
+   l'impression, seule la racine papier reste visible et chaque feuille fait exactement une
+   page A4 (dimension fixe + coupure apres chaque feuille), d'ou un PDF de meme pagination. */
+.paper-print-root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: auto;
+  background: rgb(226 232 240);
+  color: rgb(15 23 42);
+}
+:where(.dark) .paper-print-root {
+  background: rgb(15 23 42);
+  color: rgb(226 232 240);
+}
+.paper-controls {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.75rem 1rem;
+  background: rgb(255 255 255 / 0.96);
+  border-bottom: 1px solid rgb(203 213 225);
+}
+:where(.dark) .paper-controls {
+  background: rgb(2 6 23 / 0.96);
+  border-bottom-color: rgb(51 65 85);
+}
+.paper-sheets {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8mm;
+  padding: 8mm 4mm;
+  overflow-x: auto;
+}
+.paper-sheet {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: #fff;
+  color: #111;
+  box-shadow: 0 1px 4px rgb(15 23 42 / 0.25);
+  font-family: Arial, 'Liberation Sans', Helvetica, sans-serif;
+  font-size: 9.5pt;
+  line-height: 4.6mm;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.paper-header,
+.paper-footer {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4mm;
+  font-size: 7.5pt;
+  line-height: 3.5mm;
+  color: #333;
+  white-space: nowrap;
+}
+.paper-header {
+  border-bottom: 0.3mm solid #111;
+}
+.paper-header-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 9pt;
+  font-weight: 700;
+  color: #111;
+}
+.paper-footer {
+  border-top: 0.2mm solid #999;
+}
+.paper-content {
+  position: absolute;
+}
+.paper-heading,
+.paper-cell {
+  position: absolute;
+  box-sizing: border-box;
+}
+.paper-heading {
+  left: 0;
+  right: 0;
+}
+.paper-heading-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+.paper-heading-scope .paper-heading-title {
+  font-size: 11pt;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 0.4mm solid #111;
+}
+.paper-heading-block .paper-heading-title {
+  padding: 0 1.5mm;
+  font-size: 10.5pt;
+  background: #e5e7eb;
+}
+.paper-heading-subsection .paper-heading-title,
+.paper-heading-common .paper-heading-title,
+.paper-heading-fallback .paper-heading-title {
+  font-size: 9.5pt;
+  border-bottom: 0.2mm solid #999;
+}
+.paper-note {
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 8pt;
+  font-style: italic;
+  color: #444;
+}
+.paper-description {
+  font-size: 8pt;
+  line-height: 3.9mm;
+  color: #333;
+}
+.paper-label {
+  overflow-wrap: anywhere;
+}
+/* Bloc de controle sous le libelle : des enfants de bloc, jamais posees sur une ligne de
+   texte (une boite en ligne ajouterait l'espace des jambages sous la ligne de base). */
+.paper-control {
+  display: flex;
+  flex-direction: column;
+}
+.paper-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2mm;
+}
+.paper-inline > .paper-label {
+  white-space: nowrap;
+}
+.paper-short {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 1mm;
+}
+.paper-short-box {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  border-bottom: 0.3mm solid #111;
+}
+.paper-hint {
+  position: absolute;
+  right: 0.5mm;
+  bottom: 0.5mm;
+  font-size: 6.5pt;
+  line-height: 1;
+  color: #888;
+  white-space: nowrap;
+}
+.paper-unit {
+  white-space: nowrap;
+  line-height: 1;
+  padding-bottom: 0.4mm;
+}
+.paper-calculated {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 1mm;
+  border: 0.2mm dashed #888;
+  font-size: 8pt;
+  font-style: italic;
+  color: #444;
+  white-space: nowrap;
+}
+.paper-check-grid {
+  display: grid;
+  column-gap: 2mm;
+}
+.paper-check {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.paper-box {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  border: 0.3mm solid #111;
+  background: #fff;
+}
+.paper-terminology {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5mm;
+}
+.paper-blank {
+  height: 0;
+  border-bottom: 0.3mm solid #111;
+}
+.paper-writing-line {
+  box-sizing: border-box;
+  border-bottom: 0.2mm solid #777;
+}
+
+@media print {
+  html,
+  body.paper-printing {
+    margin: 0;
+    padding: 0;
+    background: #fff !important;
+  }
+  body.paper-printing > :not(.paper-print-root) {
+    display: none !important;
+  }
+  body.paper-printing .paper-print-root {
+    position: static;
+    overflow: visible;
+    background: none;
+  }
+  body.paper-printing .paper-controls {
+    display: none !important;
+  }
+  body.paper-printing .paper-sheets {
+    display: block;
+    padding: 0;
+    overflow: visible;
+  }
+  body.paper-printing .paper-sheet {
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+    break-inside: avoid;
+  }
+  body.paper-printing .paper-sheet:last-child {
+    break-after: auto;
+  }
+}
