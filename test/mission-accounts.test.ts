@@ -746,9 +746,31 @@ describe('echeance et revocation : la base tranche, pas l interface', () => {
     await expect(rowsAs(bobId, 'select public.revoke_base_access($1)', [accessId])).rejects.toThrow();
   });
 
-  test('perdre le role saisisseur revoque l acces (declassement)', async () => {
+  test('un administrateur ne peut pas changer le role d un compte de mission', async () => {
     const admin = (await db.admin.query("select id from public.profiles where global_role = 'system_admin' limit 1")).rows[0].id;
-    await rowsAs(admin, "update public.profiles set global_role = 'curateur' where id = $1", [studentId]);
+    for (const role of ['medecin', 'curateur']) {
+      await expect(
+        rowsAs(admin, 'update public.profiles set global_role = $2 where id = $1', [studentId, role]),
+      ).rejects.toThrow(/compte de mission/i);
+    }
+    expect(await globalRoleOf(studentId)).toBe('saisisseur');
+    const active = await db.admin.query(
+      'select id from public.base_access where user_id = $1 and revoked_at is null',
+      [studentId],
+    );
+    expect(active.rowCount).toBe(1);
+  });
+
+  test('un administrateur ne peut pas faire d un medecin un compte de mission', async () => {
+    const admin = (await db.admin.query("select id from public.profiles where global_role = 'system_admin' limit 1")).rows[0].id;
+    await expect(
+      rowsAs(admin, "update public.profiles set global_role = 'saisisseur' where id = $1", [bobId]),
+    ).rejects.toThrow(/compte de mission/i);
+    expect(await globalRoleOf(bobId)).toBe('medecin');
+  });
+
+  test('perdre le role saisisseur cote serveur revoque l acces (declassement)', async () => {
+    await db.admin.query("update public.profiles set global_role = 'curateur' where id = $1", [studentId]);
     const active = await db.admin.query(
       'select id from public.base_access where user_id = $1 and revoked_at is null',
       [studentId],
