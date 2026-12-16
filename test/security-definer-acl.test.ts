@@ -79,9 +79,12 @@ describe('inventaire SECURITY DEFINER', () => {
     // portant p_option_replacements, et template_field_usage. Le retrait d'option doit
     // reecrire, journaliser puis retirer en UNE transaction sous verrou de la variable ; la
     // lecture d'usage ne rend que des comptes, au seul proprietaire du gabarit.
-    expect(signatures).toHaveLength(156);
+    // +1 vitesse RLS (20261216190000) : accessible_base_ids. Les politiques de lecture des
+    // dossiers et rencontres evaluent has_base_access une fois par base, plus par ligne ; la
+    // fonction ne rend que les identifiants des bases que l'appelant lit deja.
+    expect(signatures).toHaveLength(157);
     expect(serviceRoleSignatures).toHaveLength(12);
-    expect(new Set([...signatures, ...serviceRoleSignatures]).size).toBe(168);
+    expect(new Set([...signatures, ...serviceRoleSignatures]).size).toBe(169);
   });
 
   test('interdit anon, refuse les derives et fixe tous les search_path', async () => {
