@@ -72,11 +72,11 @@ describe('SyncCenter — état du système (E3)', () => {
     expect(await screen.findByRole('heading', { name: /En attente \(1\)/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Synchronisation en cours \(1\)/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Conflits \(1\)/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Rejets definitifs \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Rejets définitifs \(1\)/ })).toBeInTheDocument();
     expect(screen.getAllByText('encounter-ui')).toHaveLength(4);
     expect(screen.getByText(/permission denied/)).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Retenter' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'Copier les donnees' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Copier les données' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: 'Supprimer' }).length).toBeGreaterThan(0);
     await purgeAllOfflineData();
     setOfflineUser(null);
@@ -152,7 +152,7 @@ describe('SyncCenter — issue « garder les deux » (L25)', () => {
     expect(screen.queryByRole('button', { name: 'Garder ma version' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Garder les deux' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Garder la version serveur' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Copier les donnees' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copier les données' })).not.toBeInTheDocument();
     expect(screen.queryByText(/LOCAL-SENTINEL|SERVER-SENTINEL/)).not.toBeInTheDocument();
     await purgeAllOfflineData();
     setOfflineUser(null);

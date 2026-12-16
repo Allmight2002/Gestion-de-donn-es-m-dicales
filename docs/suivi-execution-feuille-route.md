@@ -3316,8 +3316,10 @@ livraison n'autorise donc pas l'usage de données médicales réelles.
 
 ### Ce qui reste ouvert
 
-`e2e/offline-intake.spec.ts` fournit le scénario O6, mais la preuve doit encore être exécutée sur
-un preview isolé avec service worker réel, variables d'intake activées et données fictives. O7
+`e2e/offline-intake.spec.ts` fournit le scénario O6. Il a été exécuté le 2026-12-16 sur un preview
+local isolé (service worker réel, Supabase local, données fictives du seed) : 3 tests verts sur 3
+exécutions, voir [o6-preuve-hors-ligne.md](o6-preuve-hors-ligne.md). La même preuve reste à faire
+sur staging. O7
 reste ensuite à décider : mise à jour finale des preuves de release et éventuelle activation sur
 un environnement autorisé. Les builds persistants conservent `VITE_OFFLINE_MODE=disabled`,
 `VITE_OFFLINE_ADMIN_ACK=false` et `VITE_OFFLINE_INTAKE=disabled`.

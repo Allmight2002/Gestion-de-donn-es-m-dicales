@@ -8,7 +8,7 @@ import 'fake-indexeddb/auto';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { INTAKE_CONTEXT_STORE, OUTBOX_STORE, idbTx, purgeExpiredOutbox, setOfflineUser } from '../src/data/offline.js';
 import {
-  canonicalJson, classifyIntakeSyncError, discardIntake, downloadIntakeContext,
+  canonicalJson, classifyIntakeSyncError, discardIntake, downloadIntakeContext, intakeErrorCode,
   enqueueEncounterCreate, enqueuePatientCreate, flushIntake, intakeContextCache, intakeQueue,
   isLocalPatientId, offlinePatientCode, orderIntakeForSync, recoverAbandonedIntakes,
   retryIntake, sha256Hex,
@@ -100,6 +100,23 @@ describe('contrat des operations (O0)', () => {
     expect(classifyIntakeSyncError(new Error('OFFLINE_PARENT_NOT_SYNCED'))).toBe('transient');
     // Reseau coupe : transitoire (rejouable sans doublon grace a la cle).
     expect(classifyIntakeSyncError(new Error('ERR_NETWORK'))).toBe('transient');
+  });
+
+  test('O6 : lastError conserve un code stable, jamais « [object Object] » ni le texte brut du serveur', () => {
+    // Une erreur Supabase est un objet simple (pas une Error) : String() donnait « [object Object] ».
+    expect(intakeErrorCode({ code: '23505', message: 'duplicate key value violates unique constraint "uq_identity_base_code"' }))
+      .toBe('OFFLINE_IDENTITY_DUPLICATE');
+    expect(intakeErrorCode({ code: 'P0001', message: 'OFFLINE_IDENTITY_DUPLICATE', details: null, hint: null }))
+      .toBe('OFFLINE_IDENTITY_DUPLICATE');
+    expect(intakeErrorCode(new Error('OFFLINE_OPERATION_MISMATCH'))).toBe('OFFLINE_OPERATION_MISMATCH');
+    expect(intakeErrorCode({ code: '42501', message: 'permission denied for table patient' })).toBe('OFFLINE_FORBIDDEN');
+    expect(intakeErrorCode({ code: 'P0001', message: 'Acces refuse' })).toBe('OFFLINE_FORBIDDEN');
+    expect(intakeErrorCode({ message: 'CONFLIT_VERSION' })).toBe('OFFLINE_CONFLICT');
+    expect(intakeErrorCode({ code: 'P0001', message: 'GROUP_BLOCK_HIDDEN' })).toBe('OFFLINE_GROUP_BLOCK_HIDDEN');
+    expect(intakeErrorCode(new TypeError('Failed to fetch'))).toBe('OFFLINE_NETWORK');
+    expect(intakeErrorCode({ message: 'internal: relation xyz' })).toBe('OFFLINE_SYNC_FAILED');
+    // La classification lit aussi le message d'un objet simple.
+    expect(classifyIntakeSyncError({ code: 'P0001', message: 'OFFLINE_IDENTITY_DUPLICATE' })).toBe('rejected');
   });
 });
 
