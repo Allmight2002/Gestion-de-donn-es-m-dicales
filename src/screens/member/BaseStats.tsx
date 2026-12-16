@@ -76,6 +76,10 @@ export function BaseStats() {
   const [currentVersionId, setCurrentVersionId] = useState<string | null>(null);
   const [fieldsByVersion, setFieldsByVersion] = useState<ReadonlyMap<string, readonly TemplateField[]> | null>(null);
 
+  // Base dont les chiffres sont affiches : le squelette ne revient pas apres un enregistrement,
+  // seulement quand on arrive sur une autre base.
+  const [loadedBaseId, setLoadedBaseId] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     if (!baseId) return;
     setLoading(true);
@@ -93,6 +97,7 @@ export function BaseStats() {
       setFieldsByVersion(null);
       setTarget(s.target != null ? String(s.target) : '');
       setTargetDate(s.targetDate ?? '');
+      setLoadedBaseId(baseId);
       setError(null);
     } catch (e) {
       setError(errorMessage(e, tr('common.error')));
@@ -163,7 +168,7 @@ export function BaseStats() {
     };
   }, [completeness]);
 
-  if (loading) return <SkeletonList rows={4} />;
+  if (loading && loadedBaseId !== baseId) return <SkeletonList rows={4} />;
   if (!stats) return error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null;
 
   const pct = stats.target ? Math.min(100, Math.round((stats.total / stats.target) * 100)) : null;

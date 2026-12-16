@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Tests de rendu du POOL de curation (cahier v3.0) avec repos INJECTES.
 import { describe, expect, test, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { I18nProvider } from '../../i18n/I18nProvider';
@@ -119,6 +119,28 @@ describe('CurationTask (clarification §4.3)', () => {
     await userEvent.type(screen.getByPlaceholderText(/votre question au médecin/i), 'Date d’admission absente ?');
     await userEvent.click(screen.getByRole('button', { name: 'Demander une clarification' }));
     await waitFor(() => expect(requestClarification).toHaveBeenCalledWith('tk1', 'Date d’admission absente ?'));
+  });
+
+  test('apres une action, le cas reste affiche pendant le rechargement (pas de squelette)', async () => {
+    auth.role = 'curateur'; auth.id = 'cur';
+    let calls = 0;
+    let releaseReload: (() => void) | null = null;
+    const curation = {
+      async getTaskBundle() {
+        calls += 1;
+        if (calls > 1) await new Promise<void>((resolve) => { releaseReload = resolve; });
+        return bundle('draft', 'in_progress');
+      },
+      requestClarification: vi.fn(async () => {}),
+    } as unknown as CurationRepository;
+    renderAt('/curation/tk1', curation);
+    await screen.findByText('CASE-AB12');
+    await userEvent.type(screen.getByPlaceholderText(/votre question au médecin/i), 'Poids manquant ?');
+    await userEvent.click(screen.getByRole('button', { name: 'Demander une clarification' }));
+    await waitFor(() => expect(calls).toBe(2));
+    expect(screen.getByText('CASE-AB12')).toBeInTheDocument();
+    act(() => releaseReload?.());
+    await waitFor(() => expect(screen.getByText('CASE-AB12')).toBeInTheDocument());
   });
 
   test('le medecin proprietaire REPOND a la clarification ouverte', async () => {
