@@ -24,6 +24,19 @@ export function readInspectionMode(env = process.env) {
   return null;
 }
 
+/**
+ * L38 (audit du 18 aout 2026, constat critique) : la production n'admet JAMAIS la pause.
+ * La derogation du 12 aout ne vaut que pour des donnees fictives ; une release production
+ * sans verdict antivirus serveur doit etre refusee explicitement, jamais toleree.
+ * Renvoie le message d'erreur, ou null si la combinaison cible/mode est admissible.
+ */
+export function inspectionTargetError(target, mode) {
+  if (target === 'production' && mode !== INSPECTION_STRICT) {
+    return "INSPECTION_MODE=strict est obligatoire en production : l'inspection antivirus suspendue n'est admise qu'en staging, sur des donnees fictives.";
+  }
+  return null;
+}
+
 export function isInspectionPaused(env = process.env) {
   return readInspectionMode(env) === INSPECTION_PAUSED;
 }

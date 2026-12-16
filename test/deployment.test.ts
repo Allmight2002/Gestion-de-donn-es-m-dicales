@@ -458,25 +458,38 @@ describe('configuration de deploiement', () => {
     expect(workflow).toContain('        default: paused');
     expect(workflow).toContain('        options: [paused, strict]');
 
-    // Les deux cibles savent suspendre ET reactiver ; aucune n'est figee sur un seul chemin.
-    for (const target of ['staging', 'production']) {
-      expect(workflow).toContain(`npm run inspection:activate -- --target=${target}`);
-      expect(workflow).toContain(`npm run inspection:pause -- --target=${target}`);
-    }
+    // Le staging sait suspendre ET reactiver. La production ne se suspend JAMAIS (L38).
+    expect(workflow).toContain('npm run inspection:activate -- --target=staging');
+    expect(workflow).toContain('npm run inspection:pause -- --target=staging');
+    expect(workflow).toContain('npm run inspection:activate -- --target=production');
+    expect(workflow).not.toContain('npm run inspection:pause -- --target=production');
 
     // Sens de bascule : le strict s'ACTIVE en dernier (apres le frontend), mais se SUSPEND
     // en premier — avant les secrets Edge et le frontend. Une base encore stricte face a des
     // lecteurs deja relaches produirait des lignes `pending` definitivement bloquees.
-    for (const [job, target] of [[staging, 'staging'], [production, 'production']] as const) {
-      const pause = job.indexOf(`npm run inspection:pause -- --target=${target}`);
-      const activate = job.indexOf(`npm run inspection:activate -- --target=${target}`);
-      const edgeSecrets = job.indexOf('REQUIRE_SERVER_INSPECTION=$REQUIRE_SERVER_INSPECTION');
-      const frontendDeploy = job.indexOf('deploy --prebuilt');
+    {
+      const pause = staging.indexOf('npm run inspection:pause -- --target=staging');
+      const edgeSecrets = staging.indexOf('REQUIRE_SERVER_INSPECTION=$REQUIRE_SERVER_INSPECTION');
       expect(pause).toBeGreaterThan(-1);
       expect(pause).toBeLessThan(edgeSecrets);
-      expect(pause).toBeLessThan(frontendDeploy);
-      expect(activate).toBeGreaterThan(frontendDeploy);
+      expect(pause).toBeLessThan(staging.indexOf('deploy --prebuilt'));
     }
+    for (const [job, target] of [[staging, 'staging'], [production, 'production']] as const) {
+      const activate = job.indexOf(`npm run inspection:activate -- --target=${target}`);
+      expect(activate).toBeGreaterThan(job.indexOf('deploy --prebuilt'));
+    }
+
+    // L38 : la release production sans inspection stricte est refusee dans le job validate,
+    // donc avant tout job de deploiement, puis une seconde fois avant les ecritures backend.
+    const validate = workflow.slice(workflow.indexOf('\n  validate:'), workflow.indexOf('\n  backend-staging:'));
+    const guard = validate.indexOf('Refuse a production release without server antivirus inspection');
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(validate.indexOf('actions/checkout'));
+    expect(validate).toContain('if [ "$TARGET" = "production" ] && [ "$INSPECTION_MODE" != "strict" ]; then');
+    const productionGuard = production.indexOf('if [ "$INSPECTION_MODE" != "strict" ]; then\n            echo "::error::La production exige INSPECTION_MODE=strict."');
+    expect(productionGuard).toBeGreaterThan(-1);
+    expect(productionGuard).toBeLessThan(production.indexOf('REQUIRE_SERVER_INSPECTION=$REQUIRE_SERVER_INSPECTION'));
+    expect(read('.env.production.example')).toMatch(/^INSPECTION_MODE=strict$/m);
 
     // Le drapeau Edge est repose des DEUX cotes : une valeur 'true' residuelle bloquerait
     // les lectures alors qu'aucun scanner ne repond plus (documents coinces en pending).

@@ -180,4 +180,10 @@ describe('monitoring operationnel', () => {
     expect(workflow).toContain('Remove ephemeral Vercel monitoring state');
     expect(workflow).not.toContain('VERCEL_AUTOMATION_BYPASS_SECRET');
   });
+
+  test('L38 : la production est toujours sondee en inspection stricte', () => {
+    const workflow = readFileSync('.github/workflows/operations-monitor.yml', 'utf8');
+    expect(workflow).toContain("INSPECTION_MODE: ${{ matrix.target == 'production' && 'strict' || vars.INSPECTION_MODE || 'paused' }}");
+    expect(workflow).toContain("MONITOR_REQUIRE_STRICT_INSPECTION: ${{ (matrix.target == 'production' && 'strict' || vars.INSPECTION_MODE || 'paused') == 'strict' && 'true' || 'false' }}");
+  });
 });

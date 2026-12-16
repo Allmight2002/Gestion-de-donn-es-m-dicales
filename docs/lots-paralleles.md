@@ -198,7 +198,7 @@ analytique explicite la justifie.
 | ~~L35~~ | ~~Variables calculées : arithmétique définie par l'utilisateur~~ | **Livré le 2026-08-21** (migrations `20260820120000`, `20260821120000`, `20260821130000`, évaluateur partagé navigateur/Edge) | — |
 | ~~L36~~ | ~~Parité d'export des listes à choix multiples~~ | **Livré le 2026-08-20 dans le profil Export complet ; requalifié par L47 le 2026-08-24** | — |
 | ~~L37~~ | ~~Feuille de fréquences prête à l'analyse~~ | **Écarté du profil Analyse le 2026-08-24** ; à réévaluer seulement sur besoin analytique explicite | — |
-| **L38** | Interdire `inspection=paused` en production (audit P0) | `.github/workflows/coordinated-release.yml`, `scripts/release-env-check.mjs`, `scripts/check-inspection-env.mjs`, `.env.production.example` | — |
+| ~~L38~~ | ~~Interdire `inspection=paused` en production (audit P0)~~ | **Préparé le 2026-12-16, à ne fusionner qu'avant les vraies données** ; `coordinated-release.yml`, `operations-monitor.yml`, `scripts/inspection-mode.mjs`, `scripts/release-env-check.mjs`, `scripts/activate-strict-inspection.mjs`, `.env.production.example` | — |
 | **L39** | Durcir la persistance des brouillons cliniques (audit P1) | `src/data/drafts.ts`, `src/screens/member/EncounterForm.tsx` | — |
 | ~~L40~~ | ~~Limites de dimensions/mégapixels sur les images (audit P2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; `src/domain/imageUpload.ts`, `src/data/attachments.ts`, `AddImage.tsx` | **jamais avec L44** |
 | ~~L41~~ | ~~`react-hooks/exhaustive-deps` en erreur bloquante (audit P2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; config ESLint, 33 écrans, `src/i18n/useI18n.ts` | après L35 et L42 (tous deux fusionnés) |
@@ -1020,6 +1020,21 @@ Fichiers principaux (confirmés) : `.github/workflows/coordinated-release.yml`,
 `scripts/release-env-check.mjs`, `scripts/check-inspection-env.mjs`,
 `scripts/activate-strict-inspection.mjs`, `.env.production.example`. Aucun code applicatif
 React ni migration : lot CI/config, isolé de tous les autres.
+
+**Préparé le 2026-12-16, non fusionné par décision du porteur** : la production tourne
+aujourd'hui en `paused` sur des données fictives (dérogation §3 de
+[`derogations-readiness.md`](derogations-readiness.md)). Ce lot sera fusionné avant la première
+donnée réelle ; d'ici là, le fusionner bloquerait toute release production tant que le scanner
+ClamAV n'est pas en place. Contenu :
+
+- `validate` refuse `target=production` avec `inspection != strict`, avant tout job de
+  déploiement ; le job `production` refait ce contrôle avant ses écritures backend, et ne
+  suspend plus jamais la base.
+- `release-env-check.mjs` et `runInspectionPause` refusent la production en pause (fonction
+  commune `inspectionTargetError`), la suspension avant toute connexion à la base.
+- `.env.production.example` passe en `strict`, drapeaux à `true` ; le moniteur d'exploitation
+  sonde toujours la production en strict.
+- Pas de mode « break-glass » : il ouvrirait une dérogation, à arbitrer avec le porteur.
 
 ### L39 — Durcir la persistance des brouillons cliniques
 

@@ -5,6 +5,7 @@ import {
   INSPECTION_MODE_ERROR,
   INSPECTION_PAUSED,
   expectedInspectionFlag,
+  inspectionTargetError,
   inspectionPauseBanner,
   readInspectionMode,
 } from './inspection-mode.mjs';
@@ -35,6 +36,8 @@ if (!['pr', 'staging', 'production'].includes(target)) fail(`cible inconnue: ${t
 const inspectionMode = readInspectionMode(process.env);
 if (!inspectionMode) fail(INSPECTION_MODE_ERROR);
 const inspectionPaused = inspectionMode === INSPECTION_PAUSED;
+// L38 : la pause n'est jamais admise en production, quelle que soit la coherence des drapeaux.
+if (inspectionMode) { const targetError = inspectionTargetError(target, inspectionMode); if (targetError) fail(targetError); }
 const inspectionFlag = expectedInspectionFlag(inspectionMode);
 // Une PR ne possede pas de secrets : on valide la configuration de build fournie par CI.
 required('VITE_SUPABASE_URL'); required('VITE_SUPABASE_ANON_KEY');

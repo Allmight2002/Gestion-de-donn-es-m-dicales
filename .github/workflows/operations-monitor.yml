@@ -34,10 +34,11 @@ jobs:
     env:
       MONITOR_TARGET: ${{ matrix.target }}
       MONITOR_APP_URL: ${{ vars.APP_URL }}
-      # Parcours antivirus suspendu par defaut (decision du 12 aout 2026). Poser la variable
-      # de depot INSPECTION_MODE=strict retablit les sondes ClamAV sans autre modification.
-      INSPECTION_MODE: ${{ vars.INSPECTION_MODE || 'paused' }}
-      MONITOR_REQUIRE_STRICT_INSPECTION: ${{ (vars.INSPECTION_MODE || 'paused') == 'strict' && 'true' || 'false' }}
+      # Parcours antivirus suspendu par defaut en staging (decision du 12 aout 2026). Poser la
+      # variable de depot INSPECTION_MODE=strict y retablit les sondes ClamAV. La production
+      # est toujours sondee en strict (L38) : elle n'admet jamais la pause.
+      INSPECTION_MODE: ${{ matrix.target == 'production' && 'strict' || vars.INSPECTION_MODE || 'paused' }}
+      MONITOR_REQUIRE_STRICT_INSPECTION: ${{ (matrix.target == 'production' && 'strict' || vars.INSPECTION_MODE || 'paused') == 'strict' && 'true' || 'false' }}
       MONITOR_MAX_SIGNATURE_AGE_HOURS: '48'
       MONITOR_OUTPUT: monitor-evidence-${{ matrix.target }}.json
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}

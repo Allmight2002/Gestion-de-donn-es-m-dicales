@@ -11,10 +11,11 @@ import {
   INSPECTION_STRICT,
   expectedInspectionFlag,
   inspectionPauseBanner,
+  inspectionTargetError,
   readInspectionMode,
 } from '../scripts/inspection-mode.mjs';
-import { pauseServerInspection, type StrictInspectionClient } from '../scripts/activate-strict-inspection.mjs';
-import { STAGING_PROJECT_REF } from '../scripts/check-supabase-target.mjs';
+import { pauseServerInspection, runInspectionPause, type StrictInspectionClient } from '../scripts/activate-strict-inspection.mjs';
+import { PRODUCTION_PROJECT_REF, STAGING_PROJECT_REF } from '../scripts/check-supabase-target.mjs';
 
 function releaseEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   return {
@@ -36,8 +37,8 @@ function releaseEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   };
 }
 
-function runReleaseEnv(env: NodeJS.ProcessEnv) {
-  return spawnSync(process.execPath, ['scripts/release-env-check.mjs', '--target=staging'], {
+function runReleaseEnv(env: NodeJS.ProcessEnv, target = 'staging') {
+  return spawnSync(process.execPath, ['scripts/release-env-check.mjs', `--target=${target}`], {
     env, encoding: 'utf8', timeout: 60_000,
   });
 }
@@ -111,6 +112,49 @@ describe('gate de release et parcours antivirus', () => {
     const res = runReleaseEnv(releaseEnv({ ...pausedFlags, INSPECTION_MODE: 'off' }));
     expect(res.status).toBe(1);
     expect(res.stderr).toContain('INSPECTION_MODE');
+  });
+});
+
+// L38 (constat critique de l'audit du 18 aout 2026) : la derogation ne vaut que pour le
+// staging fictif. En production, une release sans verdict antivirus est refusee.
+describe('L38 — la production exige l inspection stricte', () => {
+  const productionEnv = (overrides: NodeJS.ProcessEnv = {}) => releaseEnv({
+    VITE_SUPABASE_URL: `https://${PRODUCTION_PROJECT_REF}.supabase.co`,
+    SUPABASE_PROJECT_REF: PRODUCTION_PROJECT_REF,
+    SUPABASE_DB_URL: `postgresql://postgres:secret@db.${PRODUCTION_PROJECT_REF}.supabase.co:5432/postgres`,
+    SUPABASE_URL: `https://${PRODUCTION_PROJECT_REF}.supabase.co`,
+    ...overrides,
+  });
+
+  test('seule la combinaison production + pause est refusee', () => {
+    expect(inspectionTargetError('production', INSPECTION_PAUSED)).toMatch(/INSPECTION_MODE=strict est obligatoire en production/);
+    expect(inspectionTargetError('production', INSPECTION_STRICT)).toBeNull();
+    expect(inspectionTargetError('staging', INSPECTION_PAUSED)).toBeNull();
+    expect(inspectionTargetError('pr', INSPECTION_PAUSED)).toBeNull();
+  });
+
+  test('gate de release : une pause declaree, meme coherente, bloque la production', () => {
+    const res = runReleaseEnv(productionEnv(pausedFlags), 'production');
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain('INSPECTION_MODE=strict est obligatoire en production');
+    expect(res.stdout).not.toContain('Configuration release production: OK');
+  });
+
+  test('gate de release : le mode strict n est pas concerne par ce refus', () => {
+    const res = runReleaseEnv(productionEnv({
+      INSPECTION_MODE: 'strict',
+      VITE_REQUIRE_SERVER_INSPECTION: 'true',
+      REQUIRE_SERVER_INSPECTION: 'true',
+      DB_REQUIRE_SERVER_INSPECTION: 'true',
+      CLAMAV_SCAN_URL: 'https://scanner.example.test/scan',
+      CLAMAV_SCAN_TOKEN: 'jeton-scanner-fictif-de-test-0123456789abcdef',
+    }), 'production');
+    expect(res.stderr).not.toContain('obligatoire en production');
+  });
+
+  test('la suspension en base est refusee en production, avant toute connexion', async () => {
+    await expect(runInspectionPause({ target: 'production', env: productionEnv(pausedFlags) }))
+      .rejects.toThrow('INSPECTION_MODE=strict est obligatoire en production');
   });
 });
 
