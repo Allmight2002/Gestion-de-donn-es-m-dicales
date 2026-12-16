@@ -4,8 +4,8 @@
 > migrations (forward-only) sans avoir à les rejouer de tête. À régénérer après chaque
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
-- Dernière migration incluse : `20261216234000_mission_role_lock.sql`
-- Tables : 61 · Policies RLS : 76 · Triggers : 154 · Fonctions : 460
+- Dernière migration incluse : `20261217001000_export_completeness_context.sql`
+- Tables : 61 · Policies RLS : 76 · Triggers : 154 · Fonctions : 461
 
 ## Tables (colonnes, RLS, policies, triggers)
 
@@ -1500,6 +1500,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | ensure_curation_draft | p_task_id uuid, p_base_id uuid | INVOKER | plpgsql |
 | expire_form_preparations | — | DEFINER | plpgsql |
 | export_incomplete_records | p_cohort_id uuid | INVOKER | sql |
+| export_record_missing_required_in_context | p_context jsonb, p_scope text, p_data jsonb, p_encounter_type text, p_group_section_key text | INVOKER | plpgsql |
 | export_source_revision | p_cohort_id uuid | INVOKER | sql |
 | export_template_definition | p_version_id uuid | INVOKER | plpgsql |
 | extend_mission_access | p_access_id uuid, p_expires_at timestamp with time zone | DEFINER | plpgsql |
