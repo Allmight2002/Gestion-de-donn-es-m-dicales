@@ -1,11 +1,10 @@
-import { errorMessage } from '../../lib/errorMessage';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import {
   Download, FileCog, History, KeyRound, MessageSquare, RotateCcw, Search, ShieldCheck, Trash2, Upload, Users, Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useErrorMessage, useI18n } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { useAuditRepository } from '../../data/RepositoryProvider';
 import type { ActivityEvent } from '../../data/audit';
@@ -78,28 +77,42 @@ export function ActivityLog() {
   const [error, setError] = useState<string | null>(null);
   const [filterScroller, filterEdges] = useOverflowEdges<HTMLDivElement>();
 
+  // Chaque chargement de liste (filtre, base) invalide les reponses precedentes, y compris une
+  // page suivante encore en vol : sans cela, cliquer un filtre pendant « Charger plus »
+  // melangeait a la liste filtree des lignes de l'ancien filtre.
+  const request = useRef(0);
+  const describeError = useErrorMessage();
+  const [listed, setListed] = useState(false);
+
   const load = useCallback(async () => {
     if (!baseId) return;
+    const ticket = ++request.current;
     setLoading(true);
     try {
       const rows = await audit.getBaseActivity(baseId, {
         limit: PAGE_SIZE,
         action: actionFilter || null,
       });
+      if (ticket !== request.current) return;
       setEvents(rows);
       setHasMore(rows.length === PAGE_SIZE);
       setError(null);
     } catch (e) {
-      setError(errorMessage(e, t('common.error')));
+      if (ticket !== request.current) return;
+      setError(describeError(e));
     } finally {
-      setLoading(false);
+      if (ticket === request.current) {
+        setLoading(false);
+        setListed(true);
+      }
     }
-  }, [baseId, audit, actionFilter, t]);
+  }, [baseId, audit, actionFilter, describeError]);
 
   useEffect(() => { void load(); }, [load]);
 
   const loadMore = async () => {
     if (!baseId || events.length === 0) return;
+    const ticket = request.current;
     setLoadingMore(true);
     try {
       const rows = await audit.getBaseActivity(baseId, {
@@ -108,11 +121,13 @@ export function ActivityLog() {
         limit: PAGE_SIZE,
         action: actionFilter || null,
       });
+      if (ticket !== request.current) return;
       setEvents((prev) => [...prev, ...rows]);
       setHasMore(rows.length === PAGE_SIZE);
       setError(null);
     } catch (e) {
-      setError(errorMessage(e, t('common.error')));
+      if (ticket !== request.current) return;
+      setError(describeError(e));
     } finally {
       setLoadingMore(false);
     }
@@ -191,7 +206,9 @@ export function ActivityLog() {
     return groups;
   }, [events, lang, t]);
 
-  if (loading) return <SkeletonList rows={6} label={t('common.loading')} />;
+  // Premier chargement seulement : ensuite, en-tete et filtres restent en place (sinon chaque
+  // filtre remettait a zero le defilement horizontal des pastilles sur telephone).
+  if (!listed) return <SkeletonList rows={6} label={t('common.loading')} />;
 
   return (
     <section className="max-w-4xl space-y-5">
@@ -218,7 +235,9 @@ export function ActivityLog() {
 
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
-      {events.length === 0 ? (
+      {loading ? (
+        <SkeletonList rows={6} label={t('common.loading')} />
+      ) : events.length === 0 ? (
         <EmptyState icon={History} title={t('activity.empty')} />
       ) : days.map((day) => (
         <section key={day.key} aria-labelledby={`activity-day-${day.key}`} className="space-y-2">
@@ -248,7 +267,7 @@ export function ActivityLog() {
           </ul>
         </section>
       ))}
-      {hasMore && (
+      {hasMore && !loading && (
         <button type="button" onClick={() => void loadMore()} disabled={loadingMore} className="btn-secondary">
           {loadingMore ? t('common.loading') : t('activity.load_more')}
         </button>
