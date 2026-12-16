@@ -2,6 +2,7 @@ import { useId, useState, type ChangeEvent } from 'react';
 import { useI18n } from '../i18n/useI18n';
 import type { FieldOption } from '../domain/fieldOptions';
 import { Checkbox } from './Checkbox';
+import { foldForSearch } from '../lib/searchText';
 
 /**
  * Présentation choisie par FieldInput à partir du nombre et de la longueur des options.
@@ -237,9 +238,9 @@ export function ChoiceInput({
   const single = singleHint ?? t('choice.single_hint');
   const many = multipleHint ?? t('choice.multiple_hint');
   const noResults = noResultsLabel ?? t('choice.no_results');
-  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const normalizedQuery = foldForSearch(query);
   const filtered = presentation === 'search' || presentation === 'search-multiple'
-    ? options.filter((option) => optionText(option).toLocaleLowerCase().includes(normalizedQuery))
+    ? options.filter((option) => foldForSearch(optionText(option)).includes(normalizedQuery))
     : options;
 
   function changeMultiple(optionKey: string, checked: boolean) {

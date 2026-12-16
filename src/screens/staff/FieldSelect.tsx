@@ -1,6 +1,7 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { TemplateField } from '../../data/types';
+import { foldForSearch } from '../../lib/searchText';
 
 /** Au-dela de ce nombre, parcourir une liste native devient l'irritant principal (UX-14(b)). */
 const SEARCHABLE_FIELD_COUNT = 8;
@@ -53,10 +54,10 @@ export function FieldSelect({
   }
 
   const selected = options.find((field) => field.fieldKey === value);
-  const needle = (query ?? '').trim().toLocaleLowerCase();
+  const needle = foldForSearch(query ?? '');
   const shown = needle
     ? options.filter((field) => field.fieldKey === value
-      || `${field.label} ${field.fieldKey} ${optionLabel(field)}`.toLocaleLowerCase().includes(needle))
+      || foldForSearch(`${field.label} ${field.fieldKey} ${optionLabel(field)}`).includes(needle))
     : options;
   // Premiere entree : « Choisir… », qui vide le choix comme dans la liste native.
   const entries: { key: string; text: string }[] = [
