@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ChevronDown, Copy, Eye, EyeOff, MoreHorizontal, Plus, RotateCcw, UserPlus, X } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { useBaseRepository, useMissionRepository } from '../../data/RepositoryProvider';
 import {
@@ -64,7 +63,7 @@ export function MissionAccounts() {
   const createOperation = useRef<string | null>(null);
   const regenerationOperations = useRef(new Map<string, string>());
 
-  const msg = (e: unknown) => errorMessage(e, t('common.error'));
+  const msg = useErrorMessage();
   const maxDate = isoDate(maxExpiryDate());
   const minDate = isoDate(new Date(Date.now() + 86_400_000));
   const targetBaseId = routeBaseId ?? selectedBaseId;
@@ -95,8 +94,7 @@ export function MissionAccounts() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeBaseId, bases, missions]);
+  }, [routeBaseId, bases, missions, msg]);
 
   useEffect(() => { void load(); }, [load]);
 

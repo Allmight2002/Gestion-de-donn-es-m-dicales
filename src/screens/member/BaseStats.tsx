@@ -2,7 +2,7 @@ import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import { ChevronDown, ClipboardCheck, Target, TrendingUp } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useBaseRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { CompletenessRow, InclusionStats } from '../../data/bases';
 import { getTemplateFields } from '../../data/templates';
@@ -57,6 +57,7 @@ function groupCompletenessBySection(
 export function BaseStats() {
   const { id: baseId } = useParams();
   const { t, lang } = useI18n();
+  const tr = useStableTranslator();
   const bases = useBaseRepository();
   const templates = useTemplateRepository();
   const { toast } = useToast();
@@ -94,12 +95,11 @@ export function BaseStats() {
       setTargetDate(s.targetDate ?? '');
       setError(null);
     } catch (e) {
-      setError(errorMessage(e, t('common.error')));
+      setError(errorMessage(e, tr('common.error')));
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, bases]);
+  }, [baseId, bases, tr]);
 
   useEffect(() => { void load(); }, [load]);
 

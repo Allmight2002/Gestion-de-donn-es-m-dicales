@@ -1,7 +1,7 @@
 import { errorMessage, isRefreshRequiredError, structuredErrorCode } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage, useStableTranslator } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { Encounter, RecordFormContext } from '../../data/patients';
@@ -44,6 +44,7 @@ export function EditPatient() {
   const focusFieldKey = searchParams.get('field');
   const navigate = useNavigate();
   const { t } = useI18n();
+  const tr = useStableTranslator();
   const bases = useBaseRepository();
   const templates = useTemplateRepository();
   const patients = usePatientRepository();
@@ -92,7 +93,7 @@ export function EditPatient() {
   const [groupDirty, setGroupDirty] = useState<Record<string, boolean>>({});
 
   const labelOf = (key: string) => fields.find((f) => f.fieldKey === key)?.label ?? key;
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
   const back = () => navigate(`/bases/${baseId}/patients/${patientId}`);
   const { track: trackVisibilityWithdrawal } = useVisibilityWithdrawal(rules, fields, sections);
   // Une occurrence ouverte et non enregistree compte comme une saisie en cours : quitter
@@ -108,10 +109,9 @@ export function EditPatient() {
       setOccurrencesError(null);
     } catch (e) {
       setOccurrences(null);
-      setOccurrencesError(errorMessage(e, t('common.error')));
+      setOccurrencesError(errorMessage(e, tr('common.error')));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [patientId, patients]);
+  }, [patientId, patients, tr]);
   const work = useWorkDraft({
     // Une fois le contexte E3 obtenu, la soumission passe par le patch compatible : le brouillon
     // clinique historique ne sait pas porter les ajouts actifs et ne doit pas les perdre.
@@ -203,8 +203,7 @@ export function EditPatient() {
     } finally {
       if (!quiet) setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, patientId, bases, templates, patients, reloadOccurrences]);
+  }, [baseId, patientId, bases, templates, patients, reloadOccurrences, msg]);
 
   useEffect(() => { if (loadedFor.current !== `${baseId}:${patientId}`) void load(); }, [load, baseId, patientId]);
 
@@ -252,8 +251,7 @@ export function EditPatient() {
         ? { ...field, description: [t('entryform.dependency'), field.description].filter(Boolean).join(' — ') }
         : field),
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entry.selected, validationFields, rules, sections]);
+  }, [entry.selected, validationFields, rules, sections, t]);
   const shortRules = useMemo(() => visibilityOnlyRules(validationRules), [validationRules]);
   const completion = useMemo(() => recordCompletionSummary(recordContext), [recordContext]);
   const coverage = useDiagnosisCoverage(activeDiagnosisVersionId, diagnosisContext, 'patient', submittedData, fields, rules, sections);

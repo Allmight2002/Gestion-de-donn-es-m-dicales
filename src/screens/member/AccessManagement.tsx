@@ -1,8 +1,7 @@
-import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import { ChevronDown, Plus, X } from 'lucide-react';
-import { useI18n } from '../../i18n/useI18n';
+import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { useAccessRepository, useBaseRepository } from '../../data/RepositoryProvider';
 import {
@@ -54,7 +53,7 @@ export function AccessManagement() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [monitoringOpen, setMonitoringOpen] = useState(false);
 
-  const msg = (e: unknown) => (errorMessage(e, t('common.error')));
+  const msg = useErrorMessage();
 
   const load = useCallback(async () => {
     if (!baseId) return;
@@ -76,8 +75,7 @@ export function AccessManagement() {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseId, bases, accessRepo]);
+  }, [baseId, bases, accessRepo, msg]);
 
   useEffect(() => {
     void load();

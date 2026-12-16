@@ -254,12 +254,14 @@ export function SectionedFields({ fields, renderField, sections, values, allFiel
   }, []);
   const focusedOnce = useRef(false);
   const focusStep = focusFieldKey ? stepFor(focusFieldKey) : null;
+  // `reveal` est recree a chaque rendu ; l'effet lit sa derniere version sans se relancer pour
+  // autant (L41). L'etape cible est deja resumee par `focusStep`, qui est une cle.
+  const latestReveal = useRef(reveal);
+  useLayoutEffect(() => { latestReveal.current = reveal; });
   useEffect(() => {
     if (!focusFieldKey || !focusStep || focusedOnce.current) return;
     focusedOnce.current = true;
-    goToField(focusFieldKey);
-    // `goToField` ne lit que l'etat courant des etapes, deja resume par `focusStep`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    latestReveal.current(focusStep, focusFieldKey);
   }, [focusFieldKey, focusStep]);
 
   if (steps.length === 0) return null;

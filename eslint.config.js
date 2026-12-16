@@ -38,7 +38,7 @@ export default tseslint.config(
     rules: {
       // LA regle qui aurait signale la famille de bugs §7.2 (closure de hook perimee).
       'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
+      'react-hooks/exhaustive-deps': 'error',
       // Convention du projet : un prefixe `_` marque une valeur volontairement ignoree.
       '@typescript-eslint/no-unused-vars': [
         'error',
