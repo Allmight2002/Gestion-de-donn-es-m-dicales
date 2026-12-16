@@ -1476,6 +1476,8 @@ export const messages = {
     'curdecision.rejected': 'Rejeté',
     'offline.badge': 'Hors-ligne',
     'offline.banner': 'Vous êtes hors-ligne — consultation des bases enregistrées (données analytiques uniquement, sans identité ni images).',
+    'offline.banner_disabled': 'Hors connexion : le stockage local de données médicales est désactivé par la politique de sécurité.',
+    'offline.disabled_by_policy': 'Le mode hors-ligne est désactivé par la politique de sécurité de cet environnement.',
     'offline.shell_incomplete': 'Préparation hors-ligne incomplète',
     'offline.shell_hint': 'Ouverture hors réseau non garantie : rechargez la page connecté, puis revérifiez.',
     'offline.shell_unsupported': 'Ce navigateur ne permet pas le fonctionnement hors connexion.',

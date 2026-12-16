@@ -763,11 +763,11 @@ describe('securite de conservation hors-ligne', () => {
   test('mode desactive : aucun snapshot ni ajout outbox n est enregistre', async () => {
     vi.stubEnv('VITE_OFFLINE_MODE', 'disabled');
     const snapshot = buildSnapshot({ id: 'disabled', name: 'x', templateVersionId: null }, [], {}, []);
-    await expect(offlineCache.save(snapshot)).rejects.toThrow(/desactive/i);
+    await expect(offlineCache.save(snapshot)).rejects.toThrow(/désactivé/i);
     await expect(enqueueEncounterUpdate({
       baseId: 'disabled', patientId: 'p1', encounterId: 'e1', data: {}, reason: 'x',
       validationStatus: 'draft', baseUpdatedAt: null,
-    })).rejects.toThrow(/desactive/i);
+    })).rejects.toThrow(/désactivé/i);
     expect(await outbox.count('disabled')).toBe(0);
     vi.stubEnv('VITE_OFFLINE_MODE', 'demo');
   });

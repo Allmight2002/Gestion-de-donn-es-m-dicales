@@ -124,7 +124,7 @@ describe('BaseStats (D2)', () => {
     await userEvent.click(screen.getByRole('button', { name: /Objectif de recrutement/ }));
     fireEvent.change(screen.getByLabelText('Objectif'), { target: { value: '30' } });
     await userEvent.click(screen.getByRole('button', { name: /enregistrer l.objectif/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/modifiees entre-temps/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/modifiées entre-temps/i);
     // Refuse : le reglage reste ouvert avec la saisie, pour reessayer.
     expect(screen.getByLabelText('Objectif')).toHaveValue(30);
     expect(screen.queryByText('Objectif enregistrÃ©.')).not.toBeInTheDocument();

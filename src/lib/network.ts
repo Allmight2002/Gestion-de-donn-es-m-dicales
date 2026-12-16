@@ -2,7 +2,7 @@ export const DEFAULT_READ_TIMEOUT_MS = 30_000;
 
 export class NetworkReadTimeoutError extends Error {
   constructor(timeoutMs: number) {
-    super(`La lecture reseau a depasse ${Math.ceil(timeoutMs / 1000)} secondes`);
+    super(`La lecture réseau a dépassé ${Math.ceil(timeoutMs / 1000)} secondes`);
     this.name = 'NetworkReadTimeoutError';
   }
 }

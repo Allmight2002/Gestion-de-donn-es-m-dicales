@@ -242,7 +242,7 @@ export function ImportData() {
             ...missing.map((item) => ({
               row: item.row,
               patient_code: item.patientCode,
-              message: `Rencontre en double dans le fichier (meme patient, date, type et donnees ; premiere ligne ${item.firstRow})`,
+              message: `Rencontre en double dans le fichier (même patient, date, type et données ; première ligne ${item.firstRow})`,
             })),
           ],
         };

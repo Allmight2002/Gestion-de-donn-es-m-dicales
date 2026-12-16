@@ -427,7 +427,7 @@ export function EditEncounter() {
     setBusy(true);
     try {
       if (!online) {
-        if (!isOfflineEnabled()) throw new Error('Mode hors-ligne desactive par la politique de securite');
+        if (!isOfflineEnabled()) throw new Error(t('offline.disabled_by_policy'));
         if (!offlineEditAllowed) throw new Error(OFFLINE_GROUP_ENCOUNTER_REQUIRES_ONLINE);
         // HORS-LIGNE : on met la correction en file d'attente (synchro au retour du reseau).
         await enqueueEncounterUpdate({

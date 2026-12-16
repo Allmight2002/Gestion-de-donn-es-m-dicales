@@ -279,7 +279,7 @@ export const offlinePolicy = {
   get mode() { return import.meta.env.VITE_OFFLINE_MODE === 'demo' ? 'demo' : 'disabled'; },
 } as const;
 const assertOfflineEnabled = (): void => {
-  if (!isOfflineEnabled()) throw new Error('Le mode hors-ligne est desactive par la politique produit.');
+  if (!isOfflineEnabled()) throw new Error('Le mode hors-ligne est désactivé par la politique produit.');
 };
 export const OFFLINE_TTL_MS = 24 * 3600 * 1000;
 export const OUTBOX_TTL_MS = 24 * 3600 * 1000;
