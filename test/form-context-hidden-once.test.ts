@@ -1,9 +1,10 @@
-// Ouverture d'une fiche (20261216233000) : `form_record_context_json_base` calcule les
-// variables masquées de la version historique une seule fois, au lieu d'une fois par
-// champ obligatoire. Vérifie que le contexte rendu est exactement celui de l'ancienne
-// définition (corps de 20260916140000, rechargé ici depuis la migration d'origine),
-// appel direct et parcours complet, et que le nombre d'appels ne dépend plus du nombre
-// de champs obligatoires. Données entièrement fictives.
+// Ouverture d'une fiche (20261216233000) : le contexte calcule une seule fois les
+// variables masquées de la version historique, indexe les définitions actives par clé
+// et construit la liste des champs sans la recopier à chaque champ. Vérifie que le
+// contexte rendu est exactement celui des anciennes définitions (corps de 20260916140000
+// et de 20260919103000, rechargés ici depuis les migrations d'origine), en appel direct
+// et par les lectures de fiche, et que le nombre d'appels aux règles ne dépend plus du
+// nombre de champs obligatoires. Données entièrement fictives.
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { startTestDb, type TestDb } from './harness/db.js';
@@ -14,16 +15,18 @@ let v1: string;
 let v2: string;
 let baseId: string;
 
-// Ancienne définition, prise telle quelle dans la migration d'origine et renommée.
-function oldBaseDefinition(): string {
-  const text = readFileSync(new URL('../supabase/migrations/20260916140000_form_compatible_records.sql', import.meta.url), 'utf8');
-  const start = text.indexOf('create or replace function public.form_record_context_json(');
+// Anciennes définitions, prises telles quelles dans les migrations d'origine et renommées.
+function oldDefinition(file: string, header: string, name: string): string {
+  const text = readFileSync(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8');
+  const start = text.indexOf(header);
   const end = text.indexOf('\n$$;', start);
   expect(start).toBeGreaterThan(0);
   expect(end).toBeGreaterThan(start);
   return text.slice(start, end + 4)
-    .replace('public.form_record_context_json(', 'public.form_record_context_json_base_old(');
+    .replace(header, `create function public.${name}(`);
 }
+const SIGNATURE = '(text, uuid, uuid, bigint, bigint, uuid, uuid, jsonb, text, uuid, timestamptz, text)';
+const SWAPPED = ['form_record_context_json_base', 'form_record_context_json_group_context_base'];
 
 const show = (driver: string, value: string, target: Record<string, string>) => ({
   if: { field: driver, operator: 'equals', value },
@@ -38,7 +41,7 @@ async function publishVersion(templateId: string, number: number, fields: FieldS
     [templateId, number, alice])).rows[0].id as string;
   await db.admin.query(
     `insert into public.template_section(template_version_id, section_key, label, display_order, is_repeatable)
-     values ($1,'p0','Fiche',0,false), ($1,'p1','Bloc',1,false), ($1,'e0','Visite',2,false)`, [version]);
+     values ($1,'p0','Fiche',0,false), ($1,'p1','Bloc',1,false), ($1,'e0','Visite',2,false), ($1,'g0','Groupe',3,true)`, [version]);
   // Sous-bloc de p1 : une règle sur le bloc p1 masque aussi ses variables.
   await db.admin.query(
     `insert into public.template_section(template_version_id, section_key, label, display_order, is_repeatable, parent_section_id)
@@ -67,6 +70,8 @@ const COMMON: FieldSpec[] = [
   { key: 'eb', scope: 'encounter', section: 'e0', required: true, types: ['hospitalisation'] },
   { key: 'ec', scope: 'encounter', section: 'e0', required: true },
   { key: 'ed', scope: 'encounter', section: 'e0', required: true },
+  { key: 'gv', scope: 'encounter', section: 'g0', required: true },
+  { key: 'gw', scope: 'encounter', section: 'g0', required: false },
 ];
 // Cascade : pa pilote pb, pb pilote le bloc p1 et son sous-bloc ; ea pilote ec.
 const COMMON_RULES = [
@@ -81,6 +86,7 @@ const PATIENTS_V1: Record<string, unknown>[] = [
   { pa: 'non', pe: 'z' }, { pa: 'oui', pb: 'oui', pf: 'w', pe: '', pc: { __missing__: 'inconnu' } },
 ];
 const ENCOUNTERS: Record<string, unknown>[] = [{}, { ea: 'oui' }, { ea: 'oui', ec: '', eb: 'x' }, { ea: 'non', ed: 'q' }];
+const OCCURRENCES: Record<string, unknown>[] = [{}, { gv: 'x' }, { gv: '', gw: 'y' }];
 // Appels directs : on ajoute des données que l'écriture refuserait (valeurs dans un
 // champ ou un bloc masqué, pilote absent), pour couvrir la cascade.
 const DIRECT_DATA: Record<string, unknown>[] = [
@@ -122,18 +128,28 @@ beforeAll(async () => {
        from public.patient p cross join unnest(array['consultation','hospitalisation']) t(t)
       where p.base_id = $1`,
     [baseId, JSON.stringify(ENCOUNTERS)]);
-  await db.admin.query(oldBaseDefinition());
+  // Occurrences du groupe répétable : le filtre de groupe du contexte s'applique.
+  await db.admin.query(
+    `insert into public.encounter(patient_id, template_version_id, encounter_type, group_section_key, data)
+     select p.id, p.template_version_id, 'autre', 'g0', ($2::jsonb) -> ((row_number() over (order by p.patient_code) % 3)::int)
+       from public.patient p where p.base_id = $1`,
+    [baseId, JSON.stringify(OCCURRENCES)]);
+  await db.admin.query(oldDefinition('20260916140000_form_compatible_records.sql',
+    'create or replace function public.form_record_context_json(', 'form_record_context_json_base_old'));
+  await db.admin.query(oldDefinition('20260919103000_form_compatible_group_context.sql',
+    'create function public.form_record_context_json(', 'form_record_context_json_group_context_base_old'));
   await db.admin.query('analyze');
 }, 300_000);
 
 afterAll(async () => { await db?.stop(); });
 
-const swapToOld = async () => db.admin.query(`
-  alter function public.form_record_context_json_base(text, uuid, uuid, bigint, bigint, uuid, uuid, jsonb, text, uuid, timestamptz, text) rename to form_record_context_json_base_new;
-  alter function public.form_record_context_json_base_old(text, uuid, uuid, bigint, bigint, uuid, uuid, jsonb, text, uuid, timestamptz, text) rename to form_record_context_json_base;`);
-const swapBack = async () => db.admin.query(`
-  alter function public.form_record_context_json_base(text, uuid, uuid, bigint, bigint, uuid, uuid, jsonb, text, uuid, timestamptz, text) rename to form_record_context_json_base_old;
-  alter function public.form_record_context_json_base_new(text, uuid, uuid, bigint, bigint, uuid, uuid, jsonb, text, uuid, timestamptz, text) rename to form_record_context_json_base;`);
+// Remplace les définitions actuelles par les anciennes, le temps d'une mesure.
+const swapToOld = async () => db.admin.query(SWAPPED.map((f) => `
+  alter function public.${f}${SIGNATURE} rename to ${f}_new;
+  alter function public.${f}_old${SIGNATURE} rename to ${f};`).join(''));
+const swapBack = async () => db.admin.query(SWAPPED.map((f) => `
+  alter function public.${f}${SIGNATURE} rename to ${f}_old;
+  alter function public.${f}_new${SIGNATURE} rename to ${f};`).join(''));
 
 describe('contexte d une fiche', () => {
   test('appel direct : même résultat que l ancienne définition, pour chaque version et type', async () => {
@@ -167,6 +183,35 @@ describe('contexte d une fiche', () => {
     expect(missing.some((m) => !m.includes('pc') && m.includes('pf'))).toBe(true);
   });
 
+  test('appel direct du filtre de groupe : même résultat que l ancienne définition', async () => {
+    const rows = (await db.admin.query(
+      `with ids as (
+         select (select id from public.patient where base_id = $1 order by patient_code limit 1) as patient_id,
+                (select e.id from public.encounter e join public.patient p on p.id = e.patient_id
+                  where p.base_id = $1 and e.group_section_key is null order by p.patient_code, e.encounter_type limit 1) as plain_id,
+                (select e.id from public.encounter e join public.patient p on p.id = e.patient_id
+                  where p.base_id = $1 and e.group_section_key is not null order by p.patient_code limit 1) as group_id
+       ), recs as (
+         select 'patient' as kind, ids.patient_id as id, d.data, null::text as etype
+           from ids, jsonb_array_elements($5::jsonb) d(data)
+         union all
+         select 'encounter', r.id, d.data, t.t
+           from ids cross join lateral (values (ids.plain_id), (ids.group_id)) r(id)
+           cross join jsonb_array_elements($5::jsonb) d(data)
+           cross join unnest(array[null, 'consultation', 'hospitalisation']) t(t)
+       ), pairs(h, a) as (values ($2::uuid, $3::uuid), ($3, $3), ($2, $2), ($3, $2))
+       select r.kind, r.data, r.etype,
+              public.form_record_context_json_group_context_base(r.kind, r.id, $1, 1, 1, pairs.h, pairs.a, r.data, 'draft', $4, '2026-09-01', r.etype) as fresh,
+              public.form_record_context_json_group_context_base_old(r.kind, r.id, $1, 1, 1, pairs.h, pairs.a, r.data, 'draft', $4, '2026-09-01', r.etype) as old
+         from recs r cross join pairs`,
+      [baseId, v1, v2, alice, JSON.stringify([...DIRECT_DATA, ...OCCURRENCES])])).rows as Array<{
+        kind: string; data: unknown; etype: string | null; fresh: unknown; old: unknown }>;
+    expect(rows.length).toBe((DIRECT_DATA.length + OCCURRENCES.length) * 7 * 4);
+    for (const r of rows) {
+      expect(r.fresh, `${r.kind} ${JSON.stringify(r.data)} ${r.etype}`).toEqual(r.old);
+    }
+  });
+
   test('parcours complet sous RLS : lectures de fiche patient et de visite inchangées', async () => {
     const readAll = async () => {
       const ids = (await db.admin.query(
@@ -191,8 +236,10 @@ describe('contexte d une fiche', () => {
     } finally {
       await swapBack();
     }
-    expect(fresh.length).toBe(PATIENTS_V1.length * 2 * 3);
+    expect(fresh.length).toBe(PATIENTS_V1.length * 2 * 4);
     expect(fresh).toEqual(old);
+    // Garde-fou : une occurrence voit bien des champs retirés par le filtre de groupe.
+    expect(JSON.stringify(fresh)).toContain('"applicability_reason":"repeatable_group"');
   });
 
   test('ouvrir une fiche ne recalcule plus les règles par champ obligatoire', async () => {
