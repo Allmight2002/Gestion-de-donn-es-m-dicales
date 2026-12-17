@@ -16,6 +16,7 @@ import { useSignedFile } from '../../lib/useSignedFile';
 import { ALLOWED_ATTACHMENT_ACCEPT } from '../../domain/imageUpload';
 import { SkeletonList } from '../../components/Skeleton';
 import { useVisibilityWithdrawal } from './useVisibilityWithdrawal';
+import { PaperReadingPanel } from './PaperReadingPanel';
 
 const ENCOUNTER_TYPES = ['consultation', 'hospitalisation', 'suivi', 'autre'] as const;
 const newEncounter = (): DraftEncounter => ({ encounter_type: 'consultation', encounter_date: '', age_unit: 'years', data: {} });
@@ -454,6 +455,29 @@ export function CurationTask() {
         </div>
       ) : (
         <div className="space-y-5">
+          {/* Lecture assistee d'une feuille papier : propose, le curateur confirme champ par champ. */}
+          {canEdit && (
+            <PaperReadingPanel
+              taskId={task.id}
+              documents={documents.map((d) => ({
+                id: d.id, label: d.label, storagePath: d.storagePath, mimeType: d.mimeType,
+                readable: isInspectionReadable(d.inspectionStatus),
+              }))}
+              loadDocument={(d) => curation.documentUrl(d.id, d.storagePath)}
+              onDocumentRead={(d) => void audit.logRawDocumentRead(d.id)}
+              fields={[...patientFields, ...encounterFields]}
+              sections={sections}
+              rules={rules}
+              commonLayout={commonLayout}
+              encounters={encounters}
+              patientAllowed={task.scope !== 'encounter'}
+              valueOf={(field, i) => (field.scope === 'encounter' ? encounters[i]?.data[field.fieldKey] : patientData[field.fieldKey])}
+              onApply={(field, value, i) => {
+                if (field.scope === 'encounter') updateEncounterData(i, (data) => ({ ...data, [field.fieldKey]: value }));
+                else updatePatientValue(field.fieldKey, value);
+              }}
+            />
+          )}
           <fieldset disabled={!canEdit || busy} className="min-w-0 space-y-5 disabled:opacity-70">
             {/* Portee 'patient' : donnees permanentes. Portee 'encounter' : rencontre(s) seulement. */}
             {task.scope !== 'encounter' && (

@@ -19,6 +19,8 @@ import {
   type PaperOrientation,
   type PaperScope,
 } from '../../domain/paperLayout';
+import { buildMarkedDocument, canPrintMarkers, pageMarkers, type MarkedLayoutSettings, type PaperLocale } from '../../domain/paperReading';
+import { ARUCO_4X4_250, type MarkerSpec } from '../../domain/paperScan';
 
 // PAP-2 — previsualisation A4 et impression navigateur du formulaire VIERGE.
 //
@@ -69,9 +71,26 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
   const [encounterType, setEncounterType] = useState('');
   // PAP-5 : occurrences vierges par bloc repetable, choisies a l'impression (1 par defaut).
   const [occurrences, setOccurrences] = useState<Record<string, number>>({});
+  // Reperes de lecture automatique : la photo de la feuille remplie pourra etre lue par le poste
+  // de curation. Ils figent les reglages qu'une photo ne permettrait pas de retrouver.
+  const [withMarkers, setWithMarkers] = useState(false);
   const backRef = useRef<HTMLButtonElement>(null);
 
-  const document = useMemo<PaperDocument>(() => buildPaperDocument({
+  const labels = useMemo(() => ({
+    yes: t('common.yes'),
+    no: t('common.no'),
+    missingReason: (code: string) => t(`missing.${code}` as MessageKey),
+  }), [t]);
+  const markedSettings = useMemo<MarkedLayoutSettings>(() => ({
+    scope,
+    density,
+    orientation: orientation === 'landscape' ? 'landscape' : 'portrait',
+    locale: (lang === 'en' ? 'en' : 'fr') as PaperLocale,
+  }), [scope, density, orientation, lang]);
+  const markedDocument = useMemo(() => (withMarkers
+    ? buildMarkedDocument({ fields, sections: sections ?? null, rules, commonLayout: version.commonLayout ?? null }, markedSettings, labels)
+    : null), [withMarkers, fields, sections, rules, version.commonLayout, markedSettings, labels]);
+  const plainDocument = useMemo<PaperDocument>(() => buildPaperDocument({
     fields,
     sections: sections ?? null,
     rules,
@@ -80,12 +99,10 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
     encounterType: encounterType === '' ? null : encounterType,
     profile: { density, orientation },
     occurrences,
-    labels: {
-      yes: t('common.yes'),
-      no: t('common.no'),
-      missingReason: (code) => t(`missing.${code}` as MessageKey),
-    },
-  }), [fields, sections, rules, version.commonLayout, scope, encounterType, density, orientation, occurrences, t]);
+    labels,
+  }), [fields, sections, rules, version.commonLayout, scope, encounterType, density, orientation, occurrences, labels]);
+  const markersPrintable = markedDocument !== null && canPrintMarkers(markedDocument);
+  const document = markersPrintable && markedDocument ? markedDocument : plainDocument;
 
   // Pendant l'ouverture : la page imprimee est la seule visible a l'impression, et le titre
   // du document devient le nom de fichier propose (aucune donnee patient, spec §3).
@@ -168,11 +185,11 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
               ['portrait', t('paper.orientation_portrait')],
               ['landscape', t('paper.orientation_landscape')],
             ])}
-            {scope !== 'patient' && select('paper-encounter-type', t('paper.encounter_type'), encounterType, setEncounterType, [
+            {!markersPrintable && scope !== 'patient' && select('paper-encounter-type', t('paper.encounter_type'), encounterType, setEncounterType, [
               ['', t('paper.encounter_type_all')],
               ...encounterTypes.map((type): [string, string] => [type, t(`encountertype.${type}` as MessageKey)]),
             ])}
-            {document.repeatableGroups.map((group) => select(
+            {!markersPrintable && document.repeatableGroups.map((group) => select(
               `paper-occurrences-${group.sectionKey}`,
               t('paper.occurrences').replace('{block}', group.label ?? group.sectionKey),
               String(group.occurrences),
@@ -180,6 +197,18 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
               Array.from({ length: MAX_PAPER_OCCURRENCES }, (_, index): [string, string] => [String(index + 1), String(index + 1)]),
             ))}
           </div>
+          <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-200">
+            <input type="checkbox" className="mt-1" checked={withMarkers} onChange={(event) => setWithMarkers(event.target.checked)} data-paper-markers-toggle />
+            <span>
+              {t('paper.markers')}
+              <span className="block text-xs text-slate-500 dark:text-slate-400">{t('paper.markers_hint')}</span>
+            </span>
+          </label>
+          {withMarkers && !markersPrintable && (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+              {t('paper.markers_too_many_pages')}
+            </p>
+          )}
           <p className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100">
             {t('paper.blank_notice')} {t('paper.settings_hint')}
           </p>
@@ -200,6 +229,7 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
             data-paper-page={page.number}
             style={{ width: MM(geometry.widthMm), height: MM(geometry.heightMm) }}
           >
+            {markersPrintable && pageMarkers(markedSettings, document, page).map((marker) => <ArucoMarker key={marker.id} marker={marker} />)}
             <PageFrame geometry={geometry} title={title} pageNumber={page.number} pageCount={pages.length} versionNumber={version.versionNumber} lang={lang} />
             <div
               className="paper-content"
@@ -247,6 +277,26 @@ function PageFrame({ geometry, title, pageNumber, pageCount, versionNumber, lang
         <span data-paper-page-label>{t('paper.page').replace('{page}', String(pageNumber)).replace('{total}', String(pageCount))}</span>
       </div>
     </>
+  );
+}
+
+/** Repere ArUco 4x4 dessine module par module, au millimetre exact du modele. */
+function ArucoMarker({ marker }: { marker: MarkerSpec }) {
+  const bits = ARUCO_4X4_250[marker.id];
+  return (
+    <svg
+      className="paper-marker"
+      data-paper-marker={marker.id}
+      aria-hidden
+      viewBox="0 0 6 6"
+      shapeRendering="crispEdges"
+      style={{ position: 'absolute', left: MM(marker.xMm), top: MM(marker.yMm), width: MM(marker.sizeMm), height: MM(marker.sizeMm) }}
+    >
+      <rect x={0} y={0} width={6} height={6} fill="#fff" />
+      {Array.from(bits).map((bit, index) => (bit === '1'
+        ? <rect key={index} x={index % 6} y={Math.floor(index / 6)} width={1} height={1} fill="#000" />
+        : null))}
+    </svg>
   );
 }
 
