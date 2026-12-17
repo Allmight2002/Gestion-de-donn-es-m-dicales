@@ -7,6 +7,7 @@
 import { assertAlmostEquals, assertEquals, assertStringIncludes, assertThrows } from '@std/assert';
 import {
   analyticId,
+  AnalyticIdCollisionError,
   assertNoAnalyticIdCollisions,
   assertNoIdentity,
   buildDictionary,
@@ -21,6 +22,7 @@ import {
   CODING_PARTS,
   codingColumnId,
   columnId,
+  disambiguateAnalyticIds,
   evaluateFormulaText,
   excelDateSerial,
   excelDatetimeSerial,
@@ -966,6 +968,73 @@ Deno.test('L46 : une collision d identifiant analytique est refusee explicitemen
     champ({ fieldKey: 'systole', type: 'integer', templateVersionIds: ['v1'] }),
     champ({ fieldKey: 'systole', type: 'integer', templateVersionIds: ['v2'] }),
   ]);
+});
+
+Deno.test('L46 : deux variables vivantes d une meme version, cles a la casse pres, ont deux colonnes', () => {
+  // Un import de gabarit a laisse passer `Date_sortie` et `date_sortie` dans la meme version.
+  // Ce n'est pas un renommage : chacune a ses valeurs. L'export ne doit plus echouer.
+  const fields = disambiguateAnalyticIds(mergeExportFields([
+    champ({
+      fieldKey: 'Date_sortie',
+      type: 'date',
+      scope: 'patient',
+      displayOrder: 1,
+      templateVersionIds: ['v1', 'v2'],
+    }),
+    champ({
+      fieldKey: 'date_sortie',
+      type: 'date',
+      scope: 'patient',
+      displayOrder: 2,
+      templateVersionIds: ['v1', 'v2'],
+    }),
+  ]));
+  assertNoAnalyticIdCollisions(fields);
+  assertEquals(fields.map((f) => columnId(f)), ['patient__Date_sortie', 'patient__date_sortie_2']);
+  // Les valeurs restent lues par la cle exacte : aucune colonne n'emprunte celle de l'autre.
+  const table = buildPatientExport(
+    [{ code: 'P0001', data: { Date_sortie: '2026-01-02', date_sortie: '2026-01-05' } }],
+    [],
+    fields,
+    'first',
+  );
+  assertEquals(table.rows[0]['patient__Date_sortie'], '2026-01-02');
+  assertEquals(table.rows[0]['patient__date_sortie_2'], '2026-01-05');
+});
+
+Deno.test('L46 : le suffixe de desambiguisation ne retombe jamais sur une colonne existante', () => {
+  const fields = disambiguateAnalyticIds(mergeExportFields([
+    champ({ fieldKey: 'Poids', type: 'decimal', displayOrder: 1, templateVersionIds: ['v1'] }),
+    champ({ fieldKey: 'poids', type: 'decimal', displayOrder: 2, templateVersionIds: ['v1'] }),
+    champ({ fieldKey: 'poids_2', type: 'decimal', displayOrder: 3, templateVersionIds: ['v1'] }),
+  ]));
+  assertNoAnalyticIdCollisions(fields);
+  assertEquals(fields.map((f) => columnId(f)), ['encounter__Poids', 'encounter__poids_3', 'encounter__poids_2']);
+});
+
+Deno.test('L46 : un renommage de casse d une version a l autre reste refuse, avec les cles en cause', () => {
+  const fields = disambiguateAnalyticIds(mergeExportFields([
+    champ({ fieldKey: 'systole', type: 'integer', templateVersionIds: ['v1'] }),
+    champ({ fieldKey: 'Systole', type: 'integer', templateVersionIds: ['v2'] }),
+  ]));
+  const error = assertThrows(() => assertNoAnalyticIdCollisions(fields), AnalyticIdCollisionError);
+  assertEquals([...error.fields].sort(), ['Systole', 'systole']);
+});
+
+Deno.test('provenance : la variable porte le nom de colonne desambiguise', () => {
+  const table = buildProvenance([{
+    patientCode: 'P0001',
+    encounterId: '',
+    scope: 'patient',
+    fieldKey: 'date_sortie',
+    columnKey: 'date_sortie_2',
+    origin: 'initial',
+    capturedBy: '',
+    capturedAt: '2026-01-05T00:00:00Z',
+    definitionRevision: '',
+    operationId: '',
+  }]);
+  assertEquals(table.rows[0].variable, 'patient__date_sortie_2');
 });
 
 Deno.test('L46 : Modalites documente variable, code, libelle, ordre et etat actif', () => {

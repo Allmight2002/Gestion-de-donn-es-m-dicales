@@ -39,6 +39,14 @@ export interface ExportEncounter {
 }
 export interface ExportField {
   fieldKey: string;
+  /**
+   * Nom de COLONNE quand il differe de `fieldKey`. Pose uniquement par
+   * `disambiguateAnalyticIds` : deux variables vivantes d'une meme version dont les cles ne
+   * different que par la casse ou les separateurs (`Date_sortie` et `date_sortie`) recoivent
+   * des colonnes distinctes. Absent = la colonne porte la cle, exactement comme avant.
+   * Les valeurs, elles, se lisent toujours par `fieldKey`.
+   */
+  columnKey?: string | null;
   label: string;
   description?: string | null;
   scope: 'patient' | 'encounter';
@@ -174,7 +182,8 @@ export function assertNoIdentity(columns: string[]): void {
   if (bad) throw new Error(`Colonne identifiante interdite a l'export: ${bad}`);
 }
 
-export const columnId = (field: Pick<ExportField, 'scope' | 'fieldKey'>) => `${field.scope}__${field.fieldKey}`;
+export const columnId = (field: Pick<ExportField, 'scope' | 'fieldKey' | 'columnKey'>) =>
+  `${field.scope}__${field.columnKey ?? field.fieldKey}`;
 
 /**
  * Identifiant analytique d'une variable (L46) : court, ASCII, unique et stable, distinct du
@@ -183,7 +192,64 @@ export const columnId = (field: Pick<ExportField, 'scope' | 'fieldKey'>) => `${f
  * gabarit, donc aucune migration, et l'interpretation des anciens gabarits est conservee telle
  * quelle. Un libelle peut changer sans changer l'identifiant.
  */
-export const analyticId = (field: Pick<ExportField, 'scope' | 'fieldKey'>): string => columnId(field);
+export const analyticId = (field: Pick<ExportField, 'scope' | 'fieldKey' | 'columnKey'>): string => columnId(field);
+
+const normalizedAnalyticKey = (scope: string, key: string): string =>
+  `${scope}__${key.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')}`;
+
+/**
+ * Refus L46 rendu lisible : le gestionnaire le traduit en 409 avec la liste des cles, au lieu
+ * d'un echec generique. `fields` nomme les cles de champ en conflit, jamais une valeur.
+ */
+export class AnalyticIdCollisionError extends Error {
+  readonly fields: string[];
+  constructor(key: string, fields: string[]) {
+    super(`Collision d'identifiants analytiques: ${key}`);
+    this.name = 'AnalyticIdCollisionError';
+    this.fields = fields;
+  }
+}
+
+/**
+ * L46, cas legitime : un meme formulaire peut porter DEUX variables vivantes dont les cles ne
+ * different que par la casse ou les separateurs (un import de gabarit les a laissees passer).
+ * Ce ne sont pas un renommage : elles coexistent dans au moins une version, chacune avec ses
+ * valeurs. On garde la premiere colonne telle quelle et on donne aux suivantes un nom de
+ * colonne suffixe (`date_sortie_2`), unique apres normalisation. Les valeurs restent lues par
+ * leur cle exacte, rien n'est donc melange.
+ *
+ * Deux cles qui ne se rencontrent dans AUCUNE version restent un renommage de casse d'une
+ * version a l'autre : `assertNoAnalyticIdCollisions` continue de le refuser, car deviner
+ * laquelle des deux colonnes l'analyste attend serait pire qu'un refus explicite.
+ */
+export function disambiguateAnalyticIds(fields: readonly ExportField[]): ExportField[] {
+  const groups = new Map<string, ExportField[]>();
+  for (const field of fields) {
+    const key = normalizedAnalyticKey(field.scope, field.columnKey ?? field.fieldKey);
+    groups.set(key, [...(groups.get(key) ?? []), field]);
+  }
+  const taken = new Set(groups.keys());
+  const aliasOf = new Map<ExportField, string>();
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const coexist = group.some((a, i) =>
+      group.some((b, j) =>
+        j > i && (a.templateVersionIds ?? []).some((id) => (b.templateVersionIds ?? []).includes(id))
+      )
+    );
+    if (!coexist) continue;
+    for (const field of group.slice(1)) {
+      const base = field.columnKey ?? field.fieldKey;
+      let n = 2;
+      while (taken.has(normalizedAnalyticKey(field.scope, `${base}_${n}`))) n += 1;
+      const alias = `${base}_${n}`;
+      taken.add(normalizedAnalyticKey(field.scope, alias));
+      aliasOf.set(field, alias);
+    }
+  }
+  if (aliasOf.size === 0) return [...fields];
+  return fields.map((field) => aliasOf.has(field) ? { ...field, columnKey: aliasOf.get(field) } : field);
+}
 
 /**
  * Refuse explicitement les collisions d'identifiants analytiques (L46). `mergeExportFields`
@@ -196,13 +262,13 @@ export const analyticId = (field: Pick<ExportField, 'scope' | 'fieldKey'>): stri
 export function assertNoAnalyticIdCollisions(fields: readonly ExportField[]): void {
   const seen = new Map<string, string>();
   for (const field of fields) {
-    const normalized = field.fieldKey.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-    const key = `${field.scope}__${normalized}`;
+    const column = field.columnKey ?? field.fieldKey;
+    const key = normalizedAnalyticKey(field.scope, column);
     const existing = seen.get(key);
-    if (existing !== undefined && existing !== field.fieldKey) {
-      throw new Error(`Collision d'identifiants analytiques: ${key}`);
+    if (existing !== undefined && existing !== column) {
+      throw new AnalyticIdCollisionError(key, [existing, column]);
     }
-    seen.set(key, field.fieldKey);
+    seen.set(key, column);
   }
 }
 
@@ -1998,6 +2064,8 @@ export interface ProvenanceEntry {
   encounterId: string;
   scope: 'patient' | 'encounter';
   fieldKey: string;
+  /** Nom de colonne de la variable quand il differe de la cle (voir `ExportField.columnKey`). */
+  columnKey?: string | null;
   /** `initial`, `completion`, `correction`, `import` ou `offline_replay` (contrat E0 §7.2). */
   origin: string;
   capturedBy: string;
