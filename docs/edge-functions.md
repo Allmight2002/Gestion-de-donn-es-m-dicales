@@ -613,8 +613,21 @@ La feuille a été imprimée avec ses repères de lecture depuis l'aperçu d'imp
   finalisation reste `finalize_curation_task()`.
 - **Journaux** : ni image, ni texte lu, ni erreur brute du fournisseur ; un code court seulement.
 
-Configuration (secrets de la fonction, jamais dans le code ni le navigateur) :
-`PAPER_READING_PROVIDER` (`anthropic` par défaut, ou `none`), `PAPER_READING_MODEL`
-(`claude-haiku-5-5` par défaut) et `ANTHROPIC_API_KEY`. Sans clé, la fonction répond
-`503 READER_UNAVAILABLE` et l'écran de curation l'indique ; la saisie manuelle reste entière.
-Données fictives seulement tant que le cadre juridique et éthique n'est pas validé.
+Configuration (secrets du projet, jamais dans le code ni le navigateur) :
+
+| Variable | Rôle |
+|---|---|
+| `PAPER_READING_PROVIDER` | `deepseek`, `anthropic` ou `none`. Vide : `deepseek` si `DEEPSEEK_API_KEY` existe, sinon `anthropic` |
+| `DEEPSEEK_API_KEY` | la même clé que `code-terminology` : rien de plus à poser si elle l'est déjà |
+| `ANTHROPIC_API_KEY` | pour le fournisseur `anthropic` |
+| `PAPER_READING_MODEL` | `deepseek-flash` ou `claude-haiku-5-5` par défaut. Indépendant de `TERMINOLOGY_LLM_MODEL` : `deepseek-v4-pro` ne lit pas les images |
+| `PAPER_READING_REASONING` | DeepSeek seulement : `disabled` par défaut (recopier ne demande pas de raisonnement), `low`, `high` ou `max` |
+
+DeepSeek est appelé par son API compatible OpenAI (`/chat/completions`, sortie `json_object`,
+images en URL `data:`), avec le même prompt et la même validation que Claude. Sans clé pour le
+fournisseur retenu, la fonction répond `503 READER_UNAVAILABLE` et l'écran de curation
+l'indique ; la saisie manuelle reste entière.
+
+Données fictives seulement tant que le cadre juridique et éthique n'est pas validé. Avec
+DeepSeek, les découpes partent chez un fournisseur établi en Chine, dont la page de tarifs ne
+dit rien de la conservation des données : à vérifier avant tout dossier réel (spec §8).

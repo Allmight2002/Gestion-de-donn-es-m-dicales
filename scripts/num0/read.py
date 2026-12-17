@@ -8,7 +8,8 @@ Les deux lectures RECOPIENT seulement (texte manuscrit, libelles des cases coche
 conversion en valeur, les bornes et la concordance sont decidees par `values.py`.
 
 Seules les zones decoupees partent au fournisseur, jamais la photo entiere. La cle d'API est
-lue dans l'environnement (ANTHROPIC_API_KEY) et n'est ni affichee ni ecrite. Les sorties du
+lue dans l'environnement (ANTHROPIC_API_KEY, ou DEEPSEEK_API_KEY pour `DeepSeekClient`) et
+n'est ni affichee ni ecrite. Les sorties du
 modele et ses erreurs ne sont pas journalisees ici : elles vont dans les fichiers du banc.
 """
 from __future__ import annotations
@@ -29,6 +30,8 @@ PRICES = {
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-sonnet-5-5": (2.00, 10.00),
     "claude-opus-5-5": (4.00, 20.00),
+    # DeepSeek, decembre 2026 : tarif plein (heures de pointe) ; moitie prix hors pointe.
+    "deepseek-flash": (0.30, 1.20),
 }
 
 SYSTEM = (
@@ -152,7 +155,7 @@ def build_content(cells: list[dict], crops: dict[str, np.ndarray], variant: str,
 
 def read_page(client, cells: list[dict], crops: dict[str, np.ndarray], variant: str, *, model: str | None = None,
               effort: str | None = None, seed: int = 0) -> ReadResult:
-    model = model or os.environ.get(f"NUM0_MODEL_{variant}") or DEFAULT_MODEL
+    model = model or os.environ.get(f"NUM0_MODEL_{variant}") or getattr(client, "default_model", None) or DEFAULT_MODEL
     effort = effort or os.environ.get("NUM0_EFFORT") or None
     content, ids = build_content(cells, crops, variant, seed)
     mapping = dict(ids)
@@ -188,3 +191,78 @@ def read_page(client, cells: list[dict], crops: dict[str, np.ndarray], variant: 
             continue  # zone inconnue ou en double : ignoree, la zone restera sans proposition
         result.reads[real] = {"ecrit": entry["ecrit"], "coches": entry["coches"], "lisible": entry["lisible"]}
     return result
+
+
+# Meme consigne de forme que `JSON_OBJECT_FORMAT` de supabase/functions/read-paper-form/reader.ts.
+JSON_OBJECT_FORMAT = (
+    "\n\nRéponds uniquement par un objet JSON de cette forme exacte :\n"
+    '{"zones":[{"zone":"…","ecrit":"…","coches":["…"],"lisible":true}]}'
+)
+
+
+class DeepSeekClient:
+    """Client minimal au format `client.messages.create` d'Anthropic, appele par `read_page`.
+
+    Traduit la requete vers l'API Chat Completions de DeepSeek (comme le lecteur `deepseek`
+    de la fonction read-paper-form) : images en URL `data:`, sortie `json_object`, raisonnement
+    coupe par defaut (NUM0_REASONING = disabled, low, high ou max). Sans dependance : urllib.
+    """
+
+    default_model = "deepseek-flash"
+
+    def __init__(self, api_key: str | None = None, base_url: str = "https://api.deepseek.com", opener=None):
+        self._key = api_key or os.environ["DEEPSEEK_API_KEY"]
+        self._url = base_url.rstrip("/") + "/chat/completions"
+        self._open = opener
+        self.messages = self
+
+    def _reasoning(self) -> dict:
+        value = (os.environ.get("NUM0_REASONING") or "disabled").strip().lower()
+        if value == "disabled":
+            return {"thinking": {"type": "disabled"}}
+        if value in ("low", "high", "max"):
+            return {"thinking": {"type": "enabled"}, "reasoning_effort": value}
+        raise ValueError("NUM0_REASONING : disabled, low, high ou max")
+
+    @staticmethod
+    def _parts(content: list) -> list:
+        parts = []
+        for block in content:
+            if block["type"] == "text":
+                parts.append({"type": "text", "text": block["text"]})
+            else:
+                source = block["source"]
+                parts.append({"type": "image_url", "image_url": {"url": f"data:{source['media_type']};base64,{source['data']}"}})
+        return parts
+
+    def create(self, *, model: str, max_tokens: int, system: str, messages: list, output_config: dict | None = None):
+        import urllib.request
+        from types import SimpleNamespace
+
+        body = {
+            **self._reasoning(),
+            "model": model,
+            "max_tokens": max_tokens,
+            "response_format": {"type": "json_object"},
+            "messages": [{"role": "system", "content": system + JSON_OBJECT_FORMAT}]
+            + [{"role": m["role"], "content": self._parts(m["content"])} for m in messages],
+        }
+        request = urllib.request.Request(
+            self._url,
+            data=json.dumps(body).encode("utf-8"),
+            headers={"content-type": "application/json", "authorization": f"Bearer {self._key}"},
+            method="POST",
+        )
+        opener = self._open or (lambda req: urllib.request.urlopen(req, timeout=120))
+        with opener(request) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        choice = (payload.get("choices") or [{}])[0]
+        usage = payload.get("usage") or {}
+        finish = choice.get("finish_reason")
+        text = (choice.get("message") or {}).get("content") or ""
+        return SimpleNamespace(
+            stop_reason="end_turn" if finish == "stop" else f"deepseek_{finish}",
+            usage=SimpleNamespace(input_tokens=int(usage.get("prompt_tokens") or 0),
+                                  output_tokens=int(usage.get("completion_tokens") or 0)),
+            content=[SimpleNamespace(type="text", text=text)],
+        )

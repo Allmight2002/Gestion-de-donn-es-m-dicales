@@ -142,8 +142,9 @@ supabase secrets set SUPABASE_URL=https://VOTRE-REF.supabase.co \
 en option `ANTHROPIC_API_KEY` (et `TERMINOLOGY_LLM_MODEL`), ou `TERMINOLOGY_LLM_PROVIDER` avec
 `OPENAI_API_KEY` / `DEEPSEEK_API_KEY` (§6 de codage-terminologique-assiste.md) ; sans clé, le codage assisté répond
 par son seul repli lexical — voir [codage-terminologique-assiste.md](codage-terminologique-assiste.md)
-§5 avant tout envoi de texte clinique réel à un fournisseur externe. `read-paper-form` accepte
-en option `ANTHROPIC_API_KEY` (et `PAPER_READING_MODEL`) ; sans clé, la lecture assistée des
+§5 avant tout envoi de texte clinique réel à un fournisseur externe. `read-paper-form` lit
+avec DeepSeek dès que `DEEPSEEK_API_KEY` est posée (la même clé que `code-terminology`), sinon
+avec `ANTHROPIC_API_KEY` (§10.8 de [edge-functions.md](edge-functions.md)) ; sans clé, la lecture assistée des
 feuilles papier répond `READER_UNAVAILABLE` et la saisie manuelle reste entière (voir
 [spec-dossier-papier-vers-fiche.md](spec-dossier-papier-vers-fiche.md)). Les dix commandes décrivent
 la cible de source ; elles ne constituent pas une autorisation de modifier un projet cloud.

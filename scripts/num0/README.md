@@ -58,7 +58,8 @@ python3 scripts/num0/bench.py synthetique --zones $Z --data DATA --n 4
 
 # 5. Lecture (redressement, découpe, double lecture)
 python3 scripts/num0/bench.py lire --zones $Z --data DATA --partition dev --sans-appel --decoupes
-ANTHROPIC_API_KEY=... python3 scripts/num0/bench.py lire --zones $Z --data DATA --partition dev
+DEEPSEEK_API_KEY=... python3 scripts/num0/bench.py lire --zones $Z --data DATA --partition dev
+#    ou ANTHROPIC_API_KEY=... NUM0_PROVIDER=anthropic pour comparer avec Claude
 
 # 6. Mesures et verdict
 python3 scripts/num0/bench.py mesurer --zones $Z --data DATA --partition dev
@@ -98,15 +99,18 @@ mesurées avec les deux méthodes.
 
 ## Coût
 
-Lecteur par défaut : `claude-haiku-5-5` (variables `NUM0_MODEL_A`,
-`NUM0_MODEL_B`, `NUM0_EFFORT` pour changer). Ordre de grandeur : un appel par
+Lecteur : `deepseek-flash` si `DEEPSEEK_API_KEY` existe, sinon `claude-haiku-5-5`
+(`NUM0_PROVIDER` pour choisir ; `NUM0_MODEL_A`, `NUM0_MODEL_B`, `NUM0_EFFORT` pour Claude,
+`NUM0_REASONING` pour DeepSeek, raisonnement coupé par défaut). Mêmes requêtes que la fonction
+`read-paper-form`. Ordre de grandeur : un appel par
 page et par lecture, soit environ 0,001 $ par page avec la double lecture. Le
 coût réel est calculé et écrit dans chaque sortie.
 
 ## Sécurité et limites
 
 - Données fictives uniquement : aucune vraie feuille de patient, même anonyme.
-- La clé est lue dans `ANTHROPIC_API_KEY` uniquement, jamais écrite nulle part.
+- La clé est lue dans `DEEPSEEK_API_KEY` ou `ANTHROPIC_API_KEY` uniquement, jamais écrite nulle part.
+- DeepSeek est établi en Chine : même fictives, les découpes y partent.
   Les erreurs du fournisseur sont notées par leur seul nom de classe.
 - Le texte lu dans une zone est traité comme une donnée, jamais comme une
   consigne (dit au modèle et imposé par un schéma JSON strict).
