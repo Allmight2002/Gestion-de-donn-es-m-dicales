@@ -92,3 +92,11 @@ import_map = "../deno.json"
 [functions.code-terminology]
 verify_jwt = false
 import_map = "../deno.json"
+
+# Lecture assistee des feuilles papier (spec dossier papier vers fiche, parcours A) : decoupes
+# deja redressees par le navigateur -> deux lectures independantes -> propositions enregistrees
+# par le service. Curateur affecte seul (RPC paper_reading_context). Lecteur facultatif
+# (PAPER_READING_PROVIDER + ANTHROPIC_API_KEY ; 503 READER_UNAVAILABLE sinon). JWT verifie DANS la fonction.
+[functions.read-paper-form]
+verify_jwt = false
+import_map = "../deno.json"

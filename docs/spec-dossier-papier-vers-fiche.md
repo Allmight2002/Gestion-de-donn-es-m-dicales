@@ -3,7 +3,7 @@
 | Cartouche | |
 |---|---|
 | Date | 2026-12-14 |
-| Statut | 📋 **Proposée, non implémentée, non arbitrée.** Candidate au repositionnement produit : à confronter au terrain **avant** toute construction (§6) |
+| Statut | 🚧 **Parcours A construit (NUM-1, NUM-2), non mesuré.** Banc NUM-0 prêt, mesures sur photos réelles et lecture IA à exécuter avant ouverture aux utilisateurs. Parcours B (NUM-3) non commencé : il attend que A atteigne ses seuils (§5) |
 | Origine | Question « quelle fonctionnalité multiplierait la valeur du produit ? » ; prolonge [spec-formulaire-papier.md](spec-formulaire-papier.md), dont la v1 exclut explicitement l'OCR et le réimport |
 | Données autorisées | **Fictives uniquement** (RG-5). Aucune image de dossier réel avant un GO juridique, éthique et fournisseur |
 | S'appuie sur | Cycle de curation ([architecture.md §4](architecture.md)), EF-22 à EF-26 ([cahier-des-charges-metier.md](cahier-des-charges-metier.md)), méthode de [codage-terminologique-assiste.md](codage-terminologique-assiste.md) |
@@ -127,6 +127,18 @@ ne la contourne pas : elle propose une **hypothèse à tester** dans le programm
 Chaque lot qui ajoute du schéma passe par une migration horodatée additive, `npm run schema` et
 `npm run schema:check`, et des tests RLS sur l'accès aux propositions (curateur affecté seulement,
 accès refermé à la finalisation).
+
+État au 2026-12-17 :
+
+- NUM-0 : banc fictif et valeurs attendues dans `scripts/num0/` ; mesures sur photos pas encore faites.
+- NUM-1 : repères ArUco à l'impression (`PaperPrintView`), redressement dans le navigateur
+  (`src/domain/paperScan/`, `src/lib/paperPhoto.ts`), Edge Function `read-paper-form` (double
+  lecture et décision déterministe), migration `20261217120000_paper_reading.sql`.
+- NUM-2 : panneau de vérification dans la tâche de curation (`PaperReadingPanel`) : rognage de
+  chaque zone à côté de la proposition, confirmer, écarter, statut corrigé, clavier. La vue page
+  entière avec surlignage n'est pas faite.
+- Sans `ANTHROPIC_API_KEY` en secret de fonction, `read-paper-form` répond `READER_UNAVAILABLE`
+  et rien n'est envoyé. Voir [edge-functions.md §10.8](edge-functions.md).
 
 ## 8. Risques et questions ouvertes
 

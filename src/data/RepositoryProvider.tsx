@@ -17,6 +17,7 @@ import { workDraftRepository, type WorkDraftRepository } from './workDrafts';
 import { formPreparationRepository, type FormPreparationRepository } from './formPreparations';
 import { viewPreferenceRepository, type ViewPreferenceRepository } from './viewPreferences';
 import { entryFormRepository, type EntryFormRepository } from './entryForms';
+import { paperReadingRepository, type PaperReadingRepository } from './paperReading';
 
 interface Repositories {
   templates: TemplateRepository;
@@ -37,6 +38,7 @@ interface Repositories {
   formPreparations: FormPreparationRepository;
   viewPreferences: ViewPreferenceRepository;
   entryForms: EntryFormRepository;
+  paperReading: PaperReadingRepository;
 }
 
 const RepositoryContext = createContext<Repositories>({
@@ -58,6 +60,7 @@ const RepositoryContext = createContext<Repositories>({
   formPreparations: formPreparationRepository,
   viewPreferences: viewPreferenceRepository,
   entryForms: entryFormRepository,
+  paperReading: paperReadingRepository,
 });
 
 export function RepositoryProvider({
@@ -80,6 +83,7 @@ export function RepositoryProvider({
   formPreparations = formPreparationRepository,
   viewPreferences = viewPreferenceRepository,
   entryForms = entryFormRepository,
+  paperReading = paperReadingRepository,
 }: {
   children: ReactNode;
   templates?: TemplateRepository;
@@ -100,9 +104,10 @@ export function RepositoryProvider({
   formPreparations?: FormPreparationRepository;
   viewPreferences?: ViewPreferenceRepository;
   entryForms?: EntryFormRepository;
+  paperReading?: PaperReadingRepository;
 }) {
   return (
-    <RepositoryContext.Provider value={{ templates, bases, patients, attachments, cohorts, exports, access, curation, admin, audit, groups, terminology, missions, clientErrors, workDrafts, formPreparations, viewPreferences, entryForms }}>
+    <RepositoryContext.Provider value={{ templates, bases, patients, attachments, cohorts, exports, access, curation, admin, audit, groups, terminology, missions, clientErrors, workDrafts, formPreparations, viewPreferences, entryForms, paperReading }}>
       {children}
     </RepositoryContext.Provider>
   );
@@ -178,4 +183,8 @@ export function useViewPreferenceRepository(): ViewPreferenceRepository {
 
 export function useEntryFormRepository(): EntryFormRepository {
   return useContext(RepositoryContext).entryForms;
+}
+
+export function usePaperReadingRepository(): PaperReadingRepository {
+  return useContext(RepositoryContext).paperReading;
 }

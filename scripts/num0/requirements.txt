@@ -1,0 +1,5 @@
+# Banc d'essai NUM-0 (outil local, hors application)
+opencv-python-headless>=4.8  # module aruco inclus
+numpy
+pillow
+anthropic>=0.70              # seulement pour la commande `lire`

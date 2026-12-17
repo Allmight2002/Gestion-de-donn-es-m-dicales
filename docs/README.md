@@ -46,7 +46,7 @@
 
 | Document | Contenu |
 |---|---|
-| [edge-functions.md](edge-functions.md) | Les 9 fonctions serveur : lecture signée auditée, inspection antivirus, export (profils `analysis`/`complete`), comptes de mission, purge D10 et codage terminologique assisté |
+| [edge-functions.md](edge-functions.md) | Les 10 fonctions serveur : lecture signée auditée, inspection antivirus, export (profils `analysis`/`complete`), comptes de mission, purge D10, codage terminologique assisté et lecture assistée des feuilles papier |
 | [security-definer.md](security-definer.md) | Inventaire normatif des 132 signatures `authenticated` privilégiées (12 `service_role` séparées) + contrôle d'ACL |
 | [upload-inspection-operations.md](upload-inspection-operations.md) | Exploitation de la chaîne d'inspection des fichiers déposés |
 | [xlsx-security.md](xlsx-security.md) | Risques propres au traitement des tableurs |
