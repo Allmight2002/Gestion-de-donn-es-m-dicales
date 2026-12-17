@@ -10,13 +10,20 @@ import {
   type FlushDeps, type FlushReport, type OfflineMeta, type OutboxEntry,
 } from '../../data/offline';
 import {
-  discardIntake, flushIntake, retryIntake, useIntakeQueue,
+  discardIntake, flushIntake, INTAKE_ERROR_CODES, retryIntake, useIntakeQueue,
   type IntakeEntry, type IntakeFlushDeps, type IntakeFlushReport,
 } from '../../data/offlineIntake';
 import { mergeKeepBoth } from '../../domain/conflictMerge';
 import { recentClientErrors } from '../../lib/reportError';
 import { HelpDetails } from '../../components/HelpTip';
 import { formatDateTime } from '../../lib/formatDate';
+import type { MessageKey } from '../../i18n/messages';
+
+/** Code d'erreur conservé -> message lisible ; un ancien texte libre devient un message générique. */
+function intakeErrorKey(code: string): MessageKey {
+  const known = (INTAKE_ERROR_CODES as readonly string[]).includes(code) ? code : 'OFFLINE_SYNC_FAILED';
+  return `intake.error.${known}` as MessageKey;
+}
 
 function conflictValue(value: unknown, field: TemplateField | undefined, unreadable: string, marks: TerminologyMarks): string {
   if (value === null || value === undefined || value === '') return '—';
@@ -462,7 +469,7 @@ function IntakeCard({ entry, onRetry, onDiscard }: {
         <div><dt className="inline font-semibold">{t('sync.attempts')} : </dt><dd className="inline">{entry.attemptCount ?? 0}</dd></div>
         <div><dt className="inline font-semibold">{t('offline.expires_at')} : </dt><dd className="inline">{formatDateTime(entry.expiresAt, lang)}</dd></div>
       </dl>
-      {entry.lastError && <p role="alert" className="mt-1 text-xs text-red-700"><span className="font-semibold">{t('sync.last_error')} :</span> {entry.lastError}</p>}
+      {entry.lastError && <p role="alert" className="mt-1 text-xs text-red-700"><span className="font-semibold">{t('sync.last_error')} :</span> {t(intakeErrorKey(entry.lastError))}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {(entry.state === 'pending' || entry.state === 'rejected') && (
           <button disabled={busy} type="button" onClick={() => void run(onRetry)} className="btn-secondary">{t('sync.retry')}</button>

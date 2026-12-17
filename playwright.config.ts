@@ -8,8 +8,19 @@ const vercelStorageState = process.env.E2E_VERCEL_STORAGE_STATE?.trim();
 if (!['local', 'staging'].includes(target)) {
   throw new Error('E2E_TARGET doit valoir local ou staging; la production est interdite.');
 }
-if (process.env.E2E_BASE_URL && target !== 'staging') {
-  throw new Error('Une URL E2E externe exige E2E_TARGET=staging.');
+// Preuve O6 : un preview construit (service worker reel) peut tourner sur CETTE machine, avec une
+// pile Supabase locale. Seule une URL de bouclage est admise en cible locale ; toute autre URL
+// externe reste reservee au staging.
+const isLoopbackBaseUrl = (() => {
+  if (!process.env.E2E_BASE_URL) return false;
+  try {
+    return ['127.0.0.1', 'localhost'].includes(new URL(process.env.E2E_BASE_URL).hostname);
+  } catch {
+    return false;
+  }
+})();
+if (process.env.E2E_BASE_URL && target !== 'staging' && !(target === 'local' && isLoopbackBaseUrl)) {
+  throw new Error('Une URL E2E externe exige E2E_TARGET=staging (seul un preview local sur 127.0.0.1 est admis en local).');
 }
 if (process.env.E2E_BASE_URL && target === 'staging' && !vercelStorageState) {
   throw new Error('E2E_VERCEL_STORAGE_STATE est requis pour le staging protege.');

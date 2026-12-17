@@ -245,11 +245,34 @@ describe('AppShell (UI-1, barre laterale)', () => {
     });
     await waitFor(() => expect(screen.getAllByText('1').length).toBeGreaterThan(0));
     await userEvent.click(screen.getByRole('button', { name: /Se d.connecter/ }));
-    expect(screen.getByRole('dialog', { name: 'Modifications locales non synchronisees' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Modifications locales non synchronisées' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(signedOut).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: /Se d.connecter/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Detruire et se deconnecter' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Détruire et se déconnecter' }));
+    await waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1));
+  });
+
+  // O6 : un patient cree hors-ligne, encore en attente, est detruit par la deconnexion. Il doit
+  // declencher le meme avertissement que les modifications (sinon perte silencieuse).
+  test('logout avec un patient cree hors-ligne en attente avertit avant la destruction', async () => {
+    await purgeAllOfflineData();
+    const signedOut = vi.fn();
+    renderShell({ id: 'logout-intake', fullName: 'Dr Intake', globalRole: 'medecin', language: 'fr' }, signedOut);
+    await screen.findByText('Dr Intake');
+    await act(async () => {
+      const createdAt = Date.now();
+      await outbox.put({
+        dataType: 'intake_outbox', kind: 'patient_create', id: 'intake-logout', baseId: 'b', state: 'pending',
+        fingerprint: 'f', localPatientId: 'local-1',
+        payload: { code: 'OFF-1', fullName: 'Fictif Un', dateOfBirth: '1990-01-01', permanentData: {} },
+        createdAt, expiresAt: createdAt + 60_000, attemptCount: 0, ownerUserId: 'logout-intake',
+      } as unknown as Parameters<typeof outbox.put>[0]);
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Se d.connecter/ }));
+    expect(await screen.findByRole('dialog', { name: 'Modifications locales non synchronisées' })).toBeInTheDocument();
+    expect(signedOut).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Détruire et se déconnecter' }));
     await waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1));
   });
 
@@ -396,5 +419,31 @@ describe('AppShell : tiroir mobile', () => {
     expect(screen.queryByRole('dialog', { name: 'Ouvrir le menu' })).not.toBeInTheDocument();
     expect(document.body.style.overflow).toBe('');
     expect(listeners.size).toBe(0);
+  });
+});
+
+describe('AppShell : bandeau hors connexion quand le mode hors-ligne est interdit', () => {
+  afterEach(() => {
+    vi.stubEnv('VITE_OFFLINE_MODE', 'demo');
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true });
+    localStorage.clear();
+    sessionStorage.clear();
+    setOfflineUser(null);
+  });
+
+  // Ce bandeau etait ecrit en dur, en francais et sans accents, meme en anglais.
+  test('le bandeau suit la langue choisie', async () => {
+    vi.stubEnv('VITE_OFFLINE_MODE', 'disabled');
+    localStorage.setItem('registre.lang', 'en');
+    setOfflineUser('u-en');
+    renderShell({ id: 'u-en', fullName: 'Dr English', globalRole: 'medecin', language: 'en' });
+    await screen.findByText('Dr English');
+    act(() => {
+      Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false });
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(await screen.findByText('Offline: local storage of medical data is disabled by the security policy.'))
+      .toBeInTheDocument();
+    expect(screen.queryByText(/stockage local/)).not.toBeInTheDocument();
   });
 });

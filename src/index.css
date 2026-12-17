@@ -347,6 +347,20 @@
   font-size: 9.5pt;
   border-bottom: 0.2mm solid #999;
 }
+/* PAP-5 : titre d'une occurrence vierge, et ligne « Aucune occurrence » d'un bloc repetable. */
+.paper-heading-occurrence .paper-heading-title {
+  font-size: 9.5pt;
+  border-bottom: 0.2mm dashed #555;
+}
+.paper-repeatable {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+  overflow: hidden;
+}
+.paper-repeatable > .paper-check {
+  flex: none;
+}
 .paper-note {
   overflow: hidden;
   white-space: nowrap;
@@ -370,12 +384,27 @@
 }
 .paper-inline {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2mm;
+  align-items: flex-end;
+  gap: 1.5mm;
 }
 .paper-inline > .paper-label {
+  flex: none;
   white-space: nowrap;
+}
+/* Pointilles entre un libelle et des cases placees a droite : l'oeil suit la ligne. */
+.paper-leader {
+  flex: 1 1 auto;
+  min-width: 2mm;
+  margin-bottom: 1.3mm;
+  border-bottom: 0.3mm dotted #999;
+}
+.paper-inline > .paper-check-flow {
+  flex: none;
+}
+.paper-label-hint {
+  font-size: 8pt;
+  font-style: italic;
+  color: #444;
 }
 .paper-short {
   display: inline-flex;
@@ -383,25 +412,50 @@
   align-items: flex-end;
   gap: 1mm;
 }
-.paper-short-box {
-  position: relative;
-  display: inline-block;
-  box-sizing: border-box;
-  border-bottom: 0.3mm solid #111;
+.paper-short-fill {
+  flex: 1 1 auto;
+  /* Une unite ne touche jamais le libelle de la question voisine. */
+  margin-right: 3mm;
 }
-.paper-hint {
-  position: absolute;
-  right: 0.5mm;
-  bottom: 0.5mm;
-  font-size: 6.5pt;
-  line-height: 1;
-  color: #888;
-  white-space: nowrap;
+.paper-short-line {
+  flex: 1 1 auto;
+  border-bottom: 0.3mm solid #111;
 }
 .paper-unit {
   white-space: nowrap;
   line-height: 1;
   padding-bottom: 0.4mm;
+}
+/* Dates et heures : une case par chiffre, l'ordre (j, m, a) en gris clair dans les cases. */
+.paper-comb,
+.paper-comb-group,
+.paper-comb-pair {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+}
+.paper-comb-cell {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: flex-end;
+  justify-content: center;
+  height: 6mm;
+  padding-bottom: 0.5mm;
+  border: 0.25mm solid #333;
+  border-left-width: 0;
+  font-size: 6pt;
+  line-height: 1;
+  color: #bbb;
+}
+.paper-comb-cell:first-child {
+  border-left-width: 0.25mm;
+}
+.paper-comb-sep {
+  display: inline-block;
+  text-align: center;
+  font-size: 10pt;
+  line-height: 1;
+  padding-bottom: 0.5mm;
 }
 .paper-calculated {
   display: inline-flex;
@@ -416,7 +470,10 @@
 }
 .paper-check-grid {
   display: grid;
-  column-gap: 2mm;
+}
+.paper-check-flow {
+  display: flex;
+  align-items: center;
 }
 .paper-check {
   display: flex;
@@ -424,12 +481,52 @@
   overflow: hidden;
   white-space: nowrap;
 }
+/* Libelle d'option long : il se replie sous lui-meme, la case reste sur la premiere ligne. */
+.paper-check-wrap {
+  align-items: flex-start;
+  padding-top: 0.5mm;
+}
+.paper-check-wrap > .paper-box {
+  margin-top: 0.3mm;
+}
+.paper-check-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 4.6mm;
+}
 .paper-box {
   display: inline-block;
   flex: none;
   box-sizing: border-box;
   border: 0.3mm solid #111;
   background: #fff;
+}
+.paper-box-round {
+  border-radius: 50%;
+}
+/* Raisons de valeur manquante : une ligne a part, en petit, apres les reponses. */
+.paper-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  overflow: hidden;
+  font-size: 8pt;
+  color: #333;
+}
+.paper-reasons-prefix {
+  font-style: italic;
+}
+.paper-condition {
+  white-space: normal;
+}
+.paper-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3mm;
+}
+.paper-legend-item {
+  display: inline-flex;
+  align-items: center;
 }
 .paper-terminology {
   display: flex;

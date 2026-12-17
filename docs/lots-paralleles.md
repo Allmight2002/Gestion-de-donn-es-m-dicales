@@ -202,8 +202,8 @@ analytique explicite la justifie.
 | **L39** | Durcir la persistance des brouillons cliniques (audit P1) | `src/data/drafts.ts`, `src/screens/member/EncounterForm.tsx` | — |
 | ~~L40~~ | ~~Limites de dimensions/mégapixels sur les images (audit P2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; `src/domain/imageUpload.ts`, `src/data/attachments.ts`, `AddImage.tsx` | **jamais avec L44** |
 | ~~L41~~ | ~~`react-hooks/exhaustive-deps` en erreur bloquante (audit P2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; config ESLint, 33 écrans, `src/i18n/useI18n.ts` | après L35 et L42 (tous deux fusionnés) |
-| **L42** | Génération du code patient côté serveur (audit P2) | migration (RPC d'allocation), `src/screens/member/NewPatient.tsx`, `src/data/patients.ts` | **jamais avec L41** (même fichier) |
-| **L43** | Gestion explicite de l'échec de `getSession()` (audit P2) | `src/auth/AuthProvider.tsx` | — |
+| ~~L42~~ | ~~Génération du code patient côté serveur (audit P2)~~ | **Présent dans develop (vérifié le 2026-12-17)** ; migration `20260922010919_patient_code_allocation.sql` ; migration (RPC d'allocation), `src/screens/member/NewPatient.tsx`, `src/data/patients.ts` | **jamais avec L41** (même fichier) |
+| ~~L43~~ | ~~Gestion explicite de l'échec de `getSession()` (audit P2)~~ | **Présent dans develop (vérifié le 2026-12-17)** ; échec de `getSession()` traité en fermeture (`failClosed`) ; `src/auth/AuthProvider.tsx` | — |
 | ~~L44~~ | ~~Validation DOCX/XLSX et nettoyage des métadonnées d'upload locales (audit P3 ×2)~~ | **Implémenté localement le 2026-12-16, non déployé** ; `src/domain/imageUpload.ts`, `src/data/attachments.ts`, `src/data/curation.ts`, `src/data/inspection.ts` | **jamais avec L40** |
 | ~~L45~~ | ~~Contrat des profils Export Analyse / Export complet~~ | **Livré le 2026-08-28** (`analysis`/`complete`, Analyse par défaut, profil au journal et au nom de fichier) ; **choix du profil dans l’interface le 2026-09-01** | — |
 | ~~L46~~ | ~~Identifiants analytiques, noms de colonnes et feuille `Modalités`~~ | **Livré le 2026-08-28** (repli déterministe `scope__field_key`, collisions refusées, aucune migration) | — |
@@ -222,38 +222,38 @@ analytique explicite la justifie.
 | ~~L59~~ | ~~Blocs réutilisables : choisir un bloc dans l’éditeur~~ | **Implémenté localement** ; catalogue, aperçu et import raccordés | Non déployé |
 | ~~L60~~ | ~~Blocs réutilisables : reconnexion de la règle d’activation~~ | **Implémenté localement** ; chemin de règles existant, sans RPC parallèle | Non déployé |
 | **L61** | Liste patient : stabiliser et prouver le socle colonnes/recherche par code/tri technique déjà présent | `BaseHome.tsx`, `patients.ts`, `Patients.test.tsx`, documentation | **Socle prouvé localement le 2026-09-20** (un écart corrigé : repli de session quand le stockage refuse) ; **preuve navigateur toujours due**. Débloque L62 |
-| **L62** | Liste patient : contrat serveur de tri par variable analytique | migration/RPC si nécessaire, `patients.ts`, tests DB et snapshot | **après L61** ; jamais avec L42, L56 ou un autre lot modifiant les RPC/repository patients |
+| ~~L62~~ | ~~Liste patient : contrat serveur de tri par variable analytique~~ | **Présent dans develop (vérifié le 2026-12-17)** ; contrat serveur `list_patients_by_field`, branché par L63 (PR #474) ; migration/RPC si nécessaire, `patients.ts`, tests DB et snapshot | **après L61** ; jamais avec L42, L56 ou un autre lot modifiant les RPC/repository patients |
 | ~~L63~~ | ~~Liste patient : sélecteur de variable et deux sens de tri accessibles~~ | **Implémenté localement le 2026-12-16, non déployé** ; `BaseHome.tsx`, `BaseHomeSort.test.tsx`, i18n. Parcours navigateur et largeur mobile réelle laissés à L65 | — |
-| **L64** | Liste patient : nom complet sélectionnable et recherche nominative auditée | migration/RPC, `patients.ts`, `BaseHome.tsx`, allowlist/ACL, tests DB/web | **après L63** ; jamais en parallèle avec un lot identité ou `BaseHome` |
-| **L65** | Liste patient : preuves intégrées, performance et clôture documentaire | tests web/DB/ACL/browser, documentation | **après L61 à L64** ; validation seule, sans élargir le produit |
+| ~~L64~~ | ~~Liste patient : nom complet sélectionnable et recherche nominative auditée~~ | **Écarté le 2026-12-16 par le porteur** : pas de colonne « Nom complet » dans la liste (écart voulu, PR #491) ; migration/RPC, `patients.ts`, `BaseHome.tsx`, allowlist/ACL, tests DB/web | **après L63** ; jamais en parallèle avec un lot identité ou `BaseHome` |
+| ~~L65~~ | ~~Liste patient : preuves intégrées, performance et clôture documentaire~~ | **Fusionné dans develop le 2026-12-16 (PR #489), non déployé en production** ; [`l65-preuves-liste-patients.md`](l65-preuves-liste-patients.md). Sans parcours navigateur ni validation sur la cible ; tests web/DB/ACL/browser, documentation | **après L61 à L64** ; validation seule, sans élargir le produit |
 | ~~L66~~ | ~~Groupes répétables : socle serveur (`is_repeatable`, `group_section_key`, règle d’applicabilité, RPC, gardes)~~ | **Implémenté localement, non déployé** ; migration `20260918191752_repeatable_groups.sql`, preuves ci-dessous | Débloque L67 à L71 |
-| **L67** | Groupes répétables : déclarer un bloc répétable dans l’éditeur | `SectionsEditor.tsx`, `FormPreview.tsx`, `FieldForm.tsx`, `EditorStructure.tsx`, i18n | **après L66** ; **jamais avec les correctifs UX en cours** (mêmes fichiers), ni avec L59 ou L41 |
-| **L68** | Groupes répétables : le groupe en tableau dans une fiche existante | `RepeatableGroup.tsx` (nouveau), `SectionedFields.tsx`, `PatientDetail.tsx`, `EditPatient.tsx`, i18n | **après L67** ; jamais avec un autre lot ouvrant la fiche patient. **Jalon utilisable du chantier** |
-| **L69** | Groupes répétables : création de patient, occurrences tamponnées et rejeu ordonné | `NewPatient.tsx`, `patients.ts`, tests web | **après L68** ; **jamais avec L41 ni L42** (même `useCallback` de `NewPatient.tsx`) |
-| **L70** | Groupes répétables : export, métadonnée de groupe et colonnes de comptage | `exportContract.ts`, Edge `generate-export`, `ExportPanel.tsx` | **après L66** ; jamais avec L50 (différé) ni L53 |
+| ~~L67~~ | ~~Groupes répétables : déclarer un bloc répétable dans l’éditeur~~ | **Présent dans develop (vérifié le 2026-12-17)** ; déclaration du bloc répétable dans l'éditeur ; `SectionsEditor.tsx`, `FormPreview.tsx`, `FieldForm.tsx`, `EditorStructure.tsx`, i18n | **après L66** ; **jamais avec les correctifs UX en cours** (mêmes fichiers), ni avec L59 ou L41 |
+| ~~L68~~ | ~~Groupes répétables : le groupe en tableau dans une fiche existante~~ | **Présent dans develop (vérifié le 2026-12-17)** ; `RepeatableGroup.tsx` ; `RepeatableGroup.tsx` (nouveau), `SectionedFields.tsx`, `PatientDetail.tsx`, `EditPatient.tsx`, i18n | **après L67** ; jamais avec un autre lot ouvrant la fiche patient. **Jalon utilisable du chantier** |
+| ~~L69~~ | ~~Groupes répétables : création de patient, occurrences tamponnées et rejeu ordonné~~ | **Présent dans develop (vérifié le 2026-12-17)** ; `PendingRepeatableGroup.tsx`, tests `NewPatientRepeatableGroups` ; `NewPatient.tsx`, `patients.ts`, tests web | **après L68** ; **jamais avec L41 ni L42** (même `useCallback` de `NewPatient.tsx`) |
+| ~~L70~~ | ~~Groupes répétables : export, métadonnée de groupe et colonnes de comptage~~ | **Présent dans develop (vérifié le 2026-12-17)** ; export des groupes dans `generate-export` ; `exportContract.ts`, Edge `generate-export`, `ExportPanel.tsx` | **après L66** ; jamais avec L50 (différé) ni L53 |
 | ~~L71~~ | ~~Groupes répétables : instantané et rejeu hors-ligne~~ | **Implémenté localement, non déployé** ; migration `20260920090000_repeatable_groups_offline_replay.sql`, preuves ci-dessous | Lève la restriction hors-ligne posée par L68 ; O6/O7 restent ouverts |
-| **L72a** | Groupe répétable **en sous-section** : socle serveur (contrainte racine levée, résolution des variables d’un groupe enfant, contrôle de portée des règles) | migration additive, `template_section_field_keys`, `assert_rule_structure`, `create_encounter`, tests DB | **après L66 à L71** ; propriétaire unique des contrats serveur ; jamais avec un lot rouvrant les fonctions de L66 |
-| **L72b** | Groupe répétable en sous-section : déclaration dans l’éditeur | `SectionsEditor.tsx`, `EditorStructure.tsx`, `FormPreview.tsx`, i18n | **après L72a** ; mêmes collisions d’éditeur que L67 |
-| **L72c** | Groupe répétable en sous-section : place dans la grappe du bloc et **héritage de la visibilité** | `templateSections.ts`, `SectionedFields.tsx`, `EditPatient.tsx`, `NewPatient.tsx`, `PatientDetail.tsx` | **après L72a** ; **c’est le lot qui livre la valeur** ; jamais avec un lot ouvrant la fiche patient |
-| **L72d** | Groupe répétable en sous-section : export, clé de groupe distincte du bloc de projection | `generate-export/handler.ts`, `exportContract.ts`, tests Edge | **après L72a** ; **obligatoire avant tout export « 1 ligne / patient »** ; jamais avec L53 |
-| **L72e** | Groupe répétable en sous-section : retrait du diagnostic et sort des occurrences déjà saisies | RPC de retrait, `soft_delete_encounter`, tests DB | **après L72c** ; porte le risque du chantier, à estimer en premier |
-| **E0** | Évolution du formulaire : contrats, compatibilité et classification des changements | `docs/spec-evolution-formulaire.md`, contrats de version, données et export | **contrat documenté le 2026-09-16 ; avant E1** ; aucune migration ni implémentation |
-| **E1** | Évolution du formulaire : préparations persistantes, droits et audit | migration additive, RPC/repository de préparation, RLS/ACL, tests DB | **après E0** ; propriétaire unique des contrats serveur |
-| **E2** | Évolution du formulaire : application atomique dans la même base | migration/RPC d’application, copie des sections/champs/règles, idempotence | **après E1** ; jamais avec une autre copie de version |
-| **E3** | Évolution du formulaire : lecture/écriture compatible des dossiers existants | `patients.ts`, formulaires patients/rencontres, validation serveur, tests | **implémenté localement après E2 ; non déployé** ; jamais avec un lot modifiant les mêmes RPC patients |
-| **E4** | Évolution du formulaire : éditeur, diagnostic, aperçu et versionnage invisible | `TemplateVersionEditor.tsx`, éditeurs de structure/règles/diagnostic, i18n | **implémenté localement après E2/E3 ; non déployé ; sans preuve navigateur** ; coordonner UX-16, L59/L60 et L67 |
+| ~~L72a~~ | ~~Groupe répétable **en sous-section** : socle serveur (contrainte racine levée, résolution des variables d’un groupe enfant, contrôle de portée des règles)~~ | **Présent dans develop (vérifié le 2026-12-17)** ; migration `20260923120000_repeatable_group_subsection.sql` ; migration additive, `template_section_field_keys`, `assert_rule_structure`, `create_encounter`, tests DB | **après L66 à L71** ; propriétaire unique des contrats serveur ; jamais avec un lot rouvrant les fonctions de L66 |
+| ~~L72b~~ | ~~Groupe répétable en sous-section : déclaration dans l’éditeur~~ | **Présent dans develop (vérifié le 2026-12-17)** ; `SectionsEditor.tsx`, `EditorStructure.tsx`, `FormPreview.tsx`, i18n | **après L72a** ; mêmes collisions d’éditeur que L67 |
+| ~~L72c~~ | ~~Groupe répétable en sous-section : place dans la grappe du bloc et **héritage de la visibilité**~~ | **Présent dans develop (vérifié le 2026-12-17)** ; `RepeatableSubsection` et ses tests ; `templateSections.ts`, `SectionedFields.tsx`, `EditPatient.tsx`, `NewPatient.tsx`, `PatientDetail.tsx` | **après L72a** ; **c’est le lot qui livre la valeur** ; jamais avec un lot ouvrant la fiche patient |
+| ~~L72d~~ | ~~Groupe répétable en sous-section : export, clé de groupe distincte du bloc de projection~~ | **Présent dans develop (vérifié le 2026-12-17)** ; `repeatableSubsection_test.ts` côté Edge ; `generate-export/handler.ts`, `exportContract.ts`, tests Edge | **après L72a** ; **obligatoire avant tout export « 1 ligne / patient »** ; jamais avec L53 |
+| ~~L72e~~ | ~~Groupe répétable en sous-section : retrait du diagnostic et sort des occurrences déjà saisies~~ | **Présent dans develop (vérifié le 2026-12-17)** ; migration `20260924090000_group_block_visibility_withdrawal.sql` ; RPC de retrait, `soft_delete_encounter`, tests DB | **après L72c** ; porte le risque du chantier, à estimer en premier |
+| ~~E0~~ | ~~Évolution du formulaire : contrats, compatibilité et classification des changements~~ | **Contrat documenté le 2026-09-16** ; `docs/spec-evolution-formulaire.md`, contrats de version, données et export | **contrat documenté le 2026-09-16 ; avant E1** ; aucune migration ni implémentation |
+| ~~E1~~ | ~~Évolution du formulaire : préparations persistantes, droits et audit~~ | **Présent dans develop (vérifié le 2026-12-17)** ; migration additive, RPC/repository de préparation, RLS/ACL, tests DB | **après E0** ; propriétaire unique des contrats serveur |
+| ~~E2~~ | ~~Évolution du formulaire : application atomique dans la même base~~ | **Présent dans develop (vérifié le 2026-12-17)** ; migration/RPC d’application, copie des sections/champs/règles, idempotence | **après E1** ; jamais avec une autre copie de version |
+| ~~E3~~ | ~~Évolution du formulaire : lecture/écriture compatible des dossiers existants~~ | **Présent dans develop (vérifié le 2026-12-17)** ; `patients.ts`, formulaires patients/rencontres, validation serveur, tests | **implémenté localement après E2 ; non déployé** ; jamais avec un lot modifiant les mêmes RPC patients |
+| ~~E4~~ | ~~Évolution du formulaire : éditeur, diagnostic, aperçu et versionnage invisible~~ | **Présent dans develop (vérifié le 2026-12-17)** ; `TemplateVersionEditor.tsx`, éditeurs de structure/règles/diagnostic, i18n | **implémenté localement après E2/E3 ; non déployé ; sans preuve navigateur** ; coordonner UX-16, L59/L60 et L67 |
 | ~~E5~~ | ~~Évolution du formulaire : complétion des patients et rencontres~~ | **implémenté localement les 2026-09-17/18 ; non déployé** ; complétion, dispense de justification du propriétaire et preuve navigateur sur banc fictif | ne pas rouvrir ces fiches avec un autre lot ; hors connexion, le motif reste exigé |
 | ~~E6~~ | ~~Évolution du formulaire : exports, provenance et historique~~ | **implémenté localement le 2026-09-18 ; non déployé** ; états d’absence, dictionnaire de révisions, feuille Provenance, historique d’application | profils d’export préservés ; règle de visibilité hors périmètre de l’export |
-| **E7** | Évolution du formulaire : validation intégrée et preuves | tests DB/web, fixture 216/21/26, navigateur, documentation | **après E0 à E6** ; validation seule |
+| ~~E7~~ | ~~Évolution du formulaire : validation intégrée et preuves~~ | **Fusionné dans develop le 2026-12-16 (PR #478), non déployé en production** ; [`e7-preuves-evolution-formulaire.md`](e7-preuves-evolution-formulaire.md). Restent ouverts : critère 7 (migration sémantique explicite non implémentée), critère 13 en navigateur, une partie du critère 16 ; tests DB/web, fixture 216/21/26, navigateur, documentation | **après E0 à E6** ; validation seule |
 | ~~PAP-0~~ | ~~Formulaire papier : mesurer pages, espaces inutilisés et lisibilité~~ | **Mesuré le 2026-09-18** ([baseline](pap-0-baseline-formulaire-papier.md)) ; cas fictifs `src/test/fixtures/paperForms.ts`, banc et script de mesure, hors produit | — |
-| **PAP-1** | Formulaire papier : modèle A4 et placement déterministe par hiérarchie/type | module de layout pur, tests, `src/data/types.ts` après inspection | **après PAP-0 (mesuré)** ; réutiliser `PAPER_FORM_CASES` et vérifier les contrats partagés |
-| **PAP-2** | Formulaire papier : prévisualisation paginée et impression navigateur/PDF | `FormPreview.tsx`, écran d'impression, CSS print, tests navigateur | **après PAP-1** ; jamais avec E4, UX-16, L59, L60 ou L67 sur les mêmes surfaces |
-| **PAP-3** | Formulaire papier : réglages persistants versionnés, si retenus | migration additive éventuelle, RPC/repository, RLS/ACL, tests de concurrence | **après PAP-1** ; propriétaire unique migration/RPC/appelants |
+| ~~PAP-1~~ | ~~Formulaire papier : modèle A4 et placement déterministe par hiérarchie/type~~ | **Fusionné dans develop le 2026-12-16 (PR #476), non déployé en production** ; module de layout pur, tests, `src/data/types.ts` après inspection | **après PAP-0 (mesuré)** ; réutiliser `PAPER_FORM_CASES` et vérifier les contrats partagés |
+| ~~PAP-2~~ | ~~Formulaire papier : prévisualisation paginée et impression navigateur/PDF~~ | **Fusionné dans develop le 2026-12-16 (PR #493), non déployé en production** ; `FormPreview.tsx`, écran d'impression, CSS print, tests navigateur | **après PAP-1** ; jamais avec E4, UX-16, L59, L60 ou L67 sur les mêmes surfaces |
+| ~~PAP-3~~ | ~~Formulaire papier : réglages persistants versionnés, si retenus~~ | **Écarté le 2026-12-16 par le porteur** : les réglages papier restent temporaires (PR #495) ; migration additive éventuelle, RPC/repository, RLS/ACL, tests de concurrence | **après PAP-1** ; propriétaire unique migration/RPC/appelants |
 | **PAP-4** | Formulaire papier : réglages dans l'éditeur et validation étudiante | `TemplateVersionEditor.tsx`, `SectionsEditor.tsx`, `FieldForm.tsx`, `FormPreview.tsx`, i18n | **après PAP-2** et PAP-3 si sauvegarde ; jamais avec E4, UX-16, L59, L60 ou L67 |
-| **PAP-5** | Formulaire papier : occurrences des groupes répétables | rendu papier des groupes, pagination et tests liés à L66-L71 | **conditionnel, après L66-L71** ; ne pas créer un second contrat d'occurrences |
+| ~~PAP-5~~ | ~~Formulaire papier : occurrences des groupes répétables~~ | **Fusionné dans develop le 2026-12-16 (PR #498), non déployé en production** ; nombre d'occurrences choisi à l'impression ; rendu papier des groupes, pagination et tests liés à L66-L71 | **conditionnel, après L66-L71** ; ne pas créer un second contrat d'occurrences |
 | ~~D10~~ | ~~Purge définitive des bases de la corbeille~~ | **Livré le 2026-08-20** (`20260820210000_base_purge.sql`, Edge `purge-deleted-base`) | — |
 | ~~O0–O5~~ | ~~Saisie hors-ligne *intake-only* : création patient/rencontre et rejeu idempotent~~ | **Code livré le 2026-08-23** (migration `20260822000000_offline_intake_idempotency.sql`, `src/data/offlineIntake.ts`) | — |
-| **O6** | Preuve navigateur de la saisie hors-ligne | `e2e/offline-intake.spec.ts`, preview isolé, service worker réel | **après O0–O5 ; données fictives uniquement** |
+| ~~O6~~ | ~~Preuve navigateur de la saisie hors-ligne~~ | **Fusionné dans develop le 2026-12-16 (PR #501), non déployé en production** ; preuve locale [`o6-preuve-hors-ligne.md`](o6-preuve-hors-ligne.md), trois corrections. Preuve sur staging encore due ; `e2e/offline-intake.spec.ts`, preview isolé, service worker réel | **après O0–O5 ; données fictives uniquement** |
 | **O7** | Activation et preuve de release du mode *intake-only* | variables `VITE_OFFLINE_*`, documentation offline, preuve staging | **après O6 ; jamais sur une release clinique sans arbitrage** |
 
 > **L27 à L33 ne sont PAS parallélisables entre eux.** `FieldForm.tsx` est touché par L27, L28,
@@ -1375,6 +1375,32 @@ Le jalon utilisable est **L72c**. Deux décisions restent ouvertes et appartienn
 propriétaire : le refus serveur d’une occurrence dont le bloc parent est masqué, et le sort des
 occurrences déjà saisies quand le diagnostic est retiré — ce sont des **lignes**, pas des
 valeurs, et la confirmation de retrait de L52 ne les voit pas.
+
+## État au 2026-12-17
+
+Mise à jour après les fusions du 2026-12-16 dans `develop` (rien de cela n'est encore en
+production ; la release `develop` → `main` suit [`CONTRIBUTING.md`](../CONTRIBUTING.md)).
+Le tableau des lots ci-dessus porte le détail ; les lots marqués « présent dans develop » ont été
+vérifiés dans le code le 2026-12-17.
+
+**Livrés dans `develop` le 2026-12-16** : L34 (#472), L40 (#455), L41 (#458), L44 (#456),
+L63 (#474), L65 (#489), E7 (#478), PAP-1 (#476), PAP-2 (#493), PAP-5 (#498) et O6 (#501).
+**Écartés par le porteur** : L64 (pas de colonne « Nom complet », #491) et PAP-3 (réglages
+papier temporaires, #495).
+
+**Restent ouverts**, tous en attente d'une décision ou d'un préalable hors code :
+
+| Lot | Ce qui manque |
+|---|---|
+| **L38** | Préparé (PR #459), à fusionner seulement avant la première donnée réelle |
+| **L39** | Couvert par la persistance actuelle des brouillons (durée de 24 h, purge après enregistrement, au démarrage et au changement de compte) ; reste à le constater dans sa fiche |
+| **L50** | Différé : attend un référentiel diagnostique gouverné |
+| **L57** | Différé : attend les observations du pilote L56 |
+| **L61** | Socle prouvé localement ; parcours navigateur encore dû |
+| **E7** | Critère 7 (migration sémantique explicite, non implémentée), critère 13 en navigateur, une partie du critère 16 |
+| **PAP-4** | Réglages dans l'éditeur et validation avec les étudiants, sur le terrain |
+| **O6** | Preuve locale faite ; preuve sur staging encore due |
+| **O7** | Activation du mode *intake-only* : décision du porteur |
 
 ## Ordre suggéré — état de source au 2026-09-16
 

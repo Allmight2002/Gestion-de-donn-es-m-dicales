@@ -1,7 +1,7 @@
 # Formulaire papier compact - lots PAP-0 à PAP-5
 
 - Révision : **2026-09-18**.
-- Statut : **PAP-0 mesuré le 2026-09-18 ; PAP-1 livré le 2026-12-16 (modèle pur, sans rendu) ; PAP-2 livré le 2026-12-16 (aperçu A4 et impression navigateur) ; PAP-3 écarté le 2026-12-16 (réglages temporaires) ; PAP-4 et PAP-5 restent à réaliser**.
+- Statut : **PAP-0 mesuré le 2026-09-18 ; PAP-1 livré le 2026-12-16 (modèle pur, sans rendu) ; PAP-2 livré le 2026-12-16 (aperçu A4 et impression navigateur) ; PAP-3 écarté le 2026-12-16 (réglages temporaires) ; PAP-5 livré le 2026-12-16 (occurrences choisies à l'impression) ; PAP-4 reste à réaliser**.
 - Référence normative : [spécification du formulaire vierge imprimable](spec-formulaire-papier.md).
 - Les identifiants **PAP** appartiennent à ce chantier. Ils ne renumérotent pas les lots L, UX,
   E ou O existants.
@@ -42,7 +42,7 @@ sont **2, 6 et 13 pages** à contenu complet, sous les seuils de lisibilité de 
 | [PAP-2](#pap-2) | Prévisualisation A4 et impression navigateur | PAP-1 | Livré le 2026-12-16 ([preuves](pap-2-preuves-impression.md)) | Parcours réel, PDF de contrôle et vérification d'absence d'écriture |
 | [PAP-3](#pap-3) | Réglages de présentation persistants, si retenus | PAP-1 ; décision de persistance | **Écarté le 2026-12-16** : réglages temporaires, voir [décision](#pap-3) | Migration, RLS/ACL, concurrence, snapshot et tests |
 | [PAP-4](#pap-4) | Réglages dans l'éditeur et validation terrain | PAP-2 ; PAP-3 pour la sauvegarde | À réaliser | Tests web, PDF, impression papier et retour étudiant |
-| [PAP-5](#pap-5) | Compatibilité des groupes répétables | Contrat L66 à L71 ou équivalent stabilisé | Conditionnel | Cas d'occurrences, pagination et preuve de ressaisie |
+| [PAP-5](#pap-5) | Compatibilité des groupes répétables | Contrat L66 à L71 ou équivalent stabilisé | Livré le 2026-12-16 ([preuves](pap-5-preuves-occurrences.md)) | Cas d'occurrences, pagination et preuve de ressaisie |
 
 Ordre critique recommandé : **PAP-0 -> PAP-1 -> PAP-2 -> PAP-4**. PAP-3 s'insère entre PAP-1
 et PAP-4 si les réglages doivent être conservés au-delà de la session. PAP-5 est hors du chemin
@@ -354,6 +354,27 @@ nombre d'occurrences demandé par l'utilisateur et une autre règle documentée.
 aucune répétition ne modifie le modèle clinique. Si le contrat répétable n'est pas prêt, PAP-5
 reste explicitement conditionnel et ne bloque pas la version non répétable.
 
+**Décision et résultat du 2026-12-16.** Le responsable du produit a choisi un nombre
+d'occurrences demandé à l'impression, de 1 à 10 par bloc répétable, réglage temporaire. Chaque
+occurrence est numérotée, reprend son titre quand elle continue sur une page, et le bloc porte une
+case « Aucune occurrence ». Aucune clé n'est créée. Preuves : modèle, composant, navigateur réel et
+PDF sur un cas fictif dédié, voir [pap-5-preuves-occurrences.md](pap-5-preuves-occurrences.md). La
+ressaisie réelle reste à observer pendant l'essai étudiant (PAP-4).
+
+## Lisibilité du rendu (après PAP-5)
+
+Corrections de rendu, sans changement de sémantique (mêmes variables, options et règles) :
+
+- condition en clair : « Si « question pilote » : réponse A ou B », au lieu d'une mention générique ;
+- cases rondes pour une seule réponse, carrées pour plusieurs, mention « (plusieurs réponses) » et légende en pied de page ;
+- dates et heures en cases par chiffre (jj/mm/aaaa, hh:mm) ;
+- options courtes à la suite sur une ligne, longues listes en colonnes lues de haut en bas ;
+- ligne « Si non renseigné : » séparée des options ;
+- unité des formules temporelles traduite (`days` → « jours ») à l'affichage seulement ;
+- contrôles d'une même rangée alignés quand les libellés ou les mentions diffèrent.
+
+Tests : `src/domain/paperLayoutRendering.test.tsx` et `PaperPrintView.test.tsx`.
+
 ## Matrice de dépendances et collisions
 
 | Surface ou décision | Lots concernés | Règle de coordination |
@@ -394,7 +415,7 @@ surface déjà réservée à un autre lot.
 | PAP-2 | Non vérifié | Aucune | Aucune | Aucune | Aucune |
 | PAP-3 | Écarté le 2026-12-16 (réglages temporaires) | Sans objet | Sans objet | Sans objet | Sans objet |
 | PAP-4 | Non vérifié | Aucune | Aucune | Aucune | Aucune |
-| PAP-5 | Non vérifié | Aucune | Aucune | Aucune | Aucune |
+| PAP-5 | Livré le 2026-12-16 | `paperLayoutRepeatable.test.tsx` : 18/18 ; `PaperPrintViewRepeatable.test.tsx` : 3/3 | Chromium local, 15 PDF fictifs identiques à l'écran | Aucune | Aucune |
 
 Un lot ne passe de « À réaliser » à « validé » que lorsque la preuve correspondante est exécutée
 sur la cible annoncée. La présente intégration documentaire ne constitue ni une implémentation,

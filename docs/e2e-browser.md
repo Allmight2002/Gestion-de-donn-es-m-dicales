@@ -11,7 +11,8 @@ Variables requises pour le socle auth/rôles : `E2E_TARGET=staging`, `E2E_BASE_U
 `E2E_MEDECIN_EMAIL/PASSWORD`, `E2E_CURATEUR_EMAIL/PASSWORD` et `E2E_ADMIN_EMAIL/PASSWORD`. Les secrets
 sont injectés par l'environnement ou GitHub Actions et ne sont **jamais** écrits dans le dépôt. Une URL
 externe est refusée sans la cible explicite `staging` ; toute autre cible, notamment `production`, est
-refusée (`playwright.config.ts`).
+refusée (`playwright.config.ts`). Seule exception : `E2E_TARGET=local` avec un preview **et** un
+Supabase tous deux sur `127.0.0.1`/`localhost` (preuve locale O6 ci-dessous).
 
 ```bash
 npx playwright install chromium
@@ -37,7 +38,7 @@ incident réseau transitoire d'une régression, sans masquer une erreur locale a
 | **Modèle d'observation** | création transverse, formulaire unique sans rencontre ; régression longitudinale | contrôle manuel déployé le 2026-08-01 ; E2E dédié à ajouter |
 | **Parcours export** | UI → Edge `generate-export` → historique → téléchargement (CSV) | oui (correction lot 10) |
 | **Refus d'export** | rôle sans droit ne peut ni atteindre l'écran ni lancer d'export | oui (correction lot 10) |
-| **Saisie hors-ligne *intake-only*** | préparation du contexte → création patient/rencontre locale → rechargement → rejeu idempotent | spécification `e2e/offline-intake.spec.ts` présente ; exécution conditionnelle sur preview isolé, O6 encore à prouver |
+| **Saisie hors-ligne *intake-only*** | préparation du contexte → création patient/rencontre locale → rechargement → rejeu idempotent | `e2e/offline-intake.spec.ts` ; **preuve O6 locale verte 3/3 le 2026-12-16** ([note](o6-preuve-hors-ligne.md)) ; preuve staging encore à faire |
 | **LOT13 dédié** | révocation dynamique, indisponibilité/reconnexion Supabase, idempotence après réponse perdue, import, retry d'upload, hors-ligne historique et suppression | scénarios présents dans `e2e/lot13-complete.spec.ts`, exécutés seulement par le job staging dédié ; leur présence ne vaut pas preuve actuelle d'un run réussi |
 | **Affichage sur téléphone** | budgets de l'audit UI mobile à 360 px sur 33 écrans (voir ci-dessous) | oui, sur banc local sans serveur (`npm run e2e:mobile`), hors CI de PR |
 
@@ -137,7 +138,8 @@ de saisie nommés, nom d'un élément seul, et libellés par défaut.
   collision entre exécutions concurrentes ou rejouées, et résidu identifiable.
 - **Garde anti-production** (`assertNonProductionSupabase`) : exige `E2E_TARGET=staging` et une URL
   Supabase dont le projet est **dans l'allowlist** (staging connu, extensible via
-  `E2E_ALLOWED_PROJECT_REFS`). Toute autre cible, dont la production, provoque un **échec bruyant**.
+  `E2E_ALLOWED_PROJECT_REFS`), ou `E2E_TARGET=local` avec une URL Supabase de boucle locale. Toute
+  autre cible, dont la production, provoque un **échec bruyant**.
 - **Isolation** : chaque test est indépendant de l'ordre ; aucune donnée partagée mutable.
 - **Nettoyage** : la suppression logique du patient **est** le nettoyage du parcours patient ; en cas
   d'échec avant cette étape, `afterEach` supprime le résidu en **best-effort** via la RPC applicative
@@ -146,6 +148,22 @@ de saisie nommés, nom d'un élément seul, et libellés par défaut.
   n'y a donc rien à supprimer.
 - **Fixture requise indisponible** : le test est **marqué indisponible** (`test.skip` avec message
   explicite listant les variables manquantes), jamais compté comme un succès silencieux.
+
+### Preuve locale O6
+
+Pour rejouer la [preuve O6](o6-preuve-hors-ligne.md) sans projet cloud :
+
+1. `npx supabase start` (migrations et `supabase/seed.sql` appliqués, comptes fictifs du seed) ;
+2. construire un preview isolé : `ALLOW_OFFLINE_DEMO_BUILD=true VITE_SUPABASE_URL=http://127.0.0.1:54321
+   VITE_SUPABASE_ANON_KEY=<clé anon locale> VITE_USE_SIGNED_READ=true VITE_OFFLINE_MODE=demo
+   VITE_OFFLINE_ADMIN_ACK=true VITE_OFFLINE_INTAKE=demo npx vite build --outDir <dossier hors dépôt>`,
+   puis `npx vite preview --outDir <même dossier> --host 127.0.0.1 --port 4173` ;
+3. lancer `npx playwright test e2e/offline-intake.spec.ts` avec `E2E_TARGET=local`,
+   `E2E_BASE_URL=http://127.0.0.1:4173`, `E2E_SUPABASE_URL=http://127.0.0.1:54321`,
+   `E2E_SUPABASE_ANON_KEY`, `E2E_MEDECIN_BASE_ID` (base du seed), et les identifiants
+   `E2E_MEDECIN_*` (propriétaire), `E2E_CURATEUR_*` et `E2E_EDITEUR_*` du seed.
+
+Ce build `demo` ne doit jamais être déployé ni servi hors de la machine locale.
 
 ### Variables des parcours métier (staging)
 

@@ -263,7 +263,7 @@ export function BaseStats() {
         actions={stats.target && (
             <p className="text-xs text-slate-400">
               {t('stats.target_label')} : {stats.target}
-              {stats.targetDate ? ` · ${new Date(stats.targetDate).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'long', year: 'numeric' })}` : ''}
+              {stats.targetDate ? ` · ${new Date(`${stats.targetDate}T00:00:00`).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'long', year: 'numeric' })}` : ''}
             </p>
         )}
       >

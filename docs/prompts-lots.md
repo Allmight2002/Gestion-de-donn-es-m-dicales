@@ -91,6 +91,12 @@ dépôt. Trois clauses y reviennent volontairement à l'identique — poser les
 questions avant de commencer, l'autorisation d'aller jusqu'au bout du circuit, et
 la définition de « terminé ».
 
+## État au 2026-12-17
+
+Le résumé ci-dessous date du 2026-09-16 et n'est plus à jour : la plupart des lots qu'il liste
+sont livrés. L'état courant, avec ce qui reste ouvert, est dans
+[`lots-paralleles.md` § État au 2026-12-17](lots-paralleles.md#état-au-2026-12-17).
+
 ## État documentaire au 2026-09-16
 
 **Vérifier cet état avant de lancer un thread**, pour ne pas faire refaire du travail déjà fait.

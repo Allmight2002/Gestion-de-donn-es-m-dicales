@@ -48,4 +48,17 @@ describe('errorMessage', () => {
     expect(errorMessage({ code: 'P0001', message: 'DIAGNOSIS_BLOCK_EMPTY' }, 'Erreur'))
       .toMatch(/au moins une variable propre.*groupe répétable ne comptent pas/);
   });
+
+  // Plusieurs refus du serveur s'affichaient sans accents (« ete », « reessayer »), au milieu
+  // d'un ecran par ailleurs accentue.
+  test('les refus techniques du serveur s affichent avec leurs accents', () => {
+    expect(errorMessage({ message: 'WRITE_STALE' }, 'Erreur'))
+      .toBe('Ces données ont été modifiées entre-temps. Rechargez la page avant de réessayer.');
+    expect(errorMessage({ message: 'L69_OPERATION_MISMATCH' }, 'Erreur'))
+      .toBe('Cette occurrence est liée à une autre opération. Rechargez la fiche avant de réessayer.');
+    for (const code of ['L69_OPERATION_INCOMPLETE', 'L69_OPERATION_INVALID', 'L69_OCCURRENCE_PATIENT_NOT_FOUND',
+      'WRITE_NOT_FOUND', 'WRITE_FORBIDDEN', 'WRITE_INVALID_STATE', 'WRITE_INVALID_INPUT', 'WRITE_FAILED']) {
+      expect(errorMessage({ message: code }, 'Erreur')).not.toMatch(/\b(ete|etat|reessayer|donnees|operation|associe|confirme|parametres|etre|succes|affiche)\b/);
+    }
+  });
 });
