@@ -805,6 +805,7 @@ export const messages = {
     'import.too_many': 'Fichier trop volumineux ({n} lignes) : maximum {max}. Découpez-le en plusieurs imports.',
     'import.file_too_big': 'Fichier trop lourd : maximum {max} Mo. Réduisez-le ou découpez-le.',
     'import.progress': 'Traitement par lots : {done} / {total} lignes…',
+    'admin.field_delete_locked': 'Cette variable a déjà des valeurs : elle ne peut pas être supprimée ici. Ses valeurs restent intactes.',
     'admin.field_locked_hint':
       'Variable déjà renseignée : type, portée et caractère requis sont figés.',
     'admin.field_locked_hint_details': 'Restent modifiables : nom interne (les valeurs suivent), libellé, consigne, valeur proposée, section et options. Pour changer type, portée, caractère requis, types de rencontre, bornes ou formule, créez une nouvelle version.',

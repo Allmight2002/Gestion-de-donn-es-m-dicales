@@ -805,6 +805,7 @@ export const messages = {
     'import.too_many': 'File too large ({n} rows): maximum {max}. Split it into several imports.',
     'import.file_too_big': 'File too heavy: maximum {max} MB. Reduce or split it.',
     'import.progress': 'Batch processing: {done} / {total} rows…',
+    'admin.field_delete_locked': 'This variable already has values, so it can’t be deleted here. Its values are kept.',
     'admin.field_locked_hint':
       'Variable with data: type, scope and required flag are fixed.',
     'admin.field_locked_hint_details': 'Still editable: key (values follow), label, guidance, suggested value, section and options. To change type, scope, required, encounter types, bounds or formula, create a new version.',

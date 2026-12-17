@@ -660,7 +660,9 @@ describe('TemplateVersionEditor — relecture perdue apres un deplacement', () =
       if (appels > 1) {
         throw { code: '57014', message: 'canceling statement due to statement timeout', details: null, hint: null };
       }
-      return premiere(versionId);
+      // Une seconde variable de Clinique : « Descendre » agit dans la section affichee.
+      const loaded = await premiere(versionId);
+      return { ...loaded, fields: [...loaded.fields, makeField({ id: 'field-3', fieldKey: 'pouls', label: 'Pouls', displayOrder: 3 })] };
     });
     renderEditor({ ...repo, getVersion, reorderFields } as unknown as TemplateRepository);
 
