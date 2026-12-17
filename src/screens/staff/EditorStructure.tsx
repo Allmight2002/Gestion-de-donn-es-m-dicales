@@ -69,6 +69,19 @@ export function editorGroups(
   return [...result, ...groups.values()];
 }
 
+/**
+ * Voisine d'une variable pour « Monter » / « Descendre » : la variable precedente ou suivante
+ * DANS SON GROUPE affiche (section, sous-section ou rubrique commune). `null` en tete ou en
+ * fin de groupe, ou si la variable n'est dans aucun groupe.
+ */
+export function stepNeighbor(groups: readonly EditorGroup[], fieldId: string, delta: -1 | 1): string | null {
+  for (const group of groups) {
+    const index = group.fields.findIndex((field) => field.id === fieldId);
+    if (index >= 0) return group.fields[index + delta]?.id ?? null;
+  }
+  return null;
+}
+
 export function EditorStructure({ groups, activeKey, onSelect, displayedFields, allFields, editable, busy,
   canReorder, onOpen, onMove, onStep, onDelete, onDrop, onRules, ruleCount, context, narrow = false,
   inUseDeletable = false,
@@ -100,6 +113,15 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
   const [childScroller, childEdges] = useOverflowEdges<HTMLDivElement>();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [dragId, setDragId] = useState<string | null>(null);
+  // Une variable deja renseignee ne se supprime pas ici (« Modifier le formulaire ») : un
+  // bouton simplement desactive ne disait rien, l'appui semblait ignore. L'appui affiche
+  // desormais la raison sous la ligne.
+  const [lockedNoticeId, setLockedNoticeId] = useState<string | null>(null);
+  const deleteLocked = (field: TemplateField) => Boolean(field.inUse && !inUseDeletable);
+  const requestDelete = (field: TemplateField) => {
+    if (deleteLocked(field)) setLockedNoticeId(field.id);
+    else onDelete(field);
+  };
   const active = groups.find((group) => group.key === activeKey);
   // Index construits UNE fois par rendu de liste. Recherchés ligne par ligne, `groupOf`,
   // `pathOf` et le rang coûtaient chacun un parcours complet : sur 216 lignes, la sous-vue
@@ -146,8 +168,6 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
     for (const group of groups) for (const field of group.fields) index.set(field.id, group);
     return index;
   }, [groups]);
-  const rankByFieldId = useMemo(
-    () => new Map(allFields.map((field, index) => [field.id, index])), [allFields]);
   const pathOf = (group: EditorGroup) => pathByKey.get(group.key) ?? group.label;
   const groupOf = (field: TemplateField) => groupByFieldId.get(field.id);
   const children = childrenByParent.get(activeKey) ?? [];
@@ -221,9 +241,11 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
   const reorderMode = narrow && editable && reordering;
   const rowGrid = !narrow ? 'grid-cols-[minmax(0,1fr)_4rem_2.5rem_auto] sm:grid-cols-[minmax(0,1fr)_6rem_5rem_auto]'
     : reorderMode ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_2.75rem_2.75rem]';
-  const stepButtons = (field: TemplateField, index: number) => <>
-    <button type="button" className="icon-button" disabled={busy || !canReorder || index === 0} aria-label={`${t('admin.move_up')} · ${field.label}`} onClick={() => onStep(field.id, -1)}><ArrowUp size={16} aria-hidden /></button>
-    <button type="button" className="icon-button" disabled={busy || !canReorder || index === allFields.length - 1} aria-label={`${t('admin.move_down')} · ${field.label}`} onClick={() => onStep(field.id, 1)}><ArrowDown size={16} aria-hidden /></button>
+  // Les fleches suivent l'ordre de la section affichee : la premiere variable d'une section ne
+  // monte pas, la derniere ne descend pas, quelle que soit sa place dans la liste complete.
+  const stepButtons = (field: TemplateField) => <>
+    <button type="button" className="icon-button" disabled={busy || !canReorder || !stepNeighbor(groups, field.id, -1)} aria-label={`${t('admin.move_up')} · ${field.label}`} onClick={() => onStep(field.id, -1)}><ArrowUp size={16} aria-hidden /></button>
+    <button type="button" className="icon-button" disabled={busy || !canReorder || !stepNeighbor(groups, field.id, 1)} aria-label={`${t('admin.move_down')} · ${field.label}`} onClick={() => onStep(field.id, 1)}><ArrowDown size={16} aria-hidden /></button>
     <button type="button" className="icon-button" disabled={busy || !canReorder} onClick={() => onMove(field)} aria-label={`${t('admin.move_variable')} · ${field.label}`}><MoveVertical size={16} aria-hidden /></button>
   </>;
   return <div className="grid items-start gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -297,7 +319,6 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
         <div role="rowgroup" className="divide-y divide-slate-100">
           {visibleFields.map((field) => {
             const group = groupOf(field);
-            const index = rankByFieldId.get(field.id) ?? -1;
             return <div key={field.id} id={`template-field-${field.id}`} role="row"
               draggable={editable && canReorder && !busy} onDragStart={() => setDragId(field.id)}
               onDragOver={editable && canReorder && !busy ? (event) => event.preventDefault() : undefined}
@@ -318,9 +339,9 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
                     « ⋯ » les rend a la demande, comme les autres listes (D9). */}
                 <div role="cell" className={narrow ? 'flex items-center justify-end gap-0.5' : 'flex max-w-[5.5rem] flex-wrap items-center gap-0.5 sm:max-w-none sm:flex-nowrap sm:gap-1'}>
                   {editable && (!narrow ? <>
-                    {stepButtons(field, index)}
-                    <button type="button" className="icon-button text-red-600" disabled={busy || (field.inUse && !inUseDeletable)} aria-label={`${t('admin.delete')} · ${field.label}`} title={field.inUse && !inUseDeletable ? t('admin.field_locked_hint') : t('admin.delete')} onClick={() => onDelete(field)}><Trash2 size={16} aria-hidden /></button>
-                  </> : reorderMode ? stepButtons(field, index) : (
+                    {stepButtons(field)}
+                    <button type="button" className={`icon-button text-red-600${deleteLocked(field) ? ' opacity-50' : ''}`} disabled={busy} aria-disabled={deleteLocked(field) || undefined} aria-label={`${t('admin.delete')} · ${field.label}`} title={deleteLocked(field) ? t('admin.field_delete_locked') : t('admin.delete')} onClick={() => requestDelete(field)}><Trash2 size={16} aria-hidden /></button>
+                  </> : reorderMode ? stepButtons(field) : (
                     <Menu
                       triggerLabel={`${t('common.actions')} · ${field.label}`}
                       triggerClassName="icon-button h-11 w-11"
@@ -330,15 +351,18 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
                       <MenuItem onSelect={() => onMove(field)} disabled={busy || !canReorder}>
                         <MoveVertical size={16} aria-hidden /> {t('admin.move_variable')}
                       </MenuItem>
-                      <MenuItem onSelect={() => onDelete(field)} disabled={busy || (field.inUse && !inUseDeletable)}
+                      <MenuItem onSelect={() => requestDelete(field)} disabled={busy}
                         className="btn-ghost w-full justify-start text-red-600">
                         <Trash2 size={16} aria-hidden /> {t('admin.delete')}
                       </MenuItem>
-                      {field.inUse && !inUseDeletable && <p className="px-3 pb-1 text-xs text-slate-500">{t('admin.field_locked_hint')}</p>}
+                      {field.inUse && !inUseDeletable && <p className="px-3 pb-1 text-xs text-slate-500">{t('admin.field_delete_locked')}</p>}
                     </Menu>
                   ))}
                 </div>
               </div>
+              {lockedNoticeId === field.id && deleteLocked(field) && (
+                <p role="status" className="mt-1 text-xs text-amber-800 dark:text-amber-300">{t('admin.field_delete_locked')}</p>
+              )}
             </div>;
           })}
         </div>

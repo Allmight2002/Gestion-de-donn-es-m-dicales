@@ -28,7 +28,7 @@ import { Menu, MenuItem } from '../../components/Menu';
 import { useTopBar } from '../../components/TopBar';
 import { useNarrowViewport } from '../../lib/useNarrowViewport';
 import { overflowFadeClass, useOverflowEdges } from '../../lib/useOverflowEdges';
-import { EditorStructure, editorGroups, type EditorGroup } from './EditorStructure';
+import { EditorStructure, editorGroups, stepNeighbor, type EditorGroup } from './EditorStructure';
 import { foldForSearch } from '../../lib/searchText';
 
 interface Loaded {
@@ -562,10 +562,15 @@ export function TemplateVersionEditor({
 
   function moveField(fieldId: string, delta: -1 | 1) {
     if (!data || editing) return;
+    // Monter/descendre agit dans la SECTION affichee : la voisine est celle du meme groupe,
+    // pas celle de la liste complete. A la frontiere d'une section, la voisine globale vit
+    // ailleurs : l'echange ne changeait alors rien a l'ecran.
+    const neighborId = stepNeighbor(groups, fieldId, delta);
+    if (!neighborId) return;
     const reordered = [...data.fields];
     const from = reordered.findIndex((field) => field.id === fieldId);
-    const to = from + delta;
-    if (from < 0 || to < 0 || to >= reordered.length) return;
+    const to = reordered.findIndex((field) => field.id === neighborId);
+    if (from < 0 || to < 0) return;
     [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
     void run(() => repo.reorderFields(version.id, reordered.map((field) => field.id)));
   }

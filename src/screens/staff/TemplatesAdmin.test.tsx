@@ -409,10 +409,13 @@ describe('TemplateVersionEditor (brouillon)', () => {
     expect(screen.getByRole('button', { name: 'Monter · Code patient' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Descendre · Code patient' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Déplacer · Code patient' })).toBeInTheDocument();
-    // Une variable deja utilisee ne se supprime pas, et l'ecran le dit au lieu de le subir.
+    // Une variable deja utilisee ne se supprime pas, et l'ecran le dit au lieu de le subir :
+    // l'appui affiche la raison sous la ligne, au lieu d'un bouton inerte.
     const remove = screen.getByRole('button', { name: 'Supprimer · Code patient' });
-    expect(remove).toBeDisabled();
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
     expect(remove).toHaveAttribute('title', expect.stringMatching(/./));
+    await userEvent.click(remove);
+    expect(await screen.findByText(/a déjà des valeurs : elle ne peut pas être supprimée ici/)).toHaveAttribute('role', 'status');
   });
 });
 
