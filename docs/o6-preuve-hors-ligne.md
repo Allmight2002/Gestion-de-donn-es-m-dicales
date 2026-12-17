@@ -57,6 +57,12 @@ aucune ligne pour la saisie détruite à la déconnexion ni pour la création re
 3. **Accents manquants** dans les libellés français du Centre de synchronisation et de la
    confirmation de déconnexion.
 
+4. **« Saisie hors-ligne prête » pouvait précéder la mise en cache de l'application** (trouvé
+   le 2026-12-17 en rejouant ce scénario) : sans instantané hors ligne, l'écran ne vérifiait pas
+   que l'application elle-même était prête, et un rechargement hors ligne pouvait échouer. La
+   vérification est maintenant faite aussi pour la saisie seule (`BaseHomeIntakeReadiness.test.tsx`) ;
+   le scénario repasse à 3/3.
+
 ## Remarques non corrigées
 
 - Hors-ligne, le fil d'Ariane reste sur « Chargement… ».

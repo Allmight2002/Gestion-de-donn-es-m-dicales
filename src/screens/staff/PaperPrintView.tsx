@@ -5,6 +5,7 @@ import { useI18n } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import type { TemplateField, TemplateSection, TemplateVersion, ValidationRule } from '../../data/types';
 import { sectionLabel } from '../../domain/templateSections';
+import { paperLabels } from '../../domain/paperLabels';
 import {
   MAX_PAPER_OCCURRENCES,
   PAPER_TYPOGRAPHY as TYPO,
@@ -36,7 +37,6 @@ import { ARUCO_4X4_250, type MarkerSpec } from '../../domain/paperScan';
 // navigateur.
 
 const MM = (value: number) => `${value}mm`;
-const PT = (value: number) => `${value}pt`;
 
 /** Nom de fichier propose par le navigateur : nom du formulaire, version, langue (spec §3). */
 export function paperFileName(templateName: string | null | undefined, versionNumber: number, lang: string): string {
@@ -51,6 +51,8 @@ export function paperFileName(templateName: string | null | undefined, versionNu
     .slice(0, 60);
   return `${slug || 'formulaire'}-v${versionNumber}-${lang}`;
 }
+
+export { conditionText } from '../../domain/paperLabels';
 
 export interface PaperPrintViewProps {
   version: TemplateVersion;
@@ -76,11 +78,7 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
   const [withMarkers, setWithMarkers] = useState(false);
   const backRef = useRef<HTMLButtonElement>(null);
 
-  const labels = useMemo(() => ({
-    yes: t('common.yes'),
-    no: t('common.no'),
-    missingReason: (code: string) => t(`missing.${code}` as MessageKey),
-  }), [t]);
+  const labels = useMemo(() => paperLabels(t, fields), [t, fields]);
   const markedSettings = useMemo<MarkedLayoutSettings>(() => ({
     scope,
     density,
@@ -274,6 +272,12 @@ function PageFrame({ geometry, title, pageNumber, pageCount, versionNumber, lang
       </div>
       <div className="paper-footer" style={{ ...band, top: MM(geometry.heightMm - geometry.marginMm - geometry.footerMm), height: MM(geometry.footerMm) }}>
         <span>{t('paper.footer')}</span>
+        {/* Legende des marques (spec §10) : ronde = une seule reponse, carree = plusieurs. */}
+        <span className="paper-legend" data-paper-legend>
+          <span className="paper-legend-item"><Box round small />{t('paper.legend_single')}</span>
+          <span className="paper-legend-item"><Box small />{t('paper.legend_multiple')}</span>
+          <span className="paper-legend-item">* {t('paper.legend_required')}</span>
+        </span>
         <span data-paper-page-label>{t('paper.page').replace('{page}', String(pageNumber)).replace('{total}', String(pageCount))}</span>
       </div>
     </>
@@ -316,7 +320,7 @@ function Heading({ heading, metrics }: { heading: PaperHeading; metrics: Readonl
   // vierge rendue telle quelle ne distingue pas « aucune » de « oublie ».
   const repeatableLine = !isOccurrence && heading.repeatable && heading.occurrenceCount !== null;
   const conditionalNote = !isOccurrence && heading.conditional;
-  const titleMm = heading.heightMm - (conditionalNote ? TYPO.noteLineMm : 0) - (repeatableLine ? metrics.checkRowMm : 0);
+  const titleMm = heading.heightMm - (conditionalNote ? TYPO.noteLineMm * Math.max(1, heading.conditionLines) : 0) - (repeatableLine ? metrics.checkRowMm : 0);
   return (
     <div
       className={`paper-heading paper-heading-${heading.level}`}
@@ -327,7 +331,9 @@ function Heading({ heading, metrics }: { heading: PaperHeading; metrics: Readonl
     >
       <div className="paper-heading-title" style={{ height: MM(titleMm), lineHeight: MM(titleMm) }}>{label}</div>
       {conditionalNote && (
-        <div className="paper-note" style={{ height: MM(TYPO.noteLineMm), lineHeight: MM(TYPO.noteLineMm) }}>{t('paper.block_conditional')}</div>
+        <div className="paper-note paper-condition" style={{ height: MM(TYPO.noteLineMm * Math.max(1, heading.conditionLines)), lineHeight: MM(TYPO.noteLineMm) }}>
+          {heading.conditionNote ?? t('paper.block_conditional')}
+        </div>
       )}
       {repeatableLine && (
         <div className="paper-repeatable" data-paper-repeatable style={{ height: MM(metrics.checkRowMm) }}>
@@ -339,20 +345,74 @@ function Heading({ heading, metrics }: { heading: PaperHeading; metrics: Readonl
   );
 }
 
-function Box() {
-  return <span className="paper-box" style={{ width: MM(TYPO.boxMm), height: MM(TYPO.boxMm), marginRight: MM(TYPO.boxGapMm) }} aria-hidden />;
+/** Case a cocher : ronde pour une seule reponse, carree pour plusieurs (legende en pied de page). */
+function Box({ round = false, small = false }: { round?: boolean; small?: boolean }) {
+  const size = small ? TYPO.boxMm * 0.75 : TYPO.boxMm;
+  return (
+    <span
+      className={`paper-box${round ? ' paper-box-round' : ''}`}
+      style={{ width: MM(size), height: MM(size), marginRight: MM(small ? 1 : TYPO.boxGapMm) }}
+      aria-hidden
+    />
+  );
 }
 
-function CheckGrid({ labels, columns, rowMm, small }: { labels: string[]; columns: number; rowMm: number; small?: boolean }) {
+/** Cases d'une liste, dans la disposition calculee par le modele (suite, rangees ou colonnes). */
+function OptionMarks({ labels, cell, rowMm, round }: { labels: string[]; cell: Pick<PaperCell, 'optionFlow' | 'optionColumns' | 'optionRowLines'>; rowMm: number; round: boolean }) {
   if (labels.length === 0) return null;
+  if (cell.optionFlow === 'flow') {
+    return (
+      <div className="paper-check-flow" style={{ columnGap: MM(TYPO.flowGapMm), height: MM(rowMm) }}>
+        {labels.map((label, index) => <span key={`${index}-${label}`} className="paper-check"><Box round={round} />{label}</span>)}
+      </div>
+    );
+  }
+  const rows = Math.max(1, cell.optionRowLines.length);
+  const columns = Math.max(1, cell.optionColumns);
   return (
-    <div className="paper-check-grid" style={{ gridTemplateColumns: `repeat(${Math.max(1, columns)}, minmax(0, 1fr))`, gridAutoRows: MM(rowMm) }}>
+    <div
+      className="paper-check-grid"
+      style={{
+        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+        gridTemplateRows: cell.optionRowLines.map((lines) => MM(rowMm + Math.max(0, lines - 1) * TYPO.labelLineMm)).join(' '),
+        gridAutoFlow: cell.optionFlow === 'columns' ? 'column' : 'row',
+        columnGap: MM(TYPO.columnGapMm),
+      }}
+      data-rows={rows}
+    >
       {labels.map((label, index) => (
-        <span key={`${index}-${label}`} className="paper-check" style={small ? { fontSize: PT(TYPO.notePt) } : undefined}>
-          <Box />{label}
+        <span key={`${index}-${label}`} className="paper-check paper-check-wrap" style={{ minHeight: MM(rowMm) }}>
+          <Box round={round} /><span className="paper-check-label">{label}</span>
         </span>
       ))}
     </div>
+  );
+}
+
+/** Ligne « Si non renseigne : □ Non fait □ Inconnu », distincte des reponses. */
+function ReasonLine({ prefix, labels, rowMm, lines }: { prefix: string; labels: string[]; rowMm: number; lines: number }) {
+  if (labels.length === 0) return null;
+  return (
+    <div className="paper-reasons" data-paper-reasons style={{ columnGap: MM(TYPO.flowGapMm), height: MM(rowMm * Math.max(1, lines)), lineHeight: MM(rowMm) }}>
+      <span className="paper-reasons-prefix">{prefix}</span>
+      {labels.map((label, index) => <span key={`${index}-${label}`} className="paper-check"><Box />{label}</span>)}
+    </div>
+  );
+}
+
+/** Cases a chiffres d'une date ou d'une heure : un chiffre par case, l'ordre imprime dedans. */
+function Comb({ groups, separator }: { groups: string[][]; separator: string }) {
+  return (
+    <span className="paper-comb">
+      {groups.map((group, groupIndex) => (
+        <span key={groupIndex} className="paper-comb-group">
+          {groupIndex > 0 && <span className="paper-comb-sep" style={{ width: MM(TYPO.combSepMm) }}>{separator}</span>}
+          {group.map((letter, index) => (
+            <span key={index} className="paper-comb-cell" style={{ width: MM(TYPO.combCellMm) }}>{letter}</span>
+          ))}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -364,48 +424,48 @@ function Cell({ cell, topMm, geometry, metrics }: { cell: PaperCell; topMm: numb
       {cell.label}
       {cell.required && <span aria-hidden> *</span>}
       {cell.part !== null && cell.part > 1 && ` ${t('paper.continued')}`}
+      {cell.multiple && <span className="paper-label-hint"> {t('paper.multiple_hint')}</span>}
     </span>
   );
   const unit = cell.unit ? <span className="paper-unit">{cell.unit}</span> : null;
+  const day = t('paper.comb_day');
+  const month = t('paper.comb_month');
+  const year = t('paper.comb_year');
+  const dateComb = <Comb groups={[[day, day], [month, month], [year, year, year, year]]} separator="/" />;
+  const timeComb = <Comb groups={[[t('paper.comb_hour'), t('paper.comb_hour')], [t('paper.comb_minute'), t('paper.comb_minute')]]} separator=":" />;
 
   let control: ReactNode = null;
-  let controlMm = 0;
   switch (cell.presentation) {
     case 'short_entry': {
-      const hint = cell.type === 'date' ? t('paper.hint_date')
-        : cell.type === 'time' ? t('paper.hint_time')
-          : cell.type === 'datetime' ? `${t('paper.hint_date')}   ${t('paper.hint_time')}`
-            : '';
-      controlMm = metrics.writingLineMm;
+      // Date et heure : cases a chiffres ; nombre : ligne qui occupe la place restante.
+      const entry = cell.type === 'date' ? dateComb
+        : cell.type === 'time' ? timeComb
+          : cell.type === 'datetime' ? <span className="paper-comb-pair" style={{ gap: MM(TYPO.combGapMm) }}>{dateComb}{timeComb}</span>
+            : <span className="paper-short-line" style={{ minWidth: MM(TYPO.shortControlMm[cell.type] ?? TYPO.shortControlMm.number ?? 24) }} />;
+      const isLine = cell.type !== 'date' && cell.type !== 'time' && cell.type !== 'datetime';
       control = (
-        <span className="paper-short">
-          <span className="paper-short-box" style={{ width: MM(TYPO.shortControlMm[cell.type] ?? TYPO.shortControlMm.number ?? 24), height: MM(controlMm) }}>
-            {hint && <span className="paper-hint">{hint}</span>}
-          </span>
+        <span className={`paper-short${isLine ? ' paper-short-fill' : ''}`} style={{ height: MM(metrics.writingLineMm) }}>
+          {entry}
           {unit}
         </span>
       );
       break;
     }
     case 'calculated':
-      controlMm = metrics.checkRowMm;
       control = (
-        <span className="paper-short">
-          <span className="paper-calculated" style={{ width: MM(TYPO.calculatedControlMm), height: MM(controlMm) }}>{t('paper.calculated')}</span>
+        <span className="paper-short" style={{ height: MM(metrics.checkRowMm) }}>
+          <span className="paper-calculated" style={{ width: MM(TYPO.calculatedControlMm), height: MM(metrics.checkRowMm) }}>{t('paper.calculated')}</span>
           {unit}
         </span>
       );
       break;
     case 'yes_no':
-      controlMm = Math.ceil(2 / Math.max(1, cell.optionColumns)) * metrics.checkRowMm;
-      control = <CheckGrid labels={[t('common.yes'), t('common.no')]} columns={cell.inline ? 2 : cell.optionColumns} rowMm={metrics.checkRowMm} />;
+      control = <OptionMarks labels={[t('common.yes'), t('common.no')]} cell={cell} rowMm={metrics.checkRowMm} round />;
       break;
     case 'choices':
-      controlMm = Math.ceil(cell.options.length / Math.max(1, cell.optionColumns)) * metrics.checkRowMm;
-      control = <CheckGrid labels={cell.options.map((option) => option.label)} columns={cell.optionColumns} rowMm={metrics.checkRowMm} />;
+      control = <OptionMarks labels={cell.options.map((option) => option.label)} cell={cell} rowMm={metrics.checkRowMm} round={!cell.multiple} />;
       break;
     case 'terminology':
-      controlMm = cell.answerLines * metrics.writingLineMm;
       control = Array.from({ length: cell.answerLines }, (_, index) => (
         <div key={index} className="paper-terminology" style={{ height: MM(metrics.writingLineMm) }}>
           <span>{t('paper.code')} :</span><span className="paper-blank" style={{ flex: '0 0 30%' }} />
@@ -414,18 +474,20 @@ function Cell({ cell, topMm, geometry, metrics }: { cell: PaperCell; topMm: numb
       ));
       break;
     case 'writing_lines':
-      controlMm = cell.answerLines * metrics.writingLineMm;
       control = Array.from({ length: cell.answerLines }, (_, index) => (
         <div key={index} className="paper-writing-line" style={{ height: MM(metrics.writingLineMm) }} />
       ));
       break;
   }
 
+  // Une question sans regle ni type reserve n'a pas de mention ; sinon la mention vient du
+  // modele, en clair. Repli generique pour un modele construit sans mention (client ancien).
   const condition = cell.conditions.filter((entry) => entry !== 'block_rule');
   const conditionNote = condition.length === 0 ? null
-    : condition.length > 1 ? t('paper.if_answer_and_type')
-      : condition[0] === 'rule' ? t('paper.if_answer') : t('paper.if_type');
+    : cell.conditionNote ?? (condition.length > 1 ? t('paper.if_answer_and_type')
+      : condition[0] === 'rule' ? t('paper.if_answer') : t('paper.if_type'));
   const reasons = cell.missingReasons.map((code) => t(`missing.${code}` as MessageKey));
+  const inlineFill = cell.presentation === 'short_entry' && cell.type !== 'date' && cell.type !== 'time' && cell.type !== 'datetime';
 
   return (
     <div
@@ -434,6 +496,7 @@ function Cell({ cell, topMm, geometry, metrics }: { cell: PaperCell; topMm: numb
       data-presentation={cell.presentation}
       data-part={cell.part ?? undefined}
       data-occurrence={cell.occurrence ?? undefined}
+      data-inline={cell.inline ? 'true' : undefined}
       style={{
         top: MM(topMm),
         left: MM(cell.startUnit * geometry.unitMm),
@@ -444,15 +507,22 @@ function Cell({ cell, topMm, geometry, metrics }: { cell: PaperCell; topMm: numb
       }}
     >
       {cell.inline ? (
-        <div className="paper-inline" style={{ minHeight: MM(Math.max(TYPO.labelLineMm, controlMm)) }}>
+        // Libelle et reponse sur la meme ligne de base ; des pointilles relient le libelle a des
+        // cases placees a droite, une ligne de nombre occupe la place restante.
+        <div className="paper-inline" style={{ height: MM(Math.max(TYPO.labelLineMm, cell.presentation === 'short_entry' ? metrics.writingLineMm : metrics.checkRowMm)) }}>
           {label}
+          {!inlineFill && <span className="paper-leader" aria-hidden />}
           {control}
         </div>
       ) : label}
       {cell.description && <div className="paper-description">{cell.description}</div>}
-      {conditionNote && <div className="paper-note" style={{ height: MM(TYPO.noteLineMm), lineHeight: MM(TYPO.noteLineMm) }}>{conditionNote}</div>}
-      {!cell.inline && control !== null && <div className="paper-control">{control}</div>}
-      {reasons.length > 0 && <CheckGrid labels={reasons} columns={cell.reasonColumns} rowMm={metrics.checkRowMm} small />}
+      {conditionNote && (
+        <div className="paper-note paper-condition" style={{ height: MM(TYPO.noteLineMm * Math.max(1, cell.conditionLines)), lineHeight: MM(TYPO.noteLineMm) }}>{conditionNote}</div>
+      )}
+      {!cell.inline && control !== null && (
+        <div className="paper-control" style={cell.alignMm > 0 ? { marginTop: MM(cell.alignMm) } : undefined}>{control}</div>
+      )}
+      <ReasonLine prefix={t('paper.reasons_prefix')} labels={reasons} rowMm={metrics.checkRowMm} lines={cell.reasonLines} />
     </div>
   );
 }

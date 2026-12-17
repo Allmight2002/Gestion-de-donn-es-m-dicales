@@ -23,6 +23,7 @@ import {
   type PaperScope,
 } from './paperLayout';
 import type { MarkerSpec, RectMm } from './paperScan';
+import type { PaperLayoutLabels } from './paperLabels';
 
 export type PaperLocale = 'fr' | 'en';
 export type MarkedOrientation = 'portrait' | 'landscape';
@@ -46,11 +47,8 @@ export const CROP_PAD_MM = 1.5;
 /** Resolution des decoupes envoyees au lecteur. */
 export const CROP_PX_PER_MM = 8;
 
-export interface PaperLabels {
-  yes: string;
-  no: string;
-  missingReason(code: string): string;
-}
+/** Libelles imprimes : a construire avec `paperLabels` (src/domain/paperLabels.ts) des deux cotes. */
+export type PaperLabels = PaperLayoutLabels;
 
 export interface MarkedLayoutSettings {
   scope: PaperScope;

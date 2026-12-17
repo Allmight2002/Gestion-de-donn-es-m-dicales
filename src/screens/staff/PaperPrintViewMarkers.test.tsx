@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { paperFormCase } from '../../test/fixtures/paperForms';
 import { buildMarkedDocument, pageMarkers } from '../../domain/paperReading';
+import { loadPaperLabels } from '../../domain/paperLabels';
 import { PaperPrintView } from './PaperPrintView';
 
 const entry = paperFormCase('moyen');
@@ -46,7 +47,8 @@ describe('formulaire papier avec reperes', () => {
     const model = buildMarkedDocument(
       { fields: entry.fields, sections: entry.sections, rules: entry.rules, commonLayout: entry.version.commonLayout ?? null },
       settings,
-      { yes: 'Oui', no: 'Non', missingReason: (code) => code },
+      // Libelles de la relecture en curation : la feuille imprimee doit etre celle qu'elle reconstruit.
+      (await loadPaperLabels(entry.fields)).fr,
     );
     const pages = [...document.querySelectorAll<HTMLElement>('.paper-print-root [data-paper-page]')];
     expect(pages).toHaveLength(model.pages.length);

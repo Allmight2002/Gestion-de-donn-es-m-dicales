@@ -10,6 +10,7 @@ import { usePaperReadingRepository } from '../../data/RepositoryProvider';
 import type { ProposalOutcome, ReviewStatus } from '../../data/paperReading';
 import type { DraftEncounter } from '../../data/curation';
 import type { TemplateCommonLayout, TemplateField, TemplateSection, ValidationRule } from '../../data/types';
+import { loadPaperLabels } from '../../domain/paperLabels';
 import { candidateLayouts, type MarkedLayout, type PaperLabels, type PaperLocale } from '../../domain/paperReading';
 import { displayOptionValue } from '../../domain/fieldOptions';
 import { missingCodeOf } from '../../domain/validation';
@@ -44,7 +45,7 @@ export interface PaperReadingPanelProps {
   /** Injectable pour les tests : preparation de la photo dans le navigateur. */
   preparePhoto?(photo: Blob, layouts: readonly MarkedLayout[]): Promise<{ ok: true; page: PreparedPage } | { ok: false; reason: PaperPhotoFailure }>;
   /** Injectable pour les tests : libelles imprimes par langue. */
-  loadLabels?(): Promise<Record<PaperLocale, PaperLabels>>;
+  loadLabels?(fields: readonly TemplateField[]): Promise<Record<PaperLocale, PaperLabels>>;
 }
 
 interface Row {
@@ -65,19 +66,6 @@ const KNOWN_REASONS = new Set([
   'annee_ambigue', 'case_inattendue', 'case_inconnue', 'contradiction', 'date_impossible', 'desaccord',
   'ecrit_hors_case', 'format', 'heure_impossible', 'hors_bornes', 'illisible', 'lecture_manquante', 'plusieurs_cases',
 ]);
-
-async function defaultLabels(): Promise<Record<PaperLocale, PaperLabels>> {
-  const [fr, en] = await Promise.all([import('../../i18n/messages.fr'), import('../../i18n/messages.en')]);
-  const labels = (dictionary: Record<string, string>): PaperLabels => ({
-    yes: dictionary['common.yes'],
-    no: dictionary['common.no'],
-    missingReason: (code) => dictionary[`missing.${code}`] ?? code,
-  });
-  return {
-    fr: labels(fr.messages as unknown as Record<string, string>),
-    en: labels(en.messages as unknown as Record<string, string>),
-  };
-}
 
 async function defaultPrepare(photo: Blob, layouts: readonly MarkedLayout[]) {
   const { preparePaperPhoto } = await import('../../lib/paperPhoto');
@@ -167,7 +155,7 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
       if (!url) throw new Error(t('paperread.photo_unavailable'));
       props.onDocumentRead?.(selected);
       const photo = await (await fetch(url)).blob();
-      const labels = await (props.loadLabels ?? defaultLabels)();
+      const labels = await (props.loadLabels ?? loadPaperLabels)(fields);
       const layouts = candidateLayouts({ fields, sections, rules, commonLayout: commonLayout ?? null }, labels);
       const prepared = await (props.preparePhoto ?? defaultPrepare)(photo, layouts);
       if (!prepared.ok) {
