@@ -117,6 +117,11 @@ export function BaseHome() {
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  // Recherche, tri et page relisent la MEME base : l'ecran reste en place (focus, menu ouvert,
+  // position) et seule la liste se signale occupee. Le squelette pleine page remontait tout
+  // l'ecran a chaque relecture : le clavier et le lecteur d'ecran repartaient du haut.
+  const [refreshing, setRefreshing] = useState(false);
+  const loadedFor = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // UX-12 : un echec de chargement n'est pas une base inexistante. Les deux etats sont
   // distingues ici pour ne jamais transformer une panne en « page introuvable ».
@@ -135,8 +140,12 @@ export function BaseHome() {
   const intakeEnabled = isOfflineIntakeEnabled();
   const pendingIntakes = useIntakeQueue(id);
   const [intakeMeta, setIntakeMeta] = useState<OfflineIntakeMeta | null>(null);
-  // La coquille ne se verifie que la ou une disponibilite hors-ligne est annoncee.
-  const { readiness: shellReadiness, checking: shellChecking, check: shellCheck } = useAppShellReadiness(isOfflineEnabled() && cachedMeta !== null);
+  // La coquille ne se verifie que la ou une disponibilite hors-ligne est annoncee : copie
+  // consultable OU saisie hors-ligne preparee. Sans elle, « prete » promettait une ouverture
+  // hors reseau que le premier passage (service worker encore en installation) ne tenait pas.
+  const { readiness: shellReadiness, checking: shellChecking, check: shellCheck } = useAppShellReadiness(
+    (isOfflineEnabled() && cachedMeta !== null) || (intakeEnabled && intakeMeta !== null),
+  );
   const [intakeOfflineView, setIntakeOfflineView] = useState(false);
 
   // Changement direct de base : l'ecran repart de la premiere page, sans recherche ni tri
@@ -184,17 +193,23 @@ export function BaseHome() {
 
   const load = useCallback(async (isCancelled: () => boolean) => {
     if (!id) return;
-    setLoading(true);
-    // Ne jamais conserver l'etat d'une autre base pendant une navigation ou un echec.
-    setListing(null);
-    setBaseName('');
-    setRows([]);
-    setFields([]);
-    setVisibleFieldKeys([]);
-    setTotal(0);
-    setCachedMeta(null);
-    setError(null);
-    setLoadFailed(false);
+    const loadKey = `${id}|${online ? 'online' : 'offline'}`;
+    const refresh = loadedFor.current === loadKey;
+    if (refresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+      // Ne jamais conserver l'etat d'une autre base pendant une navigation ou un echec.
+      setListing(null);
+      setBaseName('');
+      setRows([]);
+      setFields([]);
+      setVisibleFieldKeys([]);
+      setTotal(0);
+      setCachedMeta(null);
+      setError(null);
+      setLoadFailed(false);
+    }
     try {
       if (!online) {
         // MODE INTAKE-ONLY : la lecture de la base est explicitement INDISPONIBLE hors-ligne
@@ -232,6 +247,7 @@ export function BaseHome() {
         setTotal(snap.patients.length);
         setCachedMeta(snapshotMeta(snap));
         setError(null);
+        loadedFor.current = loadKey;
         return;
       }
 
@@ -343,10 +359,16 @@ export function BaseHome() {
         .then((s) => { if (!isCancelled()) setCachedMeta(s ? snapshotMeta(s) : null); })
         .catch(() => {});
       setError(null);
+      if (!isCancelled()) loadedFor.current = loadKey;
     } catch (e) {
-      if (!isCancelled()) { setError(errorMessage(e, tr('common.error'))); setLoadFailed(true); }
+      if (!isCancelled()) {
+        // Un echec ne laisse pas une liste perimee passer pour la reponse : retour a l'etat vide.
+        loadedFor.current = null;
+        if (refresh) { setListing(null); setRows([]); setTotal(0); }
+        setError(errorMessage(e, tr('common.error'))); setLoadFailed(true);
+      }
     } finally {
-      if (!isCancelled()) setLoading(false);
+      if (!isCancelled()) { setLoading(false); setRefreshing(false); }
     }
   }, [id, page, online, bases, templates, patients, viewPreferences, queueColumnSave, appliedSearch, sort.key, sort.direction, columnsKey, profile?.globalRole, intakeEnabled, tr]);
 
@@ -414,12 +436,13 @@ export function BaseHome() {
       };
       setIntakeMeta(await downloadIntakeContext(id, src));
       setError(null);
+      await shellCheck();
     } catch (e) {
       setError(errorMessage(e, t('common.error')));
     } finally {
       setSaving(false);
     }
-  }, [id, bases, templates, t]);
+  }, [id, bases, templates, t, shellCheck]);
 
   // Etat du contexte de saisie local (badge « pret »), reevalue a chaque affichage en ligne.
   useEffect(() => {
@@ -638,17 +661,24 @@ export function BaseHome() {
         <div className={`inline-flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs${intakeMeta ? '' : ' max-lg:hidden'}`}>
           {/* Audit UI mobile, lot 0 — non prepare, l'etat repetait mot pour mot le bouton
               (« Préparer la saisie hors-ligne » deux fois) : seul l'etat « prete » est annonce. */}
-          {intakeMeta && <span className="text-slate-500">{t('intake.prepared')}</span>}
+          {/* « Prete » seulement une fois la coquille prouvee : le contexte seul ne suffit pas a
+              rouvrir l'application sans reseau. */}
+          {intakeMeta && shellReadiness?.ready && <span className="text-slate-500">{t('intake.prepared')}</span>}
+          {intakeMeta && !shellReadiness && <span className="text-slate-500">{t('offline.shell_checking')}</span>}
           <button onClick={() => void doPrepareIntake()} disabled={saving} className="font-medium text-teal-700 hover:underline disabled:opacity-50 max-lg:hidden">
             {saving ? t('intake.preparing') : intakeMeta ? t('offline.update') : t('intake.prepare')}
           </button>
+          {/* La copie consultable affiche deja ce manque : pas de second bandeau identique. */}
+          {intakeMeta && !cachedMeta && (
+            <OfflineReadinessNotice readiness={shellReadiness} checking={shellChecking} onRecheck={() => void shellCheck()} />
+          )}
         </div>
       )}
 
       {!(offlineView && !cachedMeta) && (
         // Lot 2 (5.4-B) : sur telephone, la liste arrive sous les onglets — recherche, tri et
         // colonnes sur une ligne, le decompte, puis les patients (cartes sous 768 px).
-        <div className="@container/list space-y-3 max-lg:pb-20">
+        <div className="@container/list space-y-3 max-lg:pb-20" aria-busy={refreshing || undefined}>
           <h2 className="sr-only">{t('patient.list_title')}</h2>
           <div className="flex items-center gap-2">
             {/* UX-12(b) : recherche et tri sont resolus par le SERVEUR avant la pagination ;

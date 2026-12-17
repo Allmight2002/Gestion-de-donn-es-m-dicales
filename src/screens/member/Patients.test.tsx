@@ -606,12 +606,35 @@ describe('BaseHome (liste patients)', () => {
     await waitFor(() => expect(listPatientsPage.mock.calls.at(-1)?.[3]?.sort?.field).toBe('patient_code'));
     expect(listPatientsPage.mock.calls.at(-1)?.[2]).toBe(0);
 
-    // La liste se recharge : le menu se referme, on le rouvre pour inverser l'ordre.
-    // L63 : deux actions explicites, l'etat actif annonce par aria-pressed.
-    await userEvent.click(await screen.findByRole('button', { name: 'Changer le tri' }));
+    // La liste se relit SANS remonter l'ecran : le menu reste ouvert et le focus en place,
+    // l'ordre s'inverse donc directement. L63 : deux actions explicites, etat par aria-pressed.
+    expect(screen.getByRole('button', { name: 'Changer le tri' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText('Trier les patients')).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Ordre croissant' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Ordre décroissant' }));
     await waitFor(() => expect(listPatientsPage.mock.calls.at(-1)?.[3]?.sort?.direction).toBe('desc'));
+  });
+
+  test('rechercher relit la liste sans remonter l ecran : le focus reste dans le champ', async () => {
+    let release: (() => void) | null = null;
+    const listPatientsPage = vi.fn(async (_b: string, limit: number, offset: number, options?: PatientListQuery) => {
+      // La relecture filtree reste en attente : l'ecran doit rester en place pendant ce temps.
+      if (options?.codeQuery) await new Promise<void>((resolve) => { release = resolve; });
+      return { rows: Array.from({ length: Math.min(limit, 40 - offset) }, (_, i) => listRow(offset + i + 1)), total: 40 };
+    });
+    renderList({ listPatientsPage } as unknown as PatientRepository);
+    expect(await screen.findByText('P-0001')).toBeInTheDocument();
+
+    const box = screen.getByRole('searchbox', { name: 'Rechercher un patient' });
+    await userEvent.type(box, 'P-00{Enter}');
+    await waitFor(() => expect(listPatientsPage.mock.calls.at(-1)?.[3]?.codeQuery).toBe('P-00'));
+    // Pendant la relecture : meme champ, toujours focalise, liste signalee occupee.
+    expect(screen.getByRole('searchbox', { name: 'Rechercher un patient' })).toBe(box);
+    expect(box).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Patients', level: 2 }).parentElement).toHaveAttribute('aria-busy', 'true');
+    release!();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Patients', level: 2 }).parentElement).not.toHaveAttribute('aria-busy'));
+    expect(box).toHaveFocus();
   });
 
   test('changer de base repart de la premiere page sans herite de la recherche', async () => {

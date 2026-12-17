@@ -90,7 +90,8 @@ describe('L63 — tri de la liste patients par variable', () => {
     await waitFor(() => expect(listPatientsPage.mock.calls.at(-1)?.[3]?.sort).toEqual({ variable: 'birth_year', direction: 'asc' }));
     expect(listPatientsPage.mock.calls.at(-1)?.[2]).toBe(0);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Changer le tri' }));
+    // Le menu reste ouvert pendant la relecture : le sens se choisit sans le rouvrir.
+    expect(screen.getByRole('button', { name: 'Changer le tri' })).toHaveAttribute('aria-expanded', 'true');
     const decroissant = screen.getByRole('button', { name: 'Ordre décroissant' });
     expect(decroissant).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(decroissant);
