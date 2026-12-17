@@ -361,6 +361,20 @@ case « Aucune occurrence ». Aucune clé n'est créée. Preuves : modèle, comp
 PDF sur un cas fictif dédié, voir [pap-5-preuves-occurrences.md](pap-5-preuves-occurrences.md). La
 ressaisie réelle reste à observer pendant l'essai étudiant (PAP-4).
 
+## Lisibilité du rendu (après PAP-5)
+
+Corrections de rendu, sans changement de sémantique (mêmes variables, options et règles) :
+
+- condition en clair : « Si « question pilote » : réponse A ou B », au lieu d'une mention générique ;
+- cases rondes pour une seule réponse, carrées pour plusieurs, mention « (plusieurs réponses) » et légende en pied de page ;
+- dates et heures en cases par chiffre (jj/mm/aaaa, hh:mm) ;
+- options courtes à la suite sur une ligne, longues listes en colonnes lues de haut en bas ;
+- ligne « Si non renseigné : » séparée des options ;
+- unité des formules temporelles traduite (`days` → « jours ») à l'affichage seulement ;
+- contrôles d'une même rangée alignés quand les libellés ou les mentions diffèrent.
+
+Tests : `src/domain/paperLayoutRendering.test.tsx` et `PaperPrintView.test.tsx`.
+
 ## Matrice de dépendances et collisions
 
 | Surface ou décision | Lots concernés | Règle de coordination |

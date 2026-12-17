@@ -28,6 +28,13 @@ const cells = (document: PaperDocument): PaperCell[] => rows(document).flatMap((
 const headings = (document: PaperDocument): PaperHeading[] => items(document).filter((item): item is PaperHeading => item.kind === 'heading');
 const lesionKeys = paperRepeatableCase.fields.filter((field) => field.section === 'lesions').map((field) => field.fieldKey);
 const inputKeys = new Set(paperRepeatableCase.fields.map((field) => field.fieldKey));
+// Comme a la saisie, les blocs repetables appartiennent a la fiche patient : fiche et rencontre
+// imprimees ensemble, ils suivent les variables patient, dans l'ordre declare des sections.
+const repeatableKeys = new Set(['lesions', 'traitements']);
+const expectedKeys = [
+  ...paperRepeatableCase.fields.filter((field) => field.scope === 'patient' || repeatableKeys.has(field.section ?? '')),
+  ...paperRepeatableCase.fields.filter((field) => field.scope === 'encounter' && !repeatableKeys.has(field.section ?? '')),
+].map((field) => field.fieldKey);
 
 /** Invariants de pagination communs a tous les reglages. */
 function expectSoundPages(document: PaperDocument) {
@@ -60,7 +67,7 @@ describe('PAP-5 — une occurrence par defaut', () => {
       { sectionKey: 'lesions', label: 'Lésions observées', occurrences: 1 },
       { sectionKey: 'traitements', label: 'Traitements locaux', occurrences: 1 },
     ]);
-    expect(document.fieldKeys).toEqual(paperRepeatableCase.fields.map((field) => field.fieldKey));
+    expect(document.fieldKeys).toEqual(expectedKeys);
     expect(printedFieldKeys(document)).toEqual(document.fieldKeys);
     const lesions = headings(document).filter((heading) => heading.key === 'lesions');
     expect(lesions.map((heading) => [heading.level, heading.occurrence, heading.occurrenceCount])).toEqual([
@@ -101,7 +108,7 @@ describe('PAP-5 — plusieurs occurrences', () => {
     // Aucune cle inventee, aucune colonne numerotee.
     for (const cell of cells(document)) expect(inputKeys.has(cell.fieldKey)).toBe(true);
     // Le modele continue de lister chaque variable une seule fois.
-    expect(document.fieldKeys).toEqual(paperRepeatableCase.fields.map((field) => field.fieldKey));
+    expect(document.fieldKeys).toEqual(expectedKeys);
     expect(printedFieldKeys(document)).toEqual(document.fieldKeys);
     const titles = headings(document).filter((heading) => heading.key === 'lesions' && heading.level === 'occurrence' && !heading.continued);
     expect(titles.map((heading) => [heading.occurrence, heading.occurrenceCount])).toEqual([[1, 3], [2, 3], [3, 3]]);
