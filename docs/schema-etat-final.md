@@ -1793,7 +1793,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | template_of_version | p_version uuid | DEFINER | sql |
 | template_section_field_keys | p_version_id uuid, p_section_key text | INVOKER | sql |
 | template_section_import_plan | p_source_version_id uuid, p_source_section_key text, p_target_version_id uuid, p_reuse_field_keys text[], p_apply boolean | INVOKER | plpgsql |
-| template_version_fields_in_use | p_version_id uuid | DEFINER | sql |
+| template_version_fields_in_use | p_version_id uuid | DEFINER | plpgsql |
 | template_version_in_use | p_version_id uuid | DEFINER | sql |
 | template_version_layout_fingerprint | p_version_id uuid | DEFINER | plpgsql |
 | template_version_locked | p_version_id uuid | DEFINER | sql |
