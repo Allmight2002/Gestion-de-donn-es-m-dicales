@@ -4,7 +4,7 @@
 > migrations (forward-only) sans avoir à les rejouer de tête. À régénérer après chaque
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
-- Dernière migration incluse : `20261217020000_import_hidden_checks_once.sql`
+- Dernière migration incluse : `20261217030000_completion_context_joins.sql`
 - Tables : 61 · Policies RLS : 76 · Triggers : 154 · Fonctions : 461
 
 ## Tables (colonnes, RLS, policies, triggers)
