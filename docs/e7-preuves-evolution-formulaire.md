@@ -4,7 +4,8 @@ Ce dossier répond au lot [E7](lots-evolution-formulaire.md#e7) : chaque critèr
 [§10 de la spécification](spec-evolution-formulaire.md#10-critères-dacceptation) reçoit une preuve,
 un résultat et, le cas échéant, une limite. Il distingue ce qui est **validé localement** (moteur
 serveur réel sur PostgreSQL embarqué, écrans réels sous jsdom, Edge Functions sous Deno) de ce
-qui reste **ouvert** : aucune preuve navigateur nouvelle et aucune validation distante.
+qui reste **ouvert** : aucune validation distante. Le critère 13 a reçu le 2026-12-17 une preuve
+dans un vrai navigateur, sur une pile Supabase locale (voir « Parcours navigateur »).
 
 Toutes les données sont fictives. Aucune base Supabase distante, aucun déploiement et aucune
 migration distante n’ont été utilisés.
@@ -68,19 +69,41 @@ bases) est comparée avant et après chaque étape qui ne doit rien écrire.
 | 10 | Aperçu, ouverture et abandon sans écriture clinique | Campagne E7 (test 2) ; `form-preparations` « ouvre sans persister… » | Validé localement : empreinte identique après ouverture, abandon et aperçu | — |
 | 11 | Quatre états distingués dans exports et dictionnaire | Campagne E7 (test 3) pour la lecture ; `exportContract_test.ts` « E6 : les trois absences sont distinguées… » et « le profil Analyse garde son contrat… » | Validé localement : `not_defined`, `empty`, `not_applicable`, `explicit_missing` | Le fichier exporté réel n’a pas été généré de bout en bout (Edge Function + Storage) |
 | 12 | Saisie selon les droits, sans gérer la préparation | Campagne E7 (tests 2 et 4) ; `form-preparations` « un compte voisin et un compte révoqué… » | Validé localement : l’éditeur complète une fiche mais ne peut ni ouvrir ni prévisualiser la préparation | — |
-| 13 | Bouton d’application atteignable sur mobile et bureau | `FormPreparationEditor.test.tsx` (présence et ordre des actions) | **Ouvert** : aucune preuve navigateur | Le téléchargement de Chromium pour Playwright est refusé par le réseau de ce poste ; le banc `editor-harness.html` monte l’éditeur de jeux, pas l’éditeur de préparation |
+| 13 | Bouton d’application atteignable sur mobile et bureau | `FormPreparationEditor.test.tsx` (présence et ordre des actions) ; `e2e/form-preparation.spec.ts` (2 tests, 1280 × 900 et 360 × 780) | **Validé localement au navigateur le 2026-12-17** : « Appliquer les modifications » visible en entier, non recouvert, sans débordement, atteint à la souris et au seul clavier (Tab), confirmation ouverte par Entrée et refermée par Échap avec retour du focus | Pile locale, pas staging ; l’application elle-même n’est pas confirmée par le test, qui abandonne la préparation pour ne rien écrire |
 | 14 | Anciens clients : refus explicite ou lecture compatible | Campagne E7 (test 4) ; `form-compatible-records` « refuse champ inconnu… », « un ancien payload complet conserve les ajouts… » ; `form-preparation-apply` (préparation sans attributs de groupe) | Validé localement : champ inconnu refusé sans écriture | — |
 | 15 | Propriétaire dispensé de motif, audit complet, pas de forge | `form-preparations` « le propriétaire peut omettre le motif… » ; `OptionalJustification.test.tsx` | Validé localement | — |
 | 16 | Purge par code aléatoire de cinq caractères | `form-preparations` « le challenge purge est aléatoire… », « accepte un code client… » ; `Trash.test.tsx` (code erroné, casse, Échap et réouverture, double clic, rejeu) | Validé localement pour le code, la casse, la stabilité, l’annulation, le double clic et le rejeu | **Ouvert** : changement de base pendant la saisie, droits révoqués et parcours complet au clavier n’ont pas de test dédié ; Échap est vérifié sous jsdom |
 
 ## Parcours navigateur
 
-**Ouvert.** Le parcours éditeur → impact → application → ancien dossier → complément →
-export/historique n’a pas été capturé dans un vrai navigateur. Il demande soit une instance
-Supabase jetable avec identifiants (`E2E_*`), soit un banc local de l’éditeur de préparation
-semblable à `completion-harness.html`, plus un navigateur Chromium. Ni l’un ni l’autre n’était
-disponible ici. Les preuves navigateur antérieures d’E5 (banc de complétion, bureau et mobile)
-restent celles décrites dans le plan.
+**Critère 13 et éditeur (E4) : validés localement le 2026-12-17.** `e2e/form-preparation.spec.ts`
+(tag `@e7`) ouvre l’éditeur de la base fictive du seed en tant que propriétaire
+(`alice@demo.test`), à 1280 × 900 puis à 360 × 780 :
+
+1. « Modifier le formulaire », puis « Ajouter une variable » : variable de rencontre, texte,
+   facultative, libellé et clé fictifs propres à l’exécution ;
+2. l’onglet « Aperçu » montre la nouvelle variable ;
+3. « Enregistrer », puis « Voir l’impact » : l’état passe à « application possible » ;
+4. « Appliquer les modifications » est entièrement visible, non recouvert et sans débordement ;
+   il est atteint au seul clavier ; Entrée ouvre la confirmation, dont le bouton est atteignable,
+   et Échap la referme en rendant le focus au bouton ;
+5. « Plus d’actions » → « Abandonner » : l’éditeur se referme et la version courante du
+   formulaire de la base est **inchangée** (vérifiée avant et après).
+
+Résultat : **2 tests verts** à chaque exécution, une capture jointe au rapport Playwright pour
+chaque largeur.
+
+| Élément | Valeur |
+|---|---|
+| Code | `develop` à `cddb360` + branche `claude/preuves-navigateur` |
+| Frontend | build de production (`VITE_USE_SIGNED_READ=true`) servi par `vite preview` sur `127.0.0.1:4173` |
+| Backend | pile Supabase **locale** (`supabase start`, migrations du dépôt + seed fictif) |
+| Navigateur | Chromium headless de Playwright 1.61.1 |
+
+**Reste ouvert** : le parcours complet application → ancien dossier → complément →
+export/historique n’est pas capturé au navigateur, parce qu’il écrirait une révision dans la base
+du seed et que la pile locale n’a pas de fonctions Edge pour l’export. Les preuves navigateur
+antérieures d’E5 (banc de complétion, bureau et mobile) restent celles décrites dans le plan.
 
 ## Constats
 
