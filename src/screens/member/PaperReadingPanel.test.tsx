@@ -228,4 +228,19 @@ describe('PaperReadingPanel', () => {
     expect(within(row('poids')).getByText('Confirmée')).toBeInTheDocument();
     expect(within(row('fumeur')).getByRole('button', { name: 'Confirmer' })).toBeEnabled();
   });
+
+  test('la reprise garde l ordre du formulaire, meme quand la base rend les decisions en fin de liste', async () => {
+    // Fictif : une proposition confirmee revient apres les autres, comme une ligne mise a jour.
+    const { repository } = fakeRepository({
+      listReadings: vi.fn(async () => [{ id: 'reading-0', documentId: 'doc-photo', page: 1, createdAt: '2026-12-17T00:00:00Z' }]),
+      listProposals: vi.fn(async () => ['taille', 'tension', 'fumeur', 'poids'].map((fieldKey) => ({
+        id: `p-${fieldKey}`, readingId: 'reading-0', fieldKey, outcome: 'proposed' as const, value: 1,
+        reason: null, readText: null, reviewStatus: (fieldKey === 'poids' ? 'accepted' : 'pending') as 'accepted' | 'pending',
+      }))),
+    });
+    render(<I18nProvider><Harness repository={repository} /></I18nProvider>);
+    await screen.findByText(/Dernière lecture de ce cas/);
+    const order = [...document.querySelectorAll<HTMLElement>('[data-paper-proposal]')].map((el) => el.dataset.paperProposal);
+    expect(order).toEqual(['poids', 'fumeur', 'taille', 'tension']);
+  });
 });

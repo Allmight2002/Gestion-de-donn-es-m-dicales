@@ -89,6 +89,12 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
   const rowRefs = useRef(new Map<string, HTMLLIElement>());
   const fieldByKey = useMemo(() => new Map(fields.map((f) => [f.fieldKey, f])), [fields]);
   const selected = images.find((d) => d.id === documentId) ?? images[0] ?? null;
+  // Ordre du formulaire, lu par la reprise ci-dessous sans la relancer a chaque rendu : la base
+  // rend les propositions sans ordre, et une proposition decidee repasse en fin de liste.
+  const fieldRank = useRef(new Map<string, number>());
+  useEffect(() => {
+    fieldRank.current = new Map(fields.map((f, index) => [f.fieldKey, index]));
+  }, [fields]);
 
   // Dernier ensemble de propositions deja lu pour ce cas : les decisions survivent au rechargement.
   useEffect(() => {
@@ -99,7 +105,9 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
         if (!latest) return;
         const proposals = await repository.listProposals(latest.id);
         if (cancelled) return;
-        setRows(proposals.map((p) => ({
+        const rank = (key: string) => fieldRank.current.get(key) ?? Number.MAX_SAFE_INTEGER;
+        const ordered = [...proposals].sort((a, b) => rank(a.fieldKey) - rank(b.fieldKey));
+        setRows(ordered.map((p) => ({
           proposalId: p.id, fieldKey: p.fieldKey, outcome: p.outcome, value: p.value, reason: p.reason,
           status: p.reviewStatus, previewUrl: null, applied: null,
         })));
