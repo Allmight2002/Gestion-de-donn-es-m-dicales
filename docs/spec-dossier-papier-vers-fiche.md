@@ -137,8 +137,11 @@ accès refermé à la finalisation).
 - NUM-2 : panneau de vérification dans la tâche de curation (`PaperReadingPanel`) : rognage de
   chaque zone à côté de la proposition, confirmer, écarter, statut corrigé, clavier. La vue page
   entière avec surlignage n'est pas faite.
-- Sans `ANTHROPIC_API_KEY` en secret de fonction, `read-paper-form` répond `READER_UNAVAILABLE`
-  et rien n'est envoyé. Voir [edge-functions.md §10.8](edge-functions.md).
+- Lecteur : `deepseek-flash` dès que `DEEPSEEK_API_KEY` est posée (clé partagée avec
+  `code-terminology`), sinon Claude avec `ANTHROPIC_API_KEY`. Sans clé, `read-paper-form` répond
+  `READER_UNAVAILABLE` et rien n'est envoyé. Voir [edge-functions.md §10.8](edge-functions.md).
+  DeepSeek est établi en Chine : sa conservation des données est à vérifier avant tout dossier
+  réel (risque n°1 ci-dessous).
 
 ## 8. Risques et questions ouvertes
 

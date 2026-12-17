@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import random
 import tempfile
@@ -209,6 +210,50 @@ class ReadTest(unittest.TestCase):
         result = reader.read_page(FakeClient({"zones": []}, stop_reason="max_tokens"), self.cells, self.crops, "A")
         self.assertEqual(result.reads, {})
         self.assertIn("max_tokens", result.error)
+
+
+class DeepSeekClientTest(unittest.TestCase):
+    cells = ReadTest.cells
+    crops = ReadTest.crops
+
+    def _client(self, answer: dict, finish: str = "stop"):
+        sent = []
+
+        class _Response(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        def opener(request):
+            sent.append(json.loads(request.data.decode("utf-8")))
+            return _Response(json.dumps({
+                "choices": [{"finish_reason": finish, "message": {"content": json.dumps(answer)}}],
+                "usage": {"prompt_tokens": 1500, "completion_tokens": 200},
+            }).encode("utf-8"))
+
+        return reader.DeepSeekClient(api_key="cle-test", opener=opener), sent
+
+    def test_meme_lecture_par_l_api_compatible_openai(self):
+        client, sent = self._client({"zones": [{"zone": "poids", "ecrit": "72,5", "coches": [], "lisible": True}]})
+        result = reader.read_page(client, self.cells, self.crops, "A")
+        self.assertEqual(result.reads, {"poids": lu("72,5")})
+        self.assertEqual(result.model, "deepseek-flash")
+        self.assertAlmostEqual(result.cost_usd(), (1500 * 0.30 + 200 * 1.20) / 1e6)
+        body = sent[0]
+        self.assertEqual(body["thinking"], {"type": "disabled"})
+        self.assertEqual(body["response_format"], {"type": "json_object"})
+        self.assertTrue(body["messages"][0]["content"].endswith(reader.JSON_OBJECT_FORMAT))
+        images = [p["image_url"]["url"] for p in body["messages"][1]["content"] if p["type"] == "image_url"]
+        self.assertEqual(len(images), 2)
+        self.assertTrue(all(url.startswith("data:image/png;base64,") for url in images))
+
+    def test_arret_anormal_note(self):
+        client, _ = self._client({"zones": []}, finish="length")
+        result = reader.read_page(client, self.cells, self.crops, "A")
+        self.assertEqual(result.reads, {})
+        self.assertIn("length", result.error)
 
 
 class StretchTest(unittest.TestCase):

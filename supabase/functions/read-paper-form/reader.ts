@@ -209,6 +209,15 @@ function parseReads(text: string, ids: Map<string, string>, usage: ReaderError['
 
 const IMAGE_BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
+/** Refus avant tout appel : trop de zones, cle en double, image qui n'est pas du base64. */
+function checkZones(zones: ReaderZone[]): void {
+  if (zones.length > MAX_ZONES_PER_CALL) throw new ReaderError('trop_de_zones');
+  if (new Set(zones.map((zone) => zone.fieldKey)).size !== zones.length) {
+    throw new ReaderError('zones_dupliquees');
+  }
+  if (zones.some((zone) => !IMAGE_BASE64.test(zone.image))) throw new ReaderError('image_invalide');
+}
+
 /**
  * Lecteur Claude. Le modele est choisi par l'appelant. Sortie structuree (schema JSON) ; tout
  * arret autre que `end_turn`, toute reponse vide ou hors schema leve `ReaderError`.
@@ -222,11 +231,7 @@ export function anthropicPaperReader(
     provider: 'anthropic',
     model,
     async read(zones, variant, seed) {
-      if (zones.length > MAX_ZONES_PER_CALL) throw new ReaderError('trop_de_zones');
-      if (new Set(zones.map((zone) => zone.fieldKey)).size !== zones.length) {
-        throw new ReaderError('zones_dupliquees');
-      }
-      if (zones.some((zone) => !IMAGE_BASE64.test(zone.image))) throw new ReaderError('image_invalide');
+      checkZones(zones);
       if (zones.length === 0) return { reads: {}, inputTokens: 0, outputTokens: 0, model };
 
       const { content, ids } = buildContent(zones, variant, seed);
@@ -263,4 +268,109 @@ export function anthropicPaperReader(
       return { reads: parseReads(block.text, ids, usage), ...usage, model };
     },
   };
+}
+
+/**
+ * Mode `json_object` (DeepSeek) : JSON garanti mais forme libre. Il exige le mot « JSON » dans
+ * le prompt et un exemple de la forme ; la forme est ensuite verifiee par `parseReads`, comme
+ * pour la sortie structuree de Claude.
+ */
+export const JSON_OBJECT_FORMAT = '\n\nRéponds uniquement par un objet JSON de cette forme exacte :\n' +
+  '{"zones":[{"zone":"…","ecrit":"…","coches":["…"],"lisible":true}]}';
+
+export interface OpenAICompatibleReaderConfig {
+  provider: string;
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  timeoutMs: number;
+  /** Options propres au fournisseur (raisonnement) ; ne remplacent jamais modele ni messages. */
+  extraBody?: Record<string, unknown>;
+  fetch?: typeof fetch;
+}
+
+type ChatPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
+
+/** Meme message que pour Claude, au format Chat Completions (image en URL `data:`). */
+function chatContent(content: (TextBlockParam | ImageBlockParam)[]): ChatPart[] {
+  return content.map((block) =>
+    block.type === 'text'
+      ? block
+      : { type: 'image_url', image_url: { url: `data:${block.source.media_type};base64,${block.source.data}` } }
+  );
+}
+
+/**
+ * Lecteur par une API « compatible OpenAI » (Chat Completions) avec images : DeepSeek
+ * (`deepseek-flash`). Meme prompt, memes decoupes et meme validation que le lecteur Claude.
+ * Appel par fetch, sans SDK. Le corps d'une reponse en erreur n'est ni lu ni journalise.
+ */
+export function openAICompatiblePaperReader(config: OpenAICompatibleReaderConfig): PaperReader {
+  const doFetch = config.fetch ?? fetch;
+  const url = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+  const model = config.model;
+  return {
+    provider: config.provider,
+    model,
+    async read(zones, variant, seed) {
+      checkZones(zones);
+      if (zones.length === 0) return { reads: {}, inputTokens: 0, outputTokens: 0, model };
+
+      const { content, ids } = buildContent(zones, variant, seed);
+      let response: Response;
+      try {
+        response = await doFetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}` },
+          signal: AbortSignal.timeout(config.timeoutMs),
+          body: JSON.stringify({
+            ...config.extraBody,
+            model,
+            max_tokens: MAX_TOKENS,
+            response_format: { type: 'json_object' },
+            messages: [
+              { role: 'system', content: SYSTEM + JSON_OBJECT_FORMAT },
+              { role: 'user', content: chatContent(content) },
+            ],
+          }),
+        });
+      } catch {
+        throw new ReaderError('appel_echoue');
+      }
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new ReaderError('appel_echoue', null, response.status);
+      }
+      let payload: {
+        usage?: { prompt_tokens?: unknown; completion_tokens?: unknown };
+        choices?: Array<{ finish_reason?: unknown; message?: { content?: unknown; refusal?: unknown } }>;
+      };
+      try {
+        payload = await response.json();
+      } catch {
+        throw new ReaderError('json_invalide');
+      }
+      const usage = {
+        inputTokens: Number(payload?.usage?.prompt_tokens) || 0,
+        outputTokens: Number(payload?.usage?.completion_tokens) || 0,
+      };
+      const choice = payload?.choices?.[0];
+      if (!choice) throw new ReaderError('reponse_vide', usage);
+      if (choice.finish_reason !== 'stop') {
+        const reason = String(choice.finish_reason);
+        throw new ReaderError(`arret_${/^[a-z_]{1,40}$/.test(reason) ? reason : 'inconnu'}`, usage);
+      }
+      if (choice.message?.refusal) throw new ReaderError('arret_refus', usage);
+      const text = choice.message?.content;
+      if (typeof text !== 'string' || !text.trim()) throw new ReaderError('reponse_vide', usage);
+      return { reads: parseReads(text, ids, usage), ...usage, model };
+    },
+  };
+}
+
+/** Fournisseur retenu : celui declare, sinon celui dont la cle existe (DeepSeek d'abord). */
+export function chosenProvider(declared: string | undefined, hasDeepSeekKey: boolean): string {
+  const value = declared?.trim().toLowerCase();
+  if (value) return value;
+  return hasDeepSeekKey ? 'deepseek' : 'anthropic';
 }

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import random
 import sys
 import time
@@ -217,8 +218,13 @@ def cmd_lire(args) -> None:
         sys.exit("Le holdout ne se lit qu'une fois, reglages figes : ajoutez --holdout-confirme.")
     client = None
     if not args.sans_appel:
-        import anthropic
-        client = anthropic.Anthropic()
+        # NUM0_PROVIDER = deepseek ou anthropic ; vide : deepseek si DEEPSEEK_API_KEY existe.
+        provider = (os.environ.get("NUM0_PROVIDER") or ("deepseek" if os.environ.get("DEEPSEEK_API_KEY") else "anthropic")).lower()
+        if provider == "deepseek":
+            client = reader.DeepSeekClient()
+        else:
+            import anthropic
+            client = anthropic.Anthropic()
     out_dir = data / "sorties"
     out_dir.mkdir(exist_ok=True)
     photos = sorted(p for p in (data / "photos").iterdir() if p.suffix.lower() in PHOTO_SUFFIXES)
