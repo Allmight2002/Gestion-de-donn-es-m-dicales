@@ -157,6 +157,22 @@ describe('PAP-2 — formulaire papier', () => {
     expect(cell()).toBeNull();
   });
 
+  test('lisibilité : légende, choix unique ou multiple, condition en clair', async () => {
+    renderPreview();
+    await userEvent.click(screen.getByRole('button', { name: 'Imprimer le formulaire' }));
+    const legend = document.body.querySelector<HTMLElement>('.paper-print-root [data-paper-legend]');
+    expect(legend?.textContent).toContain('une seule réponse');
+    expect(legend?.textContent).toContain('plusieurs réponses');
+    const cell = (key: string) => document.body.querySelector<HTMLElement>(`.paper-print-root [data-field-key="${key}"]`);
+    // Choix multiple : cases carrées et mention dans le libellé.
+    const comorbidites = cell('comorbidites');
+    expect(comorbidites?.textContent).toContain('(plusieurs réponses)');
+    expect(comorbidites?.querySelector('.paper-check .paper-box:not(.paper-box-round)')).not.toBeNull();
+    // La condition nomme la question pilote au lieu d'une mention vague.
+    expect(cell('complications')?.querySelector('.paper-condition')?.textContent)
+      .toBe('Si « Survenue d’au moins une complication » : Oui');
+  });
+
   test('Échap ferme le formulaire papier', async () => {
     renderPreview();
     await userEvent.click(screen.getByRole('button', { name: 'Imprimer le formulaire' }));

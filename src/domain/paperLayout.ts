@@ -83,7 +83,31 @@ export interface PaperLayoutInput {
     yes?: string;
     no?: string;
     missingReason?: (code: string) => string;
+    /**
+     * Unite AFFICHEE d'une variable (ex. unite de formule temporelle `days` -> « jours »). Ne
+     * change pas l'unite stockee ; absent = unite telle qu'enregistree.
+     */
+    unit?: (field: TemplateField) => string | null;
+    /** Mention ajoutee au libelle d'une liste a choix multiples. Vide = aucune mention. */
+    multipleHint?: string;
+    /** Debut de la ligne des raisons de valeur manquante (« Si non renseigné : »). */
+    reasonsPrefix?: string;
+    /** Phrase de condition d'une question ou d'un bloc, a partir des clauses de ses regles. */
+    condition?: (clauses: readonly PaperConditionClause[], target: 'field' | 'block') => string;
+    /** Mention d'une question reservee a certains types de rencontre. */
+    ifEncounterType?: string;
   };
+}
+
+/**
+ * Une regle d'affichage encore indeterminee sur le papier vierge, en clair : la question
+ * pilote, l'operateur et les valeurs avec leur LIBELLE (jamais le code technique).
+ */
+export interface PaperConditionClause {
+  fieldKey: string;
+  label: string;
+  operator: string;
+  values: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -119,10 +143,30 @@ export interface PaperCell {
   options: { valueKey: string; label: string }[];
   /** Colonnes de la grille de cases des options. */
   optionColumns: number;
+  /**
+   * Disposition des cases : `flow` = toutes sur une ligne, a la suite ; `rows` = grille lue
+   * ligne par ligne ; `columns` = grille lue colonne par colonne (longues listes).
+   */
+  optionFlow: 'flow' | 'rows' | 'columns';
+  /** Lignes de texte de chaque rangee de la grille (un libelle long se replie, jamais tronque). */
+  optionRowLines: number[];
+  /** Liste a choix multiples (cases carrees) ; sinon une seule reponse (cases rondes). */
+  multiple: boolean;
   /** Le controle court tient sur la ligne du libelle (PAP-2 : le rendu suit le modele, il ne re-mesure pas). */
   inline: boolean;
-  /** Colonnes de la grille des raisons de valeur manquante. */
+  /** Colonnes de la grille des raisons de valeur manquante (historique : la ligne est desormais continue). */
   reasonColumns: number;
+  /** Lignes occupees par la ligne « Si non renseigné : » des raisons de valeur manquante. */
+  reasonLines: number;
+  /** Mention de condition en clair (question pilote et reponses), ou null. */
+  conditionNote: string | null;
+  /** Lignes de la mention de condition. */
+  conditionLines: number;
+  /**
+   * Espace ajoute avant le controle pour l'aligner sur celui des autres questions de la
+   * rangee (libelles, consignes ou mentions de hauteurs differentes). 0 le plus souvent.
+   */
+  alignMm: number;
   /** Raisons de valeur manquante proposees pour cette variable, en codes. */
   missingReasons: string[];
   /** Lignes d'ecriture manuscrite (texte et terminologie). */
@@ -148,6 +192,10 @@ export interface PaperHeading {
   label: string | null;
   repeatable: boolean;
   conditional: boolean;
+  /** Mention de condition du bloc en clair, ou null (titre non conditionnel). */
+  conditionNote: string | null;
+  /** Lignes de cette mention. */
+  conditionLines: number;
   /** PAP-5 : rang de l'occurrence pour un titre `occurrence`, sinon null. */
   occurrence: number | null;
   /** PAP-5 : occurrences imprimees, sur le titre d'un bloc repetable et sur ses titres d'occurrence. */
@@ -277,13 +325,31 @@ const METRICS: Record<PaperDensity, DensityMetrics> = {
   },
 };
 
+const round = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * Dates et heures en cases a chiffres (« jj / mm / aaaa », « hh : mm ») : un chiffre par case,
+ * l'ordre jour-mois est imprime dans les cases. Largeur d'une case et d'un separateur.
+ */
+const COMB_CELL_MM = 4.2;
+const COMB_SEP_MM = 2.4;
+const COMB_GAP_MM = 3;
+const combWidth = (cells: number, separators: number) => round(cells * COMB_CELL_MM + separators * COMB_SEP_MM);
+const DATE_COMB_MM = combWidth(8, 2);
+const TIME_COMB_MM = combWidth(4, 1);
+
 /** Largeur minimale de la zone d'ecriture d'un controle court, hors unite. */
 const SHORT_CONTROL_MM: Partial<Record<FieldType, number>> = {
-  number: 24, integer: 20, date: 32, datetime: 46, time: 20,
+  number: 24, integer: 20, date: DATE_COMB_MM, datetime: round(DATE_COMB_MM + COMB_GAP_MM + TIME_COMB_MM), time: TIME_COMB_MM,
 };
-const CALCULATED_CONTROL_MM = 24;
+const CALCULATED_CONTROL_MM = 36;
+/** Espace entre deux cases d'une ligne continue (options courtes, raisons de valeur manquante). */
+const FLOW_GAP_MM = 4;
+/** Espace entre deux colonnes de cases (doit egaler `column-gap` du rendu). */
+const COLUMN_GAP_MM = 2;
+/** Un libelle d'option ne se replie pas sur plus de lignes que cela. */
+const MAX_OPTION_LINES = 3;
 
-const round = (value: number) => Math.round(value * 10) / 10;
 
 /**
  * Mesures typographiques et cotes de densite exposees au rendu (PAP-2). Le rendu imprime
@@ -301,6 +367,11 @@ export const PAPER_TYPOGRAPHY = {
   gutterMm: GUTTER_MM,
   shortControlMm: SHORT_CONTROL_MM,
   calculatedControlMm: CALCULATED_CONTROL_MM,
+  combCellMm: COMB_CELL_MM,
+  combSepMm: COMB_SEP_MM,
+  combGapMm: COMB_GAP_MM,
+  flowGapMm: FLOW_GAP_MM,
+  columnGapMm: COLUMN_GAP_MM,
 } as const;
 
 export function paperDensityMetrics(density: PaperDensity): Readonly<DensityMetrics> {
@@ -347,6 +418,50 @@ interface ConditionState {
   sectionRule: Set<string>;
   /** Variables appartenant a ces sections. */
   inSectionRule: Set<string>;
+  /** Clauses en clair des regles non resolues, par variable cible. */
+  fieldClauses: Map<string, PaperConditionClause[]>;
+  /** Clauses en clair des regles non resolues, par section cible. */
+  sectionClauses: Map<string, PaperConditionClause[]>;
+}
+
+/** Libelle imprimable d'une valeur de regle : libelle d'option, Oui/Non, sinon la valeur. */
+function clauseOf(
+  rule: { if: { field: string; operator: string; value: unknown } },
+  fieldByKey: ReadonlyMap<string, TemplateField>,
+  yes: string,
+  no: string,
+): PaperConditionClause {
+  const driver = fieldByKey.get(rule.if.field);
+  const raw = Array.isArray(rule.if.value) ? rule.if.value : [rule.if.value];
+  const options = driver ? fieldOptions(driver) : [];
+  const values = raw
+    .filter((value) => value !== null && value !== undefined && value !== '')
+    .map((value) => {
+      if (driver?.type === 'boolean') {
+        if (value === true || value === 'true') return yes;
+        if (value === false || value === 'false') return no;
+      }
+      return options.find((option) => option.valueKey === String(value))?.label ?? String(value);
+    });
+  return { fieldKey: rule.if.field, label: driver?.label ?? rule.if.field, operator: rule.if.operator, values };
+}
+
+const OPERATOR_SIGNS: Record<string, string> = {
+  not_equals: '≠', greater_than: '>', greater_or_equal: '≥', less_than: '<', less_or_equal: '≤',
+};
+
+/**
+ * Phrase de condition par defaut (francais). L'ecran passe sa propre phrase traduite ; celle-ci
+ * sert aux appels sans traduction et aux estimations de largeur.
+ */
+export function defaultPaperConditionText(clauses: readonly PaperConditionClause[], target: 'field' | 'block'): string {
+  const parts = clauses.map((clause) => {
+    const sign = OPERATOR_SIGNS[clause.operator];
+    const values = clause.values.join(' ou ');
+    if (values === '') return `« ${clause.label} » renseigné`;
+    return sign ? `« ${clause.label} » ${sign} ${values}` : `« ${clause.label} » : ${values}`;
+  });
+  return `${target === 'block' ? 'Bloc à remplir si' : 'Si'} ${parts.join(' et ')}`;
 }
 
 function resolveConditions(input: PaperLayoutInput): ConditionState {
@@ -356,6 +471,15 @@ function resolveConditions(input: PaperLayoutInput): ConditionState {
   const visibility = visibilityRulesOf((input.rules ?? []).map((entry) => entry.rule));
   const state: ConditionState = {
     removed: new Set(), fieldRule: new Set(), sectionRule: new Set(), inSectionRule: new Set(),
+    fieldClauses: new Map(), sectionClauses: new Map(),
+  };
+  const fieldByKey = new Map(fields.map((field) => [field.fieldKey, field]));
+  const yes = input.labels?.yes ?? 'Oui';
+  const no = input.labels?.no ?? 'Non';
+  const addClause = (map: Map<string, PaperConditionClause[]>, key: string, rule: (typeof visibility)[number]) => {
+    const list = map.get(key) ?? [];
+    list.push(clauseOf(rule, fieldByKey, yes, no));
+    map.set(key, list);
   };
   const known = (key: string) => scenario !== null && Object.prototype.hasOwnProperty.call(scenario, key)
     && scenario[key] !== undefined && scenario[key] !== null && scenario[key] !== '';
@@ -384,8 +508,10 @@ function resolveConditions(input: PaperLayoutInput): ConditionState {
     if (state.removed.has(driver) || known(driver)) continue; // resolue : retiree ou affichee sans mention
     if ('field' in rule.then) {
       state.fieldRule.add(rule.then.field);
+      addClause(state.fieldClauses, rule.then.field, rule);
     } else {
       state.sectionRule.add(rule.then.section);
+      addClause(state.sectionClauses, rule.then.section, rule);
       for (const key of visibilityTargetFieldKeys(rule, fields, sections)) state.inSectionRule.add(key);
     }
   }
@@ -433,12 +559,83 @@ function presentationOf(field: TemplateField): PaperPresentation {
   }
 }
 
-/** Colonnes et rangees d'une grille de cases pour des libelles donnes, a une largeur donnee. */
-function checkGrid(labels: readonly string[], widthMm: number): { columns: number; rows: number } {
-  if (labels.length === 0) return { columns: 0, rows: 0 };
-  const widest = Math.max(...labels.map((label) => BOX_MM + BOX_GAP_MM + label.length * LABEL_CHAR_MM + OPTION_TRAIL_MM));
-  const columns = Math.max(1, Math.min(labels.length, Math.floor(widthMm / widest)));
-  return { columns, rows: Math.ceil(labels.length / columns) };
+interface OptionLayout {
+  flow: PaperCell['optionFlow'];
+  columns: number;
+  rowLines: number[];
+  heightMm: number;
+  maxLines: number;
+}
+
+const optionItemMm = (label: string, charMm = LABEL_CHAR_MM) => BOX_MM + BOX_GAP_MM + label.length * charMm;
+
+/** Hauteur d'une rangee de cases dont le plus long libelle tient sur `lines` lignes. */
+const optionRowMm = (lines: number, rowMm: number) => rowMm + Math.max(0, lines - 1) * LABEL_LINE_MM;
+
+/**
+ * Disposition des cases d'une liste. Des options courtes qui tiennent sur une ligne se suivent
+ * (« ○ Oui  ○ Non ») au lieu d'etre etalees sur toute la largeur. Sinon, grille aux colonnes
+ * equilibrees, lue ligne par ligne sur deux rangees au plus et colonne par colonne au-dela.
+ * Une liste dont un libelle depasse la demi-largeur passe sur deux colonnes, libelles replies,
+ * quand c'est plus court qu'une colonne unique.
+ */
+function optionLayout(labels: readonly string[], widthMm: number, rowMm: number): OptionLayout {
+  const count = labels.length;
+  if (count === 0) return { flow: 'flow', columns: 0, rowLines: [], heightMm: 0, maxLines: 0 };
+  const widths = labels.map((label) => optionItemMm(label));
+  const flowWidth = widths.reduce((sum, width) => sum + width, 0) + FLOW_GAP_MM * (count - 1);
+  if (flowWidth <= widthMm) return { flow: 'flow', columns: count, rowLines: [1], heightMm: rowMm, maxLines: 1 };
+
+  const columnWidth = (columns: number) => (widthMm - (columns - 1) * COLUMN_GAP_MM) / columns;
+  const widest = Math.max(...widths) + OPTION_TRAIL_MM;
+  let noWrap = 1;
+  for (let columns = count; columns >= 1; columns -= 1) {
+    if (columnWidth(columns) >= widest) {
+      noWrap = columns;
+      break;
+    }
+  }
+  const grid = (wanted: number): OptionLayout => {
+    const rows = Math.ceil(count / Math.max(1, wanted));
+    const columns = Math.ceil(count / rows);
+    const flow: PaperCell['optionFlow'] = rows >= 3 ? 'columns' : 'rows';
+    const textWidth = columnWidth(columns) - BOX_MM - BOX_GAP_MM;
+    const lines = labels.map((label) => textLines(label.length, textWidth, LABEL_CHAR_MM));
+    const rowLines = Array.from({ length: rows }, (_, row) => Math.max(1, ...lines.filter((_, index) => (
+      flow === 'columns' ? index % rows === row : Math.floor(index / columns) === row
+    ))));
+    return {
+      flow,
+      columns,
+      rowLines,
+      heightMm: round(rowLines.reduce((sum, lineCount) => sum + optionRowMm(lineCount, rowMm), 0)),
+      maxLines: Math.max(...lines),
+    };
+  };
+  const best = grid(noWrap);
+  if (noWrap === 1 && count >= 2) {
+    const two = grid(2);
+    if (two.maxLines <= MAX_OPTION_LINES && two.heightMm < best.heightMm) return two;
+  }
+  return best;
+}
+
+/** Lignes d'une suite de cases a petit texte (raisons de valeur manquante), prefixe compris. */
+function flowLines(prefix: string, labels: readonly string[], widthMm: number): number {
+  if (labels.length === 0) return 0;
+  const items = [prefix.length * NOTE_CHAR_MM, ...labels.map((label) => optionItemMm(label, NOTE_CHAR_MM))];
+  let lines = 1;
+  let used = 0;
+  for (const width of items) {
+    const next = used === 0 ? width : used + FLOW_GAP_MM + width;
+    if (next > widthMm && used > 0) {
+      lines += 1;
+      used = width;
+    } else {
+      used = next;
+    }
+  }
+  return lines;
 }
 
 interface CellContext {
@@ -452,22 +649,49 @@ interface CellContext {
   warnings: PaperWarning[];
 }
 
-/** Hauteur d'une cellule de `span` unites, et rangees de cases correspondantes. */
-function measure(cell: PaperCell, span: number, ctx: CellContext): { heightMm: number; optionColumns: number; inline: boolean; reasonColumns: number; fits: boolean } {
+interface Measured {
+  heightMm: number;
+  /** Libelle, consigne et mention, au-dessus d'un controle place sous le libelle. */
+  headMm: number;
+  optionColumns: number;
+  optionFlow: PaperCell['optionFlow'];
+  optionRowLines: number[];
+  inline: boolean;
+  reasonColumns: number;
+  reasonLines: number;
+  conditionLines: number;
+  fits: boolean;
+}
+
+/** Caracteres equivalents (au corps du libelle) de la mention « plusieurs reponses ». */
+const hintChars = (cell: PaperCell, ctx: CellContext) => (
+  cell.multiple && ctx.labels.multipleHint ? Math.ceil((ctx.labels.multipleHint.length + 1) * NOTE_CHAR_MM / LABEL_CHAR_MM) : 0
+);
+
+/**
+ * Hauteur d'une cellule de `span` unites, et disposition de ses cases. `stacked` force le
+ * controle sous le libelle : une rangee ou une question ne tient pas sur une ligne aligne
+ * toutes ses questions de la meme facon.
+ */
+function measure(cell: PaperCell, span: number, ctx: CellContext, stacked = false): Measured {
   const { metrics, profile, geometry } = ctx;
   const widthMm = span * geometry.unitMm - GUTTER_MM;
   const marker = cell.required && profile.showRequiredMarkers ? 2 : 0;
-  const labelChars = cell.label.length + marker + (cell.part !== null && cell.part > 1 ? 8 : 0);
+  const labelChars = cell.label.length + marker + (cell.part !== null && cell.part > 1 ? 8 : 0) + hintChars(cell, ctx);
   const labelLines = textLines(labelChars, widthMm, LABEL_CHAR_MM);
   const labelMm = labelLines * LABEL_LINE_MM;
   const descriptionMm = cell.description ? textLines(cell.description.length, widthMm, NOTE_CHAR_MM) * NOTE_LINE_MM : 0;
-  const conditionMm = cell.conditions.some((c) => c !== 'block_rule') ? NOTE_LINE_MM : 0;
+  const conditionLines = cell.conditionNote ? textLines(cell.conditionNote.length, widthMm, NOTE_CHAR_MM) : 0;
+  const conditionMm = conditionLines * NOTE_LINE_MM;
   const unitMm = cell.unit ? (cell.unit.length + 1) * LABEL_CHAR_MM : 0;
-  const reasons = checkGrid(cell.missingReasons.map(ctx.labels.missingReason), widthMm);
-  const reasonsMm = reasons.rows * metrics.checkRowMm;
+  const reasonLabels = cell.missingReasons.map(ctx.labels.missingReason);
+  const reasonLines = flowLines(ctx.labels.reasonsPrefix, reasonLabels, widthMm);
+  const reasonsMm = reasonLines * metrics.checkRowMm;
 
   let controlMm = 0;
   let optionColumns = 0;
+  let optionFlow: PaperCell['optionFlow'] = 'flow';
+  let optionRowLines: number[] = [];
   let inlineWidthMm: number | null = null;
   let fits = labelLines <= 2;
   switch (cell.presentation) {
@@ -481,18 +705,21 @@ function measure(cell: PaperCell, span: number, ctx: CellContext): { heightMm: n
       controlMm = metrics.checkRowMm;
       fits = fits && inlineWidthMm <= widthMm;
       break;
-    case 'yes_no': {
-      const grid = checkGrid([ctx.labels.yes, ctx.labels.no], widthMm);
-      inlineWidthMm = 2 * (BOX_MM + BOX_GAP_MM + OPTION_TRAIL_MM) + (ctx.labels.yes.length + ctx.labels.no.length) * LABEL_CHAR_MM;
-      controlMm = grid.rows * metrics.checkRowMm;
-      optionColumns = grid.columns;
-      break;
-    }
+    case 'yes_no':
     case 'choices': {
-      const grid = checkGrid(cell.options.map((option) => option.label), widthMm);
-      controlMm = grid.rows * metrics.checkRowMm;
-      optionColumns = grid.columns;
-      fits = fits && grid.rows <= 2;
+      const labels = cell.presentation === 'yes_no' ? [ctx.labels.yes, ctx.labels.no] : cell.options.map((option) => option.label);
+      const layout = optionLayout(labels, widthMm, metrics.checkRowMm);
+      controlMm = layout.heightMm;
+      optionColumns = layout.columns;
+      optionFlow = layout.flow;
+      optionRowLines = layout.rowLines;
+      if (cell.presentation === 'yes_no') {
+        inlineWidthMm = labels.reduce((sum, label) => sum + optionItemMm(label), 0) + FLOW_GAP_MM * (labels.length - 1);
+      } else {
+        // Une liste ne se met en demi ou tiers de ligne que si ses libelles y tiennent sans se
+        // replier ; sinon elle prend une ligne plus large.
+        fits = fits && layout.rowLines.length <= 2 && layout.maxLines <= 1;
+      }
       break;
     }
     case 'terminology':
@@ -502,16 +729,40 @@ function measure(cell: PaperCell, span: number, ctx: CellContext): { heightMm: n
   }
 
   // Un controle court tient sur la meme ligne que son libelle quand la place le permet.
-  const inline = inlineWidthMm !== null && labelLines === 1
+  const inline = !stacked && inlineWidthMm !== null && labelLines === 1
     && labelChars * LABEL_CHAR_MM + GUTTER_MM + inlineWidthMm <= widthMm;
+  if (inline && cell.presentation === 'yes_no') {
+    optionFlow = 'flow';
+    optionColumns = 2;
+    optionRowLines = [1];
+    controlMm = metrics.checkRowMm;
+  }
   const bodyMm = inline ? Math.max(LABEL_LINE_MM, controlMm) : labelMm + controlMm;
   return {
-    heightMm: round(bodyMm + descriptionMm + conditionMm + reasonsMm + 2 * CELL_PADDING_MM),
+    heightMm: round(bodyMm + descriptionMm + conditionMm + reasonsMm + 2 * CELL_PADDING_MM + (inline ? 0 : cell.alignMm)),
+    headMm: round(labelMm + descriptionMm + conditionMm),
     optionColumns,
+    optionFlow,
+    optionRowLines,
     inline,
-    reasonColumns: reasons.columns,
+    reasonColumns: reasonLabels.length,
+    reasonLines,
+    conditionLines,
     fits,
   };
+}
+
+/** Recopie une mesure dans la cellule. */
+function applyMeasure(cell: PaperCell, measured: Measured): PaperCell {
+  cell.heightMm = measured.heightMm;
+  cell.optionColumns = measured.optionColumns;
+  cell.optionFlow = measured.optionFlow;
+  cell.optionRowLines = measured.optionRowLines;
+  cell.inline = measured.inline;
+  cell.reasonColumns = measured.reasonColumns;
+  cell.reasonLines = measured.reasonLines;
+  cell.conditionLines = measured.conditionLines;
+  return cell;
 }
 
 function draftCell(field: TemplateField, companionOf: string | null, ctx: CellContext): DraftCell {
@@ -542,6 +793,13 @@ function draftCell(field: TemplateField, companionOf: string | null, ctx: CellCo
     answerLines = (field.isMultiple ? 2 : 1) + (profile.density === 'comfortable' ? 1 : 0);
   }
 
+  // Mention de condition EN CLAIR : la question pilote et les reponses qui ouvrent celle-ci.
+  const notes: string[] = [];
+  const clauses = conditions.fieldClauses.get(field.fieldKey) ?? [];
+  if (clauses.length > 0) notes.push(ctx.labels.condition(clauses, 'field'));
+  if (cellConditions.includes('encounter_type')) notes.push(ctx.labels.ifEncounterType);
+  const displayedUnit = ctx.labels.unit(field);
+
   const cell: PaperCell = {
     fieldKey: field.fieldKey,
     label: field.label,
@@ -551,14 +809,21 @@ function draftCell(field: TemplateField, companionOf: string | null, ctx: CellCo
     startUnit: 0,
     heightMm: 0,
     required: field.required,
-    unit: typeof field.unit === 'string' && field.unit.trim() !== '' ? field.unit : null,
+    unit: typeof displayedUnit === 'string' && displayedUnit.trim() !== '' ? displayedUnit : null,
     description,
     options: presentation === 'choices'
       ? fieldOptions(field).filter((option) => option.isActive).map(({ valueKey, label }) => ({ valueKey, label }))
       : [],
     optionColumns: 0,
+    optionFlow: 'flow',
+    optionRowLines: [],
+    multiple: presentation === 'choices' && field.type === 'multiselect',
     inline: false,
     reasonColumns: 0,
+    reasonLines: 0,
+    conditionNote: notes.length > 0 ? notes.join(' ; ') : null,
+    conditionLines: 0,
+    alignMm: 0,
     missingReasons: allowedMissingReasons(field),
     answerLines,
     conditions: cellConditions,
@@ -602,14 +867,9 @@ function draftCell(field: TemplateField, companionOf: string | null, ctx: CellCo
 
   const measured = measure(cell, span, ctx);
   cell.span = span;
-  cell.heightMm = measured.heightMm;
-  cell.optionColumns = measured.optionColumns;
-  cell.inline = measured.inline;
-  cell.reasonColumns = measured.reasonColumns;
+  applyMeasure(cell, measured);
 
-  const choiceRows = presentation === 'choices' && measured.optionColumns > 0
-    ? Math.ceil(cell.options.length / measured.optionColumns)
-    : 0;
+  const choiceRows = presentation === 'choices' ? measured.optionRowLines.length : 0;
   return {
     cell,
     minSpan,
@@ -642,17 +902,34 @@ interface FlowRow {
 type FlowItem = FlowHeading | FlowRow;
 
 /** Remplit les rangees dans l'ordre, sans jamais reordonner (spec §7.1). */
-function packRows(drafts: DraftCell[], sectionKey: string, metrics: DensityMetrics): FlowRow[] {
+function packRows(drafts: DraftCell[], sectionKey: string, ctx: CellContext): FlowRow[] {
+  const { metrics } = ctx;
   const rows: FlowRow[] = [];
   let current: DraftCell[] = [];
   const flush = () => {
     if (current.length === 0) return;
     let start = 0;
+    // Une rangee aligne toutes ses questions de la meme facon : si l'une a son controle sous le
+    // libelle, toutes l'ont, et les lignes d'ecriture et les cases tombent a la meme hauteur.
+    const mixed = current.length > 1 && current.some(({ cell }) => cell.inline) && current.some(({ cell }) => !cell.inline);
     const cells = current.map(({ cell }) => {
       const placed = { ...cell, startUnit: start };
+      if (mixed && placed.inline) applyMeasure(placed, measure(placed, placed.span, ctx, true));
       start += cell.span;
       return placed;
     });
+    // Controles sous le libelle : ils commencent a la meme hauteur dans toute la rangee, meme
+    // quand une question porte une consigne ou une condition plus longue que sa voisine.
+    if (cells.length > 1 && cells.every((cell) => !cell.inline)) {
+      const heads = cells.map((cell) => measure(cell, cell.span, ctx, true).headMm);
+      const top = Math.max(...heads);
+      cells.forEach((cell, index) => {
+        const alignMm = round(top - heads[index]);
+        if (alignMm <= 0) return;
+        cell.alignMm = alignMm;
+        applyMeasure(cell, measure(cell, cell.span, ctx, true));
+      });
+    }
     rows.push({
       kind: 'row',
       sectionKey,
@@ -728,6 +1005,13 @@ function scopeFlow(
     const section = sectionByKey.get(group.key);
     const repeatable = section?.isRepeatable === true && (level === 'block' || level === 'subsection');
     const conditional = conditions.sectionRule.has(group.key);
+    const sectionClauses = conditions.sectionClauses.get(group.key) ?? [];
+    const conditionNote = conditional
+      ? (sectionClauses.length > 0 ? ctx.labels.condition(sectionClauses, 'block') : null)
+      : null;
+    const conditionLines = conditional
+      ? (conditionNote ? textLines(conditionNote.length, ctx.geometry.contentWidthMm, NOTE_CHAR_MM) : 1)
+      : 0;
     const isSub = level === 'subsection' || level === 'common';
     const label = level === 'common' && group.key === '__common__' ? null : level === 'fallback' && group.key === FALLBACK_SECTION_KEY ? null : group.label;
     const count = repeatable ? occurrenceCount(input, group.key, ctx.warnings) : null;
@@ -741,11 +1025,13 @@ function scopeFlow(
         label,
         repeatable,
         conditional,
+        conditionNote,
+        conditionLines,
         occurrenceCount: count,
         // Un bloc repetable porte une ligne de cases (« Aucune occurrence ») : hauteur d'une
         // rangee de cases, pas d'une consigne.
         heightMm: round((isSub ? metrics.subsectionHeadingMm : metrics.blockHeadingMm)
-          + (conditional ? NOTE_LINE_MM : 0) + (repeatable ? metrics.checkRowMm : 0)),
+          + conditionLines * NOTE_LINE_MM + (repeatable ? metrics.checkRowMm : 0)),
       },
       gapMm: isSub ? metrics.subsectionGapMm : metrics.blockGapMm,
       breakBefore: overrides.sections?.[group.key]?.breakBefore === true,
@@ -761,7 +1047,7 @@ function scopeFlow(
         fieldKeys.push(companion.fieldKey);
       }
     }
-    const rows = packRows(drafts, group.key, metrics);
+    const rows = packRows(drafts, group.key, ctx);
     if (count === null) {
       flow.push(...rows);
       continue;
@@ -801,6 +1087,8 @@ const HEADING_DEFAULTS = {
   kind: 'heading',
   repeatable: false,
   conditional: false,
+  conditionNote: null,
+  conditionLines: 0,
   occurrence: null,
   occurrenceCount: null,
   continued: false,
@@ -931,9 +1219,7 @@ function splitText(
     const piece: PaperCell = { ...text, answerLines: lines, part, description: part === 1 ? text.description : null };
     const measured = measure(piece, piece.span, ctx);
     const heightMm = measured.heightMm;
-    piece.heightMm = heightMm;
-    piece.inline = measured.inline;
-    piece.reasonColumns = measured.reasonColumns;
+    applyMeasure(piece, measured);
     place({ ...row, cells: [piece], heightMm }, heightMm, [piece]);
     left -= lines;
     part += 1;
@@ -968,6 +1254,11 @@ export function buildPaperDocument(input: PaperLayoutInput): PaperDocument {
       yes: input.labels?.yes ?? 'Oui',
       no: input.labels?.no ?? 'Non',
       missingReason: input.labels?.missingReason ?? ((code: string) => code.replace(/_/g, ' ')),
+      unit: input.labels?.unit ?? ((field: TemplateField) => field.unit),
+      multipleHint: input.labels?.multipleHint ?? '(plusieurs réponses)',
+      reasonsPrefix: input.labels?.reasonsPrefix ?? 'Si non renseigné :',
+      condition: input.labels?.condition ?? defaultPaperConditionText,
+      ifEncounterType: input.labels?.ifEncounterType ?? 'Selon le type de rencontre',
     },
     overrides: input.overrides ?? {},
     warnings,
