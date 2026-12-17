@@ -3145,3 +3145,55 @@ Deno.test('generate-export: la provenance du codage assiste sort en colonnes et 
     'terminology_code__encounter__diagnostics',
   ]);
 });
+
+Deno.test('L46 : deux variables d une meme version, cles a la casse pres, s exportent dans deux colonnes', async () => {
+  let uploaded: Blob | null = null;
+  // Fictif : un gabarit importe porte `poids` et `Poids` cote a cote dans la meme version.
+  const fields = [...BLOCK_FIELDS, blockField('bf5', 'Poids', 'malnutrition', 5)];
+  const { status } = await readResponse(
+    await handleGenerateExport(
+      makeRequest({ body: body('csv') }),
+      blocDeps({
+        fields,
+        encounterRows: [{ ...BLOCK_ENCOUNTER, data: { ...BLOCK_ENCOUNTER.data, Poids: 11 } }],
+        onStorage: (method, args) => {
+          if (method === 'upload') uploaded = args[1] as Blob;
+        },
+      }),
+    ),
+  );
+  assertEquals(status, 200);
+  const result = uploaded as Blob | null;
+  assert(result !== null);
+  const [header, row] = (await result.text()).trim().split('\n');
+  const columns = header.split(',');
+  const cells = row.split(',');
+  assertEquals(cells[columns.indexOf('encounter__poids')], '9');
+  assertEquals(cells[columns.indexOf('encounter__Poids_2')], '11');
+});
+
+Deno.test('L46 : refus 409 lisible — une cle renommee a la casse pres d une version a l autre', async () => {
+  const fields = [
+    ...BLOCK_FIELDS.filter((f) => f.field_key !== 'poids'),
+    blockField('bf4', 'poids', 'malnutrition', 4),
+    blockField('bf5', 'Poids', 'malnutrition', 4, TV2),
+  ];
+  const sections = [
+    ...BLOCK_SECTIONS,
+    ...BLOCK_SECTIONS.map((s) => ({ ...s, id: `${s.id}-v2`, template_version_id: TV2 })),
+  ];
+  const { status, body: b } = await readResponse(
+    await handleGenerateExport(
+      makeRequest({ body: body('csv') }),
+      blocDeps({
+        sections,
+        fields,
+        encounterMemberRows: [{ encounter_id: 'e1' }, { encounter_id: 'e2' }],
+        encounterRows: [BLOCK_ENCOUNTER, { ...BLOCK_ENCOUNTER, id: 'e2', template_version_id: TV2 }],
+      }),
+    ),
+  );
+  assertEquals(status, 409);
+  assertEquals(b.code, 'EXPORT_ANALYTIC_ID_COLLISION');
+  assertEquals([...(b.fields as string[])].sort(), ['Poids', 'poids']);
+});

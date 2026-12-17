@@ -5,6 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as XLSX from 'xlsx';
 import {
+  AnalyticIdCollisionError,
   assertNoAnalyticIdCollisions,
   assertNoIdentity,
   buildDictionary,
@@ -16,6 +17,7 @@ import {
   buildProvenance,
   codingColumnId,
   columnId,
+  disambiguateAnalyticIds,
   type ExcelTemporalKind,
   type ExportField,
   type ExportTable,
@@ -938,11 +940,25 @@ export async function handleGenerateExport(req: Request, deps: GenerateExportDep
     // L53 : `allFields` est le dictionnaire COMPLET — il sert aux validations et aux operandes
     // de formule. `fields`, plus bas, est le jeu RESTITUE : colonnes, dictionnaire, Modalites,
     // feuilles multivaluees, limites et garde anti-identite.
-    const allFields = mergeExportFields(versionedFields);
+    // L46 : deux variables vivantes d'une meme version dont les cles ne different que par la
+    // casse recoivent des colonnes distinctes (`disambiguateAnalyticIds`).
+    const allFields = disambiguateAnalyticIds(mergeExportFields(versionedFields));
 
     // L46 : deux cles de champ distinctes ne doivent jamais se normaliser vers le meme
-    // identifiant analytique, sinon le fichier porterait deux variables indiscernables.
-    assertNoAnalyticIdCollisions(allFields);
+    // identifiant analytique, sinon le fichier porterait deux variables indiscernables. Ce qui
+    // reste ici est un renommage de casse d'une version a l'autre : refus explicite et lisible.
+    try {
+      assertNoAnalyticIdCollisions(allFields);
+    } catch (collision) {
+      if (!(collision instanceof AnalyticIdCollisionError)) throw collision;
+      return json(409, {
+        code: 'EXPORT_ANALYTIC_ID_COLLISION',
+        error: `Export refuse : les codes de variable ${
+          collision.fields.map((key) => `« ${key} »`).join(' et ')
+        } ne different que par la casse d'une version a l'autre. Donnez-leur le meme code ou deux codes clairement distincts.`,
+        fields: collision.fields,
+      });
+    }
 
     // L53 : la projection est refusee AVANT toute generation. Une cle inconnue de toutes les
     // versions, ou qui designe une sous-section dans l'une d'elles, ne peut pas produire un
@@ -1135,18 +1151,19 @@ export async function handleGenerateExport(req: Request, deps: GenerateExportDep
     const encounterPatientCodeById = new Map(
       encounters.map((encounter) => [encounter.id, encounter.patientCode]),
     );
-    const scopeByFieldKey = new Map(fields.map((field) => [field.fieldKey, field.scope]));
+    const fieldByKey = new Map(fields.map((field) => [field.fieldKey, field]));
     const provenanceEntries: ProvenanceEntry[] = rawProvenance
       // Une origine dont la variable n'est pas restituee (projection, profil) n'a rien a
       // expliquer dans CE fichier : elle resterait une fuite de structure sans colonne en face.
-      .filter((row) => scopeByFieldKey.has(row.field_key))
+      .filter((row) => fieldByKey.has(row.field_key))
       .map((row) => ({
         patientCode: provenanceKind === 'patient'
           ? patientCodeById.get(row.record_id) ?? ''
           : encounterPatientCodeById.get(row.record_id) ?? '',
         encounterId: provenanceKind === 'encounter' ? row.record_id : '',
-        scope: scopeByFieldKey.get(row.field_key) as 'patient' | 'encounter',
+        scope: fieldByKey.get(row.field_key)!.scope,
         fieldKey: row.field_key,
+        columnKey: fieldByKey.get(row.field_key)!.columnKey ?? null,
         origin: row.origin,
         capturedBy: row.captured_by ? actorNameById.get(row.captured_by) ?? '' : '',
         capturedAt: row.captured_at,
