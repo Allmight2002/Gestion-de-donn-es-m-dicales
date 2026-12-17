@@ -25,7 +25,7 @@ import type {
 } from '../data/types';
 import { fieldOptions } from './fieldOptions';
 import { proposalKeysOf, findProposalField } from './proposalField';
-import { groupFieldsBySection, FALLBACK_SECTION_KEY } from './templateSections';
+import { groupFieldsBySection, repeatableFieldKeys, FALLBACK_SECTION_KEY } from './templateSections';
 import { visibilityRulesOf, visibilityTargetFieldKeys } from './templateRules';
 import { allowedMissingReasons, applyOp } from './validation';
 
@@ -980,9 +980,17 @@ function scopeFlow(
 
   // Meme filtre que la saisie : portee, type de rencontre (encounterTypes vide = tous), puis
   // retrait des seules conditions entierement resolues par le scenario.
+  // Comme a la saisie, un bloc repetable appartient a la fiche patient : ses variables (de
+  // portee rencontre) decrivent une occurrence et ne sont jamais saisies sur une rencontre
+  // ordinaire. Quand la fiche et la rencontre sont imprimees ensemble, le bloc prend donc sa
+  // place declaree parmi les blocs de la fiche, au lieu d'etre rejete sous « Rencontre ».
+  const groupKeys = input.scope === 'both' ? repeatableFieldKeys(input.fields, sections) : new Set<string>();
+  const printedHere = (field: TemplateField) => (groupKeys.has(field.fieldKey) && field.scope === 'encounter'
+    ? scope === 'patient'
+    : field.scope === scope);
   const inScope = input.fields
-    .filter((field) => field.scope === scope)
-    .filter((field) => scope !== 'encounter' || ctx.encounterType === null
+    .filter(printedHere)
+    .filter((field) => field.scope !== 'encounter' || ctx.encounterType === null
       || !field.encounterTypes || field.encounterTypes.length === 0 || field.encounterTypes.includes(ctx.encounterType))
     .filter((field) => !conditions.removed.has(field.fieldKey))
     .sort((a, b) => a.displayOrder - b.displayOrder || a.fieldKey.localeCompare(b.fieldKey));

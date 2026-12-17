@@ -130,3 +130,30 @@ describe('Papier — controles', () => {
     expect(date.alignMm).toBe(0);
   });
 });
+
+describe('Papier — place des blocs repetables', () => {
+  it('imprime un bloc repetable a son rang parmi les blocs de la fiche, pas sous la rencontre', () => {
+    const order: TemplateSection[] = [
+      { id: 's1', sectionKey: 'cliniques', label: 'Données cliniques', displayOrder: 0 },
+      { id: 's2', sectionKey: 'lesion', label: 'Lésion', displayOrder: 1, isRepeatable: true },
+      { id: 's3', sectionKey: 'evolution', label: 'Évolution', displayOrder: 2 },
+    ];
+    const document = buildPaperDocument({
+      sections: order,
+      scope: 'both',
+      fields: [
+        field({ fieldKey: 'examen', scope: 'patient', section: 'cliniques', displayOrder: 1 }),
+        field({ fieldKey: 'lesion_siege', scope: 'encounter', section: 'lesion', displayOrder: 2 }),
+        field({ fieldKey: 'sortie', scope: 'patient', section: 'evolution', displayOrder: 3 }),
+        field({ fieldKey: 'motif_visite', scope: 'encounter', section: null, displayOrder: 4 }),
+      ],
+    });
+    expect(document.fieldKeys).toEqual(['examen', 'lesion_siege', 'sortie', 'motif_visite']);
+    const headings = document.pages.flatMap((page) => page.items)
+      .filter((item) => item.kind === 'heading' && item.level !== 'occurrence')
+      .map((item) => (item.kind === 'heading' ? `${item.level}:${item.key}` : ''));
+    expect(headings.indexOf('block:lesion')).toBeLessThan(headings.indexOf('scope:encounter'));
+    expect(headings.indexOf('block:lesion')).toBeGreaterThan(headings.indexOf('block:cliniques'));
+    expect(headings.indexOf('block:lesion')).toBeLessThan(headings.indexOf('block:evolution'));
+  });
+});
