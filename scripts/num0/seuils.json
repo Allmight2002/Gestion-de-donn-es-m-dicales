@@ -1,0 +1,7 @@
+{
+  "declare_le": "2026-12-17",
+  "source": "docs/spec-dossier-papier-vers-fiche.md §5 (seuils provisoires, declares avant le test)",
+  "taux_erreurs_assurees_max": 0.02,
+  "couverture_min_parcours_a": 0.70,
+  "gain_temps_min": 0.30
+}

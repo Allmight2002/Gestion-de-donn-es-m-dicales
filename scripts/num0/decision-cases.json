@@ -1,0 +1,5215 @@
+[
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "72,5",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "72.5",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 72.5
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "72.5 kg",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "72,5kg",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 72.5
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "72,5",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "12,5",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "desaccord"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "725,0",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "725,0",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "hors_bornes"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "7?",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "7?",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "format"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "-1",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "-1",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "hors_bornes"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "0",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "0,0",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 0.0
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "300",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "300.0",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 300.0
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": ".5",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "0,5",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 0.5
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "1 072",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "1072",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "hors_bornes"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "72 kg",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "72",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 72.0
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "72\tkg",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "72",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 72.0
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "٧٢",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "72",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 72.0
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "vide"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "72",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "desaccord"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "72",
+   "coches": [],
+   "lisible": true
+  },
+  "b": null,
+  "expected": {
+   "status": "rien",
+   "reason": "lecture_manquante"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": null,
+  "b": null,
+  "expected": {
+   "status": "rien",
+   "reason": "lecture_manquante"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "72",
+   "coches": [],
+   "lisible": false
+  },
+  "b": {
+   "ecrit": "72",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "illisible"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Inconnu"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "inconnu"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": {
+    "__missing__": "inconnu"
+   }
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Inconnu"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "72",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "desaccord"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "72",
+   "coches": [
+    "Inconnu"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "72",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "contradiction"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "poids",
+   "label": "Poids",
+   "type": "number",
+   "unit": "kg",
+   "minValue": 0,
+   "maxValue": 300,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Oui"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Oui"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "case_inconnue"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "temperature",
+   "label": "Temperature",
+   "type": "number",
+   "unit": "°C",
+   "minValue": 30,
+   "maxValue": 45,
+   "options": [],
+   "missingReasons": [],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "38,2 °C",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "38.2°C",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 38.2
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "temperature",
+   "label": "Temperature",
+   "type": "number",
+   "unit": "°C",
+   "minValue": 30,
+   "maxValue": 45,
+   "options": [],
+   "missingReasons": [],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "29.9",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "29.9",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "hors_bornes"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "temperature",
+   "label": "Temperature",
+   "type": "number",
+   "unit": "°C",
+   "minValue": 30,
+   "maxValue": 45,
+   "options": [],
+   "missingReasons": [],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Inconnu"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Inconnu"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "case_inconnue"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "taille",
+   "label": "Taille",
+   "type": "number",
+   "unit": "m",
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "1,75 m",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "1.75",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 1.75
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "taille",
+   "label": "Taille",
+   "type": "number",
+   "unit": "m",
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "1.75",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "1.7500000000001",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 1.75
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "taille",
+   "label": "Taille",
+   "type": "number",
+   "unit": "m",
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "+1.80",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "1,8",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 1.8
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "taille",
+   "label": "Taille",
+   "type": "number",
+   "unit": "m",
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "1e3",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "1e3",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 1.0
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "age",
+   "label": "Age",
+   "type": "integer",
+   "unit": null,
+   "minValue": 0,
+   "maxValue": 120,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "42",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "42",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 42
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "age",
+   "label": "Age",
+   "type": "integer",
+   "unit": null,
+   "minValue": 0,
+   "maxValue": 120,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "42 ans",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "42",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 42
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "age",
+   "label": "Age",
+   "type": "integer",
+   "unit": null,
+   "minValue": 0,
+   "maxValue": 120,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "42,5",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "42,5",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "format"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "age",
+   "label": "Age",
+   "type": "integer",
+   "unit": null,
+   "minValue": 0,
+   "maxValue": 120,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "121",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "121",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "hors_bornes"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "age",
+   "label": "Age",
+   "type": "integer",
+   "unit": null,
+   "minValue": 0,
+   "maxValue": 120,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "-0",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "0",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 0
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "enfants",
+   "label": "Enfants",
+   "type": "integer",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "3",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "4",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "desaccord"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "enfants",
+   "label": "Enfants",
+   "type": "integer",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "1 2",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "12",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": 12
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "Toux et fièvre",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "Toux et fievre",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "Toux et fièvre"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "Toux et fièvre",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "Toux sèche",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "desaccord"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "  Douleur   thoracique ",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "douleur thoracique",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "Douleur thoracique"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "Céphalées",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "CEPHALEES",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "Céphalées"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "Straße",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "strasse",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "Straße"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "ΣΟΦΟΣ",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "σοφος",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "ΣΟΦΟΣ"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "ﬁèvre",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "fievre",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "ﬁèvre"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "Toux sèche",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "Toux seche",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "Toux sèche"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "Toux\u001csèche",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "Toux seche",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "Toux sèche"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "Patient fictif adressé pour toux persistante depuis trois semaines, fièvre modérée le soir, asthénie, pas d'hémoptysie, pas de perte de poids, antécédent d'asthme dans l'enfance, traitement par paracétamol à la demande, examen pulmonaire avec quelques sibilants.",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "Patient fictif adressé pour toux persistante depuis 3 semaines, fièvre modérée le soir, asthénie, pas d'hémoptysie, pas de perte de poids, antécédent d'asthme dans l'enfance, traitement par paracétamol à la demande, examen pulmonaire avec quelques sibilant.",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "Patient fictif adressé pour toux persistante depuis trois semaines, fièvre modérée le soir, asthénie, pas d'hémoptysie, pas de perte de poids, antécédent d'asthme dans l'enfance, traitement par paracétamol à la demande, examen pulmonaire avec quelques sibilants."
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "Patient fictif adressé pour toux persistante depuis trois semaines, fièvre modérée le soir, asthénie, pas d'hémoptysie, pas de perte de poids, antécédent d'asthme dans l'enfance, traitement par paracétamol à la demande, examen pulmonaire avec quelques sibilants.",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "Patient fictif adressé pour toux persistante depuis trois semaines, frissons modérée le soir, asthénie, pas d'hémoptysie, pas de perte de poids, antécédent d'eczéma dans l'enfance, traitement par paracétamol à la demande, examen pulmonaire avec quelques sibilants.",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "Patient fictif adressé pour toux persistante depuis trois semaines, fièvre modérée le soir, asthénie, pas d'hémoptysie, pas de perte de poids, antécédent d'asthme dans l'enfance, traitement par paracétamol à la demande, examen pulmonaire avec quelques sibilants."
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "abcd",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "abce",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "desaccord"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "Fracture du col fémoral droit",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "Fracture du col fémoral droite",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "Fracture du col fémoral droit"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Non documenté"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Non documente"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": {
+    "__missing__": "non_documente"
+   }
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Non fait"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Non applicable"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "desaccord"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "motif",
+   "label": "Motif",
+   "type": "text",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "x",
+   "coches": [
+    "Non fait"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "x",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "contradiction"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "date_consultation",
+   "label": "Date consultation",
+   "type": "date",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "12/03/2025",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "12-03-2025",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "2025-03-12"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "date_consultation",
+   "label": "Date consultation",
+   "type": "date",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "1.3.2024",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "01/03/2024",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "2024-03-01"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "date_consultation",
+   "label": "Date consultation",
+   "type": "date",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "12/03/25",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "12/03/2025",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "annee_ambigue"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "date_consultation",
+   "label": "Date consultation",
+   "type": "date",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "31/02/2025",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "31/02/2025",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "date_impossible"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "date_consultation",
+   "label": "Date consultation",
+   "type": "date",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "29/02/2024",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "29 / 02 / 2024",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "2024-02-29"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "date_consultation",
+   "label": "Date consultation",
+   "type": "date",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "29/02/2023",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "29/02/2023",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "date_impossible"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "date_consultation",
+   "label": "Date consultation",
+   "type": "date",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "29/02/1900",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "29/02/1900",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "date_impossible"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "date_consultation",
+   "label": "Date consultation",
+   "type": "date",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "01/01/0000",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "01/01/0000",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "date_impossible"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "date_consultation",
+   "label": "Date consultation",
+   "type": "date",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "mars 2025",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "mars 2025",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "format"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "date_consultation",
+   "label": "Date consultation",
+   "type": "date",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "12/03/205",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "12/03/205",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "format"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "date_consultation",
+   "label": "Date consultation",
+   "type": "date",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "12/03/2025",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "13/03/2025",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "desaccord"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "heure_admission",
+   "label": "Heure admission",
+   "type": "time",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "8h30",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "08:30",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "08:30"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "heure_admission",
+   "label": "Heure admission",
+   "type": "time",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "24:00",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "24:00",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "heure_impossible"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "heure_admission",
+   "label": "Heure admission",
+   "type": "time",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "12.5",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "12.5",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "format"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "heure_admission",
+   "label": "Heure admission",
+   "type": "time",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "23 H 59",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "23h59",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "23:59"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "naissance",
+   "label": "Naissance",
+   "type": "datetime",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "12/03/2025 8h05",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "12.03.2025 08:05",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "2025-03-12T08:05"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "naissance",
+   "label": "Naissance",
+   "type": "datetime",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "12/03/2025",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "12/03/2025",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "format"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "naissance",
+   "label": "Naissance",
+   "type": "datetime",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "12/03/25 8h05",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "12/03/25 8h05",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "annee_ambigue"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "naissance",
+   "label": "Naissance",
+   "type": "datetime",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "12/03/2025 25h05",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "12/03/2025 25h05",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "heure_impossible"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "naissance",
+   "label": "Naissance",
+   "type": "datetime",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "12 / 03 / 2025 8:05",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "12/03/2025 8:05",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "2025-03-12T08:05"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "douleur",
+   "label": "Douleur",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Oui"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "oui"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": true
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "douleur",
+   "label": "Douleur",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "non"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Non"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": false
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "douleur",
+   "label": "Douleur",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Oui"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Non"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "desaccord"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "douleur",
+   "label": "Douleur",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Oui",
+    "Non"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Oui"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "plusieurs_cases"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "douleur",
+   "label": "Douleur",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "vide"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "douleur",
+   "label": "Douleur",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "oui",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Oui"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "ecrit_hors_case"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "douleur",
+   "label": "Douleur",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Oui",
+    "Oui"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Oui"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": true
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "douleur",
+   "label": "Douleur",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "  "
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "vide"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "douleur",
+   "label": "Douleur",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Peut-être"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Oui"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "case_inconnue"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "douleur",
+   "label": "Douleur",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Inconnu",
+    "Non fait"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Inconnu"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "contradiction"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "pain",
+   "label": "Pain",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Not done"
+    },
+    {
+     "code": "inconnu",
+     "label": "Unknown"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Not applicable"
+    }
+   ],
+   "yesLabel": "Yes",
+   "noLabel": "No"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Yes"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "YES"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": true
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "pain",
+   "label": "Pain",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Not done"
+    },
+    {
+     "code": "inconnu",
+     "label": "Unknown"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Not applicable"
+    }
+   ],
+   "yesLabel": "Yes",
+   "noLabel": "No"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Unknown"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Unknown"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": {
+    "__missing__": "inconnu"
+   }
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "pain",
+   "label": "Pain",
+   "type": "boolean",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Not done"
+    },
+    {
+     "code": "inconnu",
+     "label": "Unknown"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Not applicable"
+    }
+   ],
+   "yesLabel": "Yes",
+   "noLabel": "No"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Oui"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Yes"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "case_inconnue"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "cote",
+   "label": "Cote",
+   "type": "select",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "droit",
+     "label": "Droit"
+    },
+    {
+     "value": "gauche",
+     "label": "Gauche"
+    },
+    {
+     "value": "bilateral",
+     "label": "Bilatéral"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Bilateral"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Bilatéral"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "bilateral"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "cote",
+   "label": "Cote",
+   "type": "select",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "droit",
+     "label": "Droit"
+    },
+    {
+     "value": "gauche",
+     "label": "Gauche"
+    },
+    {
+     "value": "bilateral",
+     "label": "Bilatéral"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Droit"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Droite"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "droit"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "cote",
+   "label": "Cote",
+   "type": "select",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "droit",
+     "label": "Droit"
+    },
+    {
+     "value": "gauche",
+     "label": "Gauche"
+    },
+    {
+     "value": "bilateral",
+     "label": "Bilatéral"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Droit",
+    "Gauche"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Droit"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "plusieurs_cases"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "cote",
+   "label": "Cote",
+   "type": "select",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "droit",
+     "label": "Droit"
+    },
+    {
+     "value": "gauche",
+     "label": "Gauche"
+    },
+    {
+     "value": "bilateral",
+     "label": "Bilatéral"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Haut"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Droit"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "case_inconnue"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "cote",
+   "label": "Cote",
+   "type": "select",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "droit",
+     "label": "Droit"
+    },
+    {
+     "value": "gauche",
+     "label": "Gauche"
+    },
+    {
+     "value": "bilateral",
+     "label": "Bilatéral"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Droit"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Gauche"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "desaccord"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "stade",
+   "label": "Stade",
+   "type": "select",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "s1",
+     "label": "Stade 1"
+    },
+    {
+     "value": "s2",
+     "label": "Stade 2"
+    },
+    {
+     "value": "s3",
+     "label": "Stade 3"
+    }
+   ],
+   "missingReasons": [],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Stade 2"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "stade 2"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "s2"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "stade",
+   "label": "Stade",
+   "type": "select",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "s1",
+     "label": "Stade 1"
+    },
+    {
+     "value": "s2",
+     "label": "Stade 2"
+    },
+    {
+     "value": "s3",
+     "label": "Stade 3"
+    }
+   ],
+   "missingReasons": [],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Stade"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Stade"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "case_inconnue"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "stade",
+   "label": "Stade",
+   "type": "select",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "s1",
+     "label": "Stade 1"
+    },
+    {
+     "value": "s2",
+     "label": "Stade 2"
+    },
+    {
+     "value": "s3",
+     "label": "Stade 3"
+    }
+   ],
+   "missingReasons": [],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Stade 1"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Stade 1"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "s1"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "stade",
+   "label": "Stade",
+   "type": "select",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "s1",
+     "label": "Stade 1"
+    },
+    {
+     "value": "s2",
+     "label": "Stade 2"
+    },
+    {
+     "value": "s3",
+     "label": "Stade 3"
+    }
+   ],
+   "missingReasons": [],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Stade 12"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Stade 1"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "case_inconnue"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "groupe",
+   "label": "Groupe",
+   "type": "select",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "grand",
+     "label": "Straße"
+    },
+    {
+     "value": "petit",
+     "label": "Petit"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "STRASSE"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Straße"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": "grand"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "complications",
+   "label": "Complications",
+   "type": "multiselect",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "infection",
+     "label": "Infection"
+    },
+    {
+     "value": "hemorragie",
+     "label": "Hémorragie"
+    },
+    {
+     "value": "thrombose",
+     "label": "Thrombose"
+    },
+    {
+     "value": "autre",
+     "label": "Autre"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Thrombose",
+    "Infection"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Infection",
+    "Thrombose"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": [
+    "infection",
+    "thrombose"
+   ]
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "complications",
+   "label": "Complications",
+   "type": "multiselect",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "infection",
+     "label": "Infection"
+    },
+    {
+     "value": "hemorragie",
+     "label": "Hémorragie"
+    },
+    {
+     "value": "thrombose",
+     "label": "Thrombose"
+    },
+    {
+     "value": "autre",
+     "label": "Autre"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Hemorragie"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Hémorragie",
+    "Hémorragie"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": [
+    "hemorragie"
+   ]
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "complications",
+   "label": "Complications",
+   "type": "multiselect",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "infection",
+     "label": "Infection"
+    },
+    {
+     "value": "hemorragie",
+     "label": "Hémorragie"
+    },
+    {
+     "value": "thrombose",
+     "label": "Thrombose"
+    },
+    {
+     "value": "autre",
+     "label": "Autre"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Infection"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Infection",
+    "Autre"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "desaccord"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "complications",
+   "label": "Complications",
+   "type": "multiselect",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "infection",
+     "label": "Infection"
+    },
+    {
+     "value": "hemorragie",
+     "label": "Hémorragie"
+    },
+    {
+     "value": "thrombose",
+     "label": "Thrombose"
+    },
+    {
+     "value": "autre",
+     "label": "Autre"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Autre",
+    "Inconnu"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Autre"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "contradiction"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "complications",
+   "label": "Complications",
+   "type": "multiselect",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "infection",
+     "label": "Infection"
+    },
+    {
+     "value": "hemorragie",
+     "label": "Hémorragie"
+    },
+    {
+     "value": "thrombose",
+     "label": "Thrombose"
+    },
+    {
+     "value": "autre",
+     "label": "Autre"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [],
+   "lisible": true
+  },
+  "expected": {
+   "status": "vide"
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "complications",
+   "label": "Complications",
+   "type": "multiselect",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "infection",
+     "label": "Infection"
+    },
+    {
+     "value": "hemorragie",
+     "label": "Hémorragie"
+    },
+    {
+     "value": "thrombose",
+     "label": "Thrombose"
+    },
+    {
+     "value": "autre",
+     "label": "Autre"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Refus du patient"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Refus patient"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "propose",
+   "value": {
+    "__missing__": "refus"
+   }
+  }
+ },
+ {
+  "field": {
+   "fieldKey": "complications",
+   "label": "Complications",
+   "type": "multiselect",
+   "unit": null,
+   "minValue": null,
+   "maxValue": null,
+   "options": [
+    {
+     "value": "infection",
+     "label": "Infection"
+    },
+    {
+     "value": "hemorragie",
+     "label": "Hémorragie"
+    },
+    {
+     "value": "thrombose",
+     "label": "Thrombose"
+    },
+    {
+     "value": "autre",
+     "label": "Autre"
+    }
+   ],
+   "missingReasons": [
+    {
+     "code": "non_fait",
+     "label": "Non fait"
+    },
+    {
+     "code": "inconnu",
+     "label": "Inconnu"
+    },
+    {
+     "code": "non_applicable",
+     "label": "Non applicable"
+    },
+    {
+     "code": "refus",
+     "label": "Refus du patient"
+    },
+    {
+     "code": "non_documente",
+     "label": "Non documenté"
+    }
+   ],
+   "yesLabel": "Oui",
+   "noLabel": "Non"
+  },
+  "a": {
+   "ecrit": "",
+   "coches": [
+    "Infection",
+    "Infexion"
+   ],
+   "lisible": true
+  },
+  "b": {
+   "ecrit": "",
+   "coches": [
+    "Infection"
+   ],
+   "lisible": true
+  },
+  "expected": {
+   "status": "rien",
+   "reason": "case_inconnue"
+  }
+ }
+]

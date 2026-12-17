@@ -82,9 +82,13 @@ describe('inventaire SECURITY DEFINER', () => {
     // +1 vitesse RLS (20261216190000) : accessible_base_ids. Les politiques de lecture des
     // dossiers et rencontres evaluent has_base_access une fois par base, plus par ligne ; la
     // fonction ne rend que les identifiants des bases que l'appelant lit deja.
-    expect(signatures).toHaveLength(157);
-    expect(serviceRoleSignatures).toHaveLength(12);
-    expect(new Set([...signatures, ...serviceRoleSignatures]).size).toBe(169);
+    // +2 lecture assistee des feuilles papier (20261217120000) : paper_reading_context et
+    // review_paper_proposals. Curateur affecte seul, cas en cours ; le contexte ne rend que la
+    // version du formulaire et l'etat du document, la decision ne touche que la provenance.
+    // +1 service_role : record_paper_reading, seule ecriture des propositions de lecture.
+    expect(signatures).toHaveLength(159);
+    expect(serviceRoleSignatures).toHaveLength(13);
+    expect(new Set([...signatures, ...serviceRoleSignatures]).size).toBe(172);
   });
 
   test('interdit anon, refuse les derives et fixe tous les search_path', async () => {

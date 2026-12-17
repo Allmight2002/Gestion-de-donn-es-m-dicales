@@ -17,7 +17,8 @@
       "reconcile_mission_profile(p_user_id uuid)",
       "record_quarantine_move(p_entity text, p_entity_id uuid, p_run_id uuid, p_user_id uuid, p_base_id uuid, p_source_bucket text, p_source_path text, p_quarantine_bucket text, p_quarantine_path text, p_engine text, p_signature text, p_file_hash text, p_file_size bigint, p_detected_mime_type text, p_mime_type text, p_extra jsonb)",
       "rollback_verified_upload_operation(p_ticket_id uuid, p_user_id uuid, p_document_id uuid)",
-      "update_quarantine_move(p_move_id uuid, p_status text, p_last_error text)"
+      "update_quarantine_move(p_move_id uuid, p_status text, p_last_error text)",
+      "record_paper_reading(p_actor_id uuid, p_task_id uuid, p_document_id uuid, p_page integer, p_layout jsonb, p_homography jsonb, p_reprojection_mm numeric, p_provider text, p_model text, p_input_tokens integer, p_output_tokens integer, p_proposals jsonb)"
     ]
   },
   "categories": [
@@ -146,7 +147,9 @@
         "update_patient(p_patient_id uuid, p_data jsonb, p_validation_status text, p_reason text, p_expected_version bigint, p_withdrawn_occurrences jsonb)",
         "update_patient_compatible(p_base_id uuid, p_patient_id uuid, p_patch jsonb, p_validation_status text, p_reason text, p_expected_record_revision bigint, p_record_definition_revision uuid, p_operation_id uuid, p_context_fingerprint text)",
         "update_patient_compatible(p_base_id uuid, p_patient_id uuid, p_patch jsonb, p_validation_status text, p_reason text, p_expected_record_revision bigint, p_record_definition_revision uuid, p_operation_id uuid, p_context_fingerprint text, p_withdrawn_occurrences jsonb)",
-        "update_patient_identity(p_patient_id uuid, p_full_name text, p_date_of_birth date, p_phone text, p_address text, p_external_identifier text, p_reason text, p_expected_version bigint)"
+        "update_patient_identity(p_patient_id uuid, p_full_name text, p_date_of_birth date, p_phone text, p_address text, p_external_identifier text, p_reason text, p_expected_version bigint)",
+        "paper_reading_context(p_task_id uuid, p_document_id uuid)",
+        "review_paper_proposals(p_task_id uuid, p_reviews jsonb)"
       ]
     },
     {

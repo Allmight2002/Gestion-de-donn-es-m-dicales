@@ -122,6 +122,7 @@ supabase functions deploy reconcile-quarantine --import-map deno.json
 supabase functions deploy create-mission-account --import-map deno.json
 supabase functions deploy purge-deleted-base --import-map deno.json
 supabase functions deploy code-terminology --import-map deno.json
+supabase functions deploy read-paper-form --import-map deno.json
 # Secrets (Project Settings → Edge Functions → Secrets) :
 supabase secrets set SUPABASE_URL=https://VOTRE-REF.supabase.co \
                      SUPABASE_ANON_KEY=LA_CLE_ANON \
@@ -141,7 +142,11 @@ supabase secrets set SUPABASE_URL=https://VOTRE-REF.supabase.co \
 en option `ANTHROPIC_API_KEY` (et `TERMINOLOGY_LLM_MODEL`), ou `TERMINOLOGY_LLM_PROVIDER` avec
 `OPENAI_API_KEY` / `DEEPSEEK_API_KEY` (§6 de codage-terminologique-assiste.md) ; sans clé, le codage assisté répond
 par son seul repli lexical — voir [codage-terminologique-assiste.md](codage-terminologique-assiste.md)
-§5 avant tout envoi de texte clinique réel à un fournisseur externe. Les neuf commandes décrivent
+§5 avant tout envoi de texte clinique réel à un fournisseur externe. `read-paper-form` lit
+avec DeepSeek dès que `DEEPSEEK_API_KEY` est posée (la même clé que `code-terminology`), sinon
+avec `ANTHROPIC_API_KEY` (§10.8 de [edge-functions.md](edge-functions.md)) ; sans clé, la lecture assistée des
+feuilles papier répond `READER_UNAVAILABLE` et la saisie manuelle reste entière (voir
+[spec-dossier-papier-vers-fiche.md](spec-dossier-papier-vers-fiche.md)). Les dix commandes décrivent
 la cible de source ; elles ne constituent pas une autorisation de modifier un projet cloud.
 
 > **Inspection antivirus en pause depuis le 12 août 2026**

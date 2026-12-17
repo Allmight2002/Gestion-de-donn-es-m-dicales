@@ -26,7 +26,7 @@ l'URL uniquement apres :
 
 ### Déployer `signed-read` uniquement
 
-Ce bloc couvre la lecture signée auditée, pas les neuf fonctions du dépôt. Pour une mise en ligne
+Ce bloc couvre la lecture signée auditée, pas les dix fonctions du dépôt. Pour une mise en ligne
 complète, suivre le bloc « Deploy Edge + frontend » plus bas et les prérequis propres aux comptes de
 mission (§10.5).
 
@@ -420,7 +420,7 @@ En production, le service antivirus doit etre traite comme une dependance de sec
 
 ### Deploy Edge + frontend
 
-Cette procédure couvre les neuf fonctions déclarées dans `supabase/config.toml`. Avant la ligne
+Cette procédure couvre les dix fonctions déclarées dans `supabase/config.toml`. Avant la ligne
 `create-mission-account`, poser séparément et sans l'exposer
 `MISSION_CREDENTIALS_ENCRYPTION_KEY` selon le protocole §10.5 ; ne pas lancer ce sous-ensemble sans
 ce prérequis.
@@ -435,6 +435,7 @@ supabase functions deploy reconcile-quarantine --import-map deno.json
 supabase functions deploy create-mission-account --import-map deno.json
 supabase functions deploy purge-deleted-base --import-map deno.json
 supabase functions deploy code-terminology --import-map deno.json
+supabase functions deploy read-paper-form --import-map deno.json
 supabase secrets set SUPABASE_URL=https://VOTRE-REF.supabase.co \
                      SUPABASE_ANON_KEY=LA_CLE_ANON \
                      SUPABASE_SERVICE_ROLE_KEY=LA_CLE_SERVICE_ROLE \
@@ -588,3 +589,45 @@ ne contiennent ni texte clinique ni erreur du fournisseur ; une panne du référ
 statut, méthode, score, terme normalisé, publication, URI) en colonnes `terminology_<élément>__…`
 dès qu'une fiche exportée en porte. Détail fonctionnel, format stocké et prérequis juridiques :
 [codage-terminologique-assiste.md](codage-terminologique-assiste.md).
+
+## 10.8 - Lecture assistée des feuilles papier (`read-paper-form`)
+
+Reçoit, d'un curateur, les découpes d'une page de formulaire papier déjà reconnue et redressée
+par son navigateur : `{ taskId, documentId, page, layout, homography, reprojectionMm, zones }`,
+où chaque zone est `{ fieldKey, image }` (JPEG en base64, 80 zones au plus, 6 Mo par requête).
+La feuille a été imprimée avec ses repères de lecture depuis l'aperçu d'impression.
+
+- **Accès** : la RPC `paper_reading_context` (sous l'identité de l'appelant) n'ouvre la lecture
+  qu'au curateur affecté, cas en cours, pour un document de cette soumission. Même verrou
+  d'inspection que `signed-read` (`REQUIRE_SERVER_INSPECTION`), et le document doit être une
+  image.
+- **Champs** : la définition de chaque zone (libellé, type, bornes, options, raisons de valeur
+  manquante) vient de la version du formulaire du cas, jamais de la requête. Terminologie et
+  champs calculés ne sont pas lus.
+- **Lecture** : deux lectures indépendantes des mêmes découpes (A guidée, B aveugle et
+  mélangée), puis décision déterministe (`decide.ts`, identique au banc NUM-0 sur
+  `scripts/num0/decision-cases.json`) : une valeur n'est proposée que si A et B concordent.
+- **Écriture** : `record_paper_reading` (service seul) enregistre la lecture et ses
+  propositions avec leur provenance. Rien n'est écrit dans le brouillon ; le curateur confirme
+  ou écarte chaque proposition, puis `review_paper_proposals` garde sa décision. La
+  finalisation reste `finalize_curation_task()`.
+- **Journaux** : ni image, ni texte lu, ni erreur brute du fournisseur ; un code court seulement.
+
+Configuration (secrets du projet, jamais dans le code ni le navigateur) :
+
+| Variable | Rôle |
+|---|---|
+| `PAPER_READING_PROVIDER` | `deepseek`, `anthropic` ou `none`. Vide : `deepseek` si `DEEPSEEK_API_KEY` existe, sinon `anthropic` |
+| `DEEPSEEK_API_KEY` | la même clé que `code-terminology` : rien de plus à poser si elle l'est déjà |
+| `ANTHROPIC_API_KEY` | pour le fournisseur `anthropic` |
+| `PAPER_READING_MODEL` | `deepseek-flash` ou `claude-haiku-5-5` par défaut. Indépendant de `TERMINOLOGY_LLM_MODEL` : `deepseek-v4-pro` ne lit pas les images |
+| `PAPER_READING_REASONING` | DeepSeek seulement : `disabled` par défaut (recopier ne demande pas de raisonnement), `low`, `high` ou `max` |
+
+DeepSeek est appelé par son API compatible OpenAI (`/chat/completions`, sortie `json_object`,
+images en URL `data:`), avec le même prompt et la même validation que Claude. Sans clé pour le
+fournisseur retenu, la fonction répond `503 READER_UNAVAILABLE` et l'écran de curation
+l'indique ; la saisie manuelle reste entière.
+
+Données fictives seulement tant que le cadre juridique et éthique n'est pas validé. Avec
+DeepSeek, les découpes partent chez un fournisseur établi en Chine, dont la page de tarifs ne
+dit rien de la conservation des données : à vérifier avant tout dossier réel (spec §8).
