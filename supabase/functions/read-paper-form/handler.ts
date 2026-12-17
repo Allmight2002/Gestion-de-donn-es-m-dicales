@@ -315,8 +315,8 @@ export async function handleReadPaperForm(req: Request, deps: ReadPaperDeps): Pr
   }));
   let readsA: Record<string, ZoneRead>;
   let readsB: Record<string, ZoneRead>;
-  let inputTokens = 0;
-  let outputTokens = 0;
+  let inputTokens: number;
+  let outputTokens: number;
   let model = deps.reader.model;
   try {
     const seed = (deps.seed ?? randomSeed)();
