@@ -4,8 +4,8 @@
 > migrations (forward-only) sans avoir à les rejouer de tête. À régénérer après chaque
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
-- Dernière migration incluse : `20261217120000_paper_reading.sql`
-- Tables : 63 · Policies RLS : 78 · Triggers : 154 · Fonctions : 464
+- Dernière migration incluse : `20261218010000_template_rls_version_sets.sql`
+- Tables : 63 · Policies RLS : 78 · Triggers : 154 · Fonctions : 466
 
 ## Tables (colonnes, RLS, policies, triggers)
 
@@ -1162,8 +1162,8 @@ Triggers :
 | source_field_key | text | oui |  |
 
 Policies :
-- `tf_read` (SELECT) — USING can_read_template(template_of_version(template_version_id))
-- `tf_write` (ALL) — USING owns_template(template_of_version(template_version_id)) · WITH CHECK owns_template(template_of_version(template_version_id))
+- `tf_read` (SELECT) — USING (template_version_id IN ( SELECT readable_template_version_ids() AS readable_template_version_ids))
+- `tf_write` (ALL) — USING (template_version_id IN ( SELECT owned_template_version_ids() AS owned_template_version_ids)) · WITH CHECK owns_template(template_of_version(template_version_id))
 
 Triggers :
 - `export_revision_delete` — AFTER DELETE → `track_sources()`
@@ -1223,8 +1223,8 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | item_label | text | oui |  |
 
 Policies :
-- `ts_read` (SELECT) — USING can_read_template(template_of_version(template_version_id))
-- `ts_write` (ALL) — USING owns_template(template_of_version(template_version_id)) · WITH CHECK owns_template(template_of_version(template_version_id))
+- `ts_read` (SELECT) — USING (template_version_id IN ( SELECT readable_template_version_ids() AS readable_template_version_ids))
+- `ts_write` (ALL) — USING (template_version_id IN ( SELECT owned_template_version_ids() AS owned_template_version_ids)) · WITH CHECK owns_template(template_of_version(template_version_id))
 
 Triggers :
 - `export_revision_delete` — AFTER DELETE → `track_sources()`
@@ -1363,8 +1363,8 @@ Policies :
 | source_validation_rule_id | uuid | oui |  |
 
 Policies :
-- `vr_read` (SELECT) — USING can_read_template(template_of_version(template_version_id))
-- `vr_write` (ALL) — USING owns_template(template_of_version(template_version_id)) · WITH CHECK owns_template(template_of_version(template_version_id))
+- `vr_read` (SELECT) — USING (template_version_id IN ( SELECT readable_template_version_ids() AS readable_template_version_ids))
+- `vr_write` (ALL) — USING (template_version_id IN ( SELECT owned_template_version_ids() AS owned_template_version_ids)) · WITH CHECK owns_template(template_of_version(template_version_id))
 
 Triggers :
 - `export_revision_delete` — AFTER DELETE → `track_sources()`
@@ -1710,6 +1710,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | occurrence_patient_field_keys | p_version uuid | INVOKER | sql |
 | open_or_resume_form_preparation | p_base_id uuid | DEFINER | plpgsql |
 | option_key_repair_plan | p_base_id uuid | DEFINER | sql |
+| owned_template_version_ids | — | DEFINER | sql |
 | owns_base_with_member | p_user uuid | DEFINER | sql |
 | owns_template | p_template uuid | DEFINER | sql |
 | paper_reading_context | p_task_id uuid, p_document_id uuid | DEFINER | plpgsql |
@@ -1755,6 +1756,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | read_encounter_form_context | p_base_id uuid, p_encounter_id uuid | DEFINER | plpgsql |
 | read_form_preparation | p_preparation_id uuid | DEFINER | plpgsql |
 | read_patient_form_context | p_base_id uuid, p_patient_id uuid | DEFINER | plpgsql |
+| readable_template_version_ids | — | DEFINER | sql |
 | recompute_encounter_age | — | DEFINER | plpgsql |
 | reconcile_mission_profile | p_user_id uuid | DEFINER | plpgsql |
 | record_client_error | p_occurred_at timestamp with time zone, p_name text, p_message text, p_stack text, p_component_stack text, p_context text, p_app_version text, p_severity text | DEFINER | plpgsql |
