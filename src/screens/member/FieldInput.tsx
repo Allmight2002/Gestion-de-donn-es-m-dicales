@@ -4,6 +4,7 @@ import { TerminologyInput } from './TerminologyInput';
 import { DatePickerInput } from '../../components/DatePickerInput';
 import { ChoiceInput, type ChoicePresentation } from '../../components/ChoiceInput';
 import { Checkbox } from '../../components/Checkbox';
+import { useI18n } from '../../i18n/useI18n';
 
 const cls = 'input';
 
@@ -56,8 +57,27 @@ export function FieldInput({
   value: unknown;
   onChange: (v: unknown) => void;
 }) {
+  const { t } = useI18n();
   switch (field.type) {
     case 'boolean':
+      // Obligatoire : une case decochee ne distingue pas « Non » de « pas encore repondu », et
+      // « Non » ne s'enregistrait qu'en cochant puis decochant. Deux choix explicites Oui / Non,
+      // qui gardent la valeur booleenne ; « Effacer la reponse » revient a l'etat vide.
+      if (field.required) {
+        return (
+          <ChoiceInput
+            label={field.label}
+            options={[
+              { valueKey: 'true', label: t('common.yes'), isActive: true },
+              { valueKey: 'false', label: t('common.no'), isActive: true },
+            ]}
+            value={value === true ? 'true' : value === false ? 'false' : null}
+            onChange={(choice) => onChange(choice === 'true' ? true : choice === 'false' ? false : null)}
+            presentation="radios"
+            name={field.fieldKey}
+          />
+        );
+      }
       return (
         <Checkbox
           checked={value === true}
