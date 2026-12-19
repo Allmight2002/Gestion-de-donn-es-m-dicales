@@ -243,4 +243,35 @@ describe('PaperReadingPanel', () => {
     const order = [...document.querySelectorAll<HTMLElement>('[data-paper-proposal]')].map((el) => el.dataset.paperProposal);
     expect(order).toEqual(['poids', 'fumeur', 'taille', 'tension']);
   });
+
+  test('la reprise rassemble une page lue en plusieurs envois, la lecture la plus recente l emportant', async () => {
+    // Fictif : la meme page lue en deux envois (reading-2 puis reading-3), apres une lecture plus
+    // ancienne de cette page (reading-1) et la lecture d'une autre page (reading-0).
+    const proposal = (readingId: string, fieldKey: string, value: number) => ({
+      id: `${readingId}-${fieldKey}`, readingId, fieldKey, outcome: 'proposed' as const, value,
+      reason: null, readText: null, reviewStatus: 'pending' as const,
+    });
+    const byReading: Record<string, ReturnType<typeof proposal>[]> = {
+      'reading-3': [proposal('reading-3', 'taille', 180), proposal('reading-3', 'tension', 13)],
+      'reading-2': [proposal('reading-2', 'poids', 71), proposal('reading-2', 'fumeur', 0)],
+      'reading-1': [proposal('reading-1', 'poids', 50), proposal('reading-1', 'taille', 150)],
+      'reading-0': [proposal('reading-0', 'poids', 99)],
+    };
+    const { repository } = fakeRepository({
+      listReadings: vi.fn(async () => [
+        { id: 'reading-3', documentId: 'doc-photo', page: 1, createdAt: '2026-12-19T08:00:02Z' },
+        { id: 'reading-2', documentId: 'doc-photo', page: 1, createdAt: '2026-12-19T08:00:01Z' },
+        { id: 'reading-0', documentId: 'doc-photo', page: 2, createdAt: '2026-12-19T07:30:00Z' },
+        { id: 'reading-1', documentId: 'doc-photo', page: 1, createdAt: '2026-12-19T07:00:00Z' },
+      ]),
+      listProposals: vi.fn(async (readingId: string) => byReading[readingId] ?? []),
+    });
+    render(<I18nProvider><Harness repository={repository} /></I18nProvider>);
+    await screen.findByText(/Dernière lecture de ce cas/);
+    const order = [...document.querySelectorAll<HTMLElement>('[data-paper-proposal]')].map((el) => el.dataset.paperProposal);
+    expect(order).toEqual(['poids', 'fumeur', 'taille', 'tension']);
+    expect(within(row('poids')).getByText('Lu : 71')).toBeInTheDocument();
+    expect(within(row('taille')).getByText('Lu : 180')).toBeInTheDocument();
+    expect(repository.listProposals).not.toHaveBeenCalledWith('reading-0');
+  });
 });
