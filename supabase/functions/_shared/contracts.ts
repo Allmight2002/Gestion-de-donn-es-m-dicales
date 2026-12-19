@@ -99,6 +99,12 @@ export interface ExportRequest {
      * La projection resolue est toujours renvoyee, donc toujours journalisee.
      */
     sectionProjection: { mode: 'all' | 'selected'; blockKeys?: string[] };
+    /**
+     * Forme du CSV. `standard` (defaut, absence d'option) : virgule, point decimal, sans BOM,
+     * pour les logiciels d'analyse. `excel_fr` : BOM UTF-8, point-virgule et virgule decimale,
+     * ce qu'Excel en francais attend a l'ouverture. Sans effet sur le XLSX.
+     */
+    csvDialect?: 'standard' | 'excel_fr';
   };
 }
 
@@ -148,16 +154,19 @@ export function parseExportRequest(body: Record<string, unknown>): ExportRequest
   const rule = options.rule ?? 'last';
   const scope = options.scope ?? 'matching';
   const profile = options.profile ?? 'analysis';
+  const csvDialect = options.csvDialect ?? 'standard';
   if (
     !['patient', 'encounter'].includes(String(mode)) || !['first', 'last'].includes(String(rule)) ||
     !['matching', 'all', 'both'].includes(String(scope)) ||
-    !['analysis', 'complete'].includes(String(profile))
+    !['analysis', 'complete'].includes(String(profile)) ||
+    !['standard', 'excel_fr'].includes(String(csvDialect))
   ) throw new RequestValidationError(400, 'options invalides');
   const sectionProjection = parseSectionProjection(options.sectionProjection);
   return {
     cohortId: body.cohortId,
     format: body.format ?? 'csv',
-    options: { mode, rule, scope, profile, sectionProjection },
+    // `standard` n'est pas ecrit : un export sans l'option reste journalise comme avant.
+    options: { mode, rule, scope, profile, sectionProjection, ...(csvDialect === 'excel_fr' ? { csvDialect } : {}) },
   } as ExportRequest;
 }
 
