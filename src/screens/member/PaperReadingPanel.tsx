@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { usePaperReadingRepository } from '../../data/RepositoryProvider';
-import type { ProposalOutcome, ReviewStatus } from '../../data/paperReading';
+import type { PaperProposal, ProposalOutcome, ReviewStatus } from '../../data/paperReading';
 import type { DraftEncounter } from '../../data/curation';
 import type { TemplateCommonLayout, TemplateField, TemplateSection, ValidationRule } from '../../data/types';
 import { loadPaperLabels } from '../../domain/paperLabels';
@@ -101,10 +101,20 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
     let cancelled = false;
     void (async () => {
       try {
-        const [latest] = await repository.listReadings(taskId);
+        const readings = await repository.listReadings(taskId);
+        const [latest] = readings;
         if (!latest) return;
-        const proposals = await repository.listProposals(latest.id);
+        // Une page de plus de MAX_ZONES_PER_REQUEST zones est lue en plusieurs envois, chacun
+        // enregistre comme une lecture : reprendre toutes les lectures de cette page. La plus
+        // recente l'emporte pour un champ lu plusieurs fois (la page a pu etre relue).
+        const samePage = readings.filter((r) => r.documentId === latest.documentId && r.page === latest.page);
+        const lists = await Promise.all(samePage.map((r) => repository.listProposals(r.id)));
         if (cancelled) return;
+        const byField = new Map<string, PaperProposal>();
+        for (const list of lists) {
+          for (const p of list) if (!byField.has(p.fieldKey)) byField.set(p.fieldKey, p);
+        }
+        const proposals = [...byField.values()];
         const rank = (key: string) => fieldRank.current.get(key) ?? Number.MAX_SAFE_INTEGER;
         const ordered = [...proposals].sort((a, b) => rank(a.fieldKey) - rank(b.fieldKey));
         setRows(ordered.map((p) => ({
