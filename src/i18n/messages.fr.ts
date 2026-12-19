@@ -1358,6 +1358,7 @@ export const messages = {
     'export.shape_longitudinal': 'Une ligne par rencontre, variables du patient répétées',
     'export.shape_hint': 'Déterminée par le modèle d’observation de la base.',
     'export.format': 'Format',
+    'export.format_csv_excel': 'CSV pour Excel en français',
     'export.profile': 'Profil de données',
     'export.profile_analysis': 'Analyse — prêt pour l’analyse',
     'export.profile_complete': 'Complet — structure actuelle',

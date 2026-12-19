@@ -1352,6 +1352,7 @@ export const messages = {
     'export.shape_longitudinal': 'One row per encounter, patient variables repeated',
     'export.shape_hint': 'Set by the observation model of this database.',
     'export.format': 'Format',
+    'export.format_csv_excel': 'CSV for Excel (French)',
     'export.profile': 'Data profile',
     'export.profile_analysis': 'Analysis — ready for analysis',
     'export.profile_complete': 'Complete — current structure',

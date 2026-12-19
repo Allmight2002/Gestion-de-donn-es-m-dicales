@@ -65,6 +65,14 @@ Deno.test('generate-export accepts stable defaults and rejects identifiers/enums
   assertThrows(() => parseExportRequest({ cohortId, format: 'pdf' }), RequestValidationError);
 });
 
+Deno.test('generate-export : la forme Excel en francais du CSV est journalisee, la forme standard ne change rien', () => {
+  const cohortId = '123e4567-e89b-42d3-a456-426614174000';
+  assertEquals(parseExportRequest({ cohortId, options: { csvDialect: 'excel_fr' } }).options.csvDialect, 'excel_fr');
+  assertEquals('csvDialect' in parseExportRequest({ cohortId, options: { csvDialect: 'standard' } }).options, false);
+  assertEquals('csvDialect' in parseExportRequest({ cohortId }).options, false);
+  assertThrows(() => parseExportRequest({ cohortId, options: { csvDialect: 'tsv' } }), RequestValidationError);
+});
+
 Deno.test('generate-export accepts both explicit profiles and refuses an unknown one (L45)', () => {
   const cohortId = '123e4567-e89b-42d3-a456-426614174000';
   assertEquals(parseExportRequest({ cohortId, options: { profile: 'analysis' } }).options.profile, 'analysis');

@@ -2531,14 +2531,27 @@ export function neutralizeExportTable(table: ExportTable): ExportTable {
     ),
   };
 }
-function csvCell(value: unknown): string {
+/**
+ * `standard` : virgule, point decimal, sans BOM (logiciels d'analyse). `excel_fr` : ce qu'Excel
+ * en francais lit sans assistant d'import : BOM UTF-8 (accents), point-virgule entre les
+ * colonnes et virgule decimale pour les nombres.
+ */
+export type CsvDialect = 'standard' | 'excel_fr';
+
+function csvCell(value: unknown, dialect: CsvDialect): string {
+  // Un nombre n'est jamais une formule ; seule sa virgule decimale change pour Excel en francais.
+  if (dialect === 'excel_fr' && typeof value === 'number' && Number.isFinite(value)) {
+    return String(value).replace('.', ',');
+  }
   const s = neutralizeSpreadsheetFormula(value === null || value === undefined ? '' : String(value));
   return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
-export function toCsv(table: ExportTable): string {
+export function toCsv(table: ExportTable, dialect: CsvDialect = 'standard'): string {
   assertNoIdentity(table.columns);
-  return [
-    table.columns.map(csvCell).join(','),
-    ...table.rows.map((r) => table.columns.map((c) => csvCell(r[c])).join(',')),
+  const separator = dialect === 'excel_fr' ? ';' : ',';
+  const text = [
+    table.columns.map((c) => csvCell(c, dialect)).join(separator),
+    ...table.rows.map((r) => table.columns.map((c) => csvCell(r[c], dialect)).join(separator)),
   ].join('\n');
+  return dialect === 'excel_fr' ? `\uFEFF${text}` : text;
 }
