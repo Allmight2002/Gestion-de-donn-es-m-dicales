@@ -4,7 +4,7 @@ import { Send } from 'lucide-react';
 import { useI18n, useErrorMessage, useStableTranslator } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { isMissionAccount } from '../../auth/logic';
-import { useBaseRepository, useCurationRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
+import { useBaseRepository, useCurationRepository, usePaperReadingRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { DiagnosisContext, TemplateCommonLayout, TemplateField, TemplateSection, ValidationRule } from '../../data/types';
 import { validateValues, evaluateRules, hiddenFieldKeys, withoutHiddenValues } from '../../domain/validation';
 import { saveOnCtrlEnter } from '../../lib/formKeyboard';
@@ -29,6 +29,9 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { localWorkDraftRepository } from '../../data/localWorkDrafts';
 import { WORK_DRAFT_DEBOUNCE_MS, WORK_DRAFT_MAX_WAIT_MS } from '../../data/workDrafts';
 import { formatDateTime, formatTime } from '../../lib/formatDate';
+import { PaperReadingPanel } from './PaperReadingPanel';
+import { isCalculatedField } from '../../domain/fieldFormula';
+import { reportClientError } from '../../lib/reportError';
 
 // A4 : un brouillon de rencontre ne retient que de l'ANALYTIQUE (aucune identite).
 interface EncounterDraft {
@@ -54,6 +57,9 @@ export function EncounterForm() {
   const templates = useTemplateRepository();
   const patients = usePatientRepository();
   const curation = useCurationRepository();
+  const paperReading = usePaperReadingRepository();
+  // Lectures de feuille papier faites sur cet ecran : rattachees a la rencontre une fois creee.
+  const paperReadingIds = useRef<string[]>([]);
   const { toast } = useToast();
   const { profile } = useAuth();
   // Meme regle que pour le patient : la voie curation est fermee aux comptes de mission.
@@ -64,6 +70,8 @@ export function EncounterForm() {
   const offlineIntakeMode = !!patientId && isLocalPatientId(patientId) && isOfflineIntakeEnabled();
 
   const [fields, setFields] = useState<TemplateField[]>([]);
+  // Tous les champs de la version : ils redonnent la mise en page de la feuille imprimee.
+  const [layoutFields, setLayoutFields] = useState<TemplateField[]>([]);
   const [rules, setRules] = useState<ValidationRule[]>([]);
   const [sections, setSections] = useState<TemplateSection[]>([]);
   const [commonLayout, setCommonLayout] = useState<TemplateCommonLayout | undefined>(undefined);
@@ -194,6 +202,7 @@ export function EncounterForm() {
       const version = await templates.getVersion(base.base.currentTemplateVersionId);
       const encounterFields = version.fields.filter((f) => f.scope === 'encounter').sort((a, b) => a.displayOrder - b.displayOrder);
       setFields(encounterFields);
+      setLayoutFields(version.fields);
       setRules(version.rules);
       setSections(version.sections ?? []);
       setCommonLayout(version.version.commonLayout);
@@ -374,10 +383,10 @@ export function EncounterForm() {
         navigate(`/bases/${baseId}`);
         return;
       }
-      if (work.enabled) await work.commit();
-      else await patients.createEncounter(patientId, {
+      const created = work.enabled ? await work.commit() : await patients.createEncounter(patientId, {
         encounterType, encounterDate, validationStatus: status, ageUnit: 'years', data: submittedData,
       });
+      linkPaperReadings(created.id);
       clearDraft('encounter', patientId); // A4 : la saisie est enregistree -> plus de brouillon
       toast(t('toast.encounter_saved')); // UI-2 : la reussite se voit
       navigation.markClean();
@@ -387,6 +396,15 @@ export function EncounterForm() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Provenance : la rencontre creee garde la trace des lectures de feuille faites ici. */
+  function linkPaperReadings(recordId: string) {
+    const ids = paperReadingIds.current;
+    if (ids.length === 0) return;
+    paperReadingIds.current = [];
+    // Sans effet sur la rencontre : un echec n'empeche ni l'enregistrement ni la suite.
+    void paperReading.linkEntryReadings(ids, recordId).catch((e) => reportClientError(e, undefined, 'data-save'));
   }
 
   // Confier la rencontre au staff : cree une demande de portee 'encounter' et ouvre la page
@@ -453,6 +471,29 @@ export function EncounterForm() {
             {t('draft.discard')}
           </button>
         </div>
+      )}
+
+      {/* Feuille papier remplie : la photo propose des valeurs, la personne confirme chacune.
+          Rien ici n'enregistre la rencontre ; hors ligne, la saisie a la main reste entiere. */}
+      {!offlineIntakeMode && baseId && versionId && !work.locked && work.candidates.length === 0 && (
+        <PaperReadingPanel
+          entry={{
+            baseId, templateVersionId: versionId, scope: 'encounter', online,
+            fillableKeys: new Set(applicableFields.filter((f) => !hidden.has(f.fieldKey) && !isCalculatedField(f)).map((f) => f.fieldKey)),
+            onReading: (id) => { if (!paperReadingIds.current.includes(id)) paperReadingIds.current.push(id); },
+          }}
+          fields={layoutFields}
+          sections={sections}
+          rules={rules}
+          commonLayout={commonLayout}
+          encounters={[]}
+          patientAllowed={false}
+          valueOf={(field) => values[field.fieldKey]}
+          onApply={(field, value) => {
+            setPrefilled((current) => forgetPrefilled(current, field.fieldKey));
+            updateEncounterValue(field.fieldKey, value);
+          }}
+        />
       )}
 
       <form onSubmit={submit} onKeyDown={saveOnCtrlEnter} className="space-y-5">

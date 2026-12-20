@@ -2,7 +2,9 @@
 // dans handler.ts, testee sans deploiement.
 //
 // Appel cote client : invokeEdgeFunction('read-paper-form', { taskId, documentId, page, layout,
-// homography, reprojectionMm, zones: [{ fieldKey, image }] }).
+// homography, reprojectionMm, zones: [{ fieldKey, image }] }) pour la curation, ou la meme
+// requete avec { baseId, templateVersionId, scope } a la place de { taskId, documentId } pour la
+// saisie directe d'une fiche (patient ou rencontre).
 //
 // Le fournisseur de lecture est FACULTATIF : sans configuration, la fonction repond 503
 // READER_UNAVAILABLE et l'ecran de curation l'indique ; la saisie manuelle reste entiere.

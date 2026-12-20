@@ -1,11 +1,16 @@
-// Lecture assistee d'une page de formulaire papier (spec « dossier papier vers fiche », parcours A).
+// Lecture assistee d'une page de formulaire papier (spec « dossier papier vers fiche »).
 //
-// Le navigateur du curateur a deja reconnu la feuille (reperes imprimes), redresse la photo et
-// decoupe chaque zone de reponse. Ici :
-//   1. authentification, puis contexte sous l'identite de l'appelant (curateur affecte, cas en
-//      cours, document de cette soumission, image inspectee) ;
-//   2. definition des champs lus, depuis la version du formulaire du cas (jamais depuis la
-//      requete) : seuls les types lisibles sont acceptes ;
+// Deux cibles, un meme lecteur :
+//   * curation (parcours A) : le curateur affecte lit la photo deposee dans le cas ;
+//   * saisie (parcours direct) : la personne qui saisit une fiche photographie la feuille sur
+//     son appareil ; la photo ne quitte pas l'appareil, seules les decoupes arrivent ici.
+// Le navigateur a deja reconnu la feuille (reperes imprimes), redresse la photo et decoupe chaque
+// zone de reponse. Ici :
+//   1. authentification, puis contexte sous l'identite de l'appelant (curation : curateur
+//      affecte, cas en cours, document de cette soumission, image inspectee ; saisie : droit de
+//      saisir dans la base, version courante du formulaire) ;
+//   2. definition des champs lus, depuis la version du formulaire (jamais depuis la requete) :
+//      seuls les types lisibles sont acceptes, et en saisie seulement ceux de l'ecran ;
 //   3. deux lectures independantes des memes decoupes (A guidee, B aveugle), puis decision
 //      deterministe (`decide.ts`) : dans le doute, aucune proposition ;
 //   4. enregistrement des propositions par le service, avec la provenance de la lecture.
@@ -60,9 +65,13 @@ export interface PaperLayoutSettings {
   locale: PaperLocale;
 }
 
+/** Curation : le cas et la photo deposee. Saisie : la base, la version affichee et l'ecran. */
+export type ReadPaperTarget =
+  | { kind: 'curation'; taskId: string; documentId: string }
+  | { kind: 'entry'; baseId: string; templateVersionId: string; scope: 'patient' | 'encounter' };
+
 export interface ReadPaperRequest {
-  taskId: string;
-  documentId: string;
+  target: ReadPaperTarget;
   page: number;
   layout: PaperLayoutSettings;
   homography: number[];
@@ -100,8 +109,20 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[]): value i
 
 export function parseRequest(body: Record<string, unknown>): ReadPaperRequest {
   const invalid = (message: string) => new RequestValidationError(400, message);
-  if (typeof body.taskId !== 'string' || !UUID_RE.test(body.taskId)) throw invalid('taskId invalide');
-  if (typeof body.documentId !== 'string' || !UUID_RE.test(body.documentId)) throw invalid('documentId invalide');
+  let target: ReadPaperTarget;
+  if (body.baseId !== undefined || body.templateVersionId !== undefined || body.scope !== undefined) {
+    if (body.taskId !== undefined || body.documentId !== undefined) throw invalid('cible ambigue');
+    if (typeof body.baseId !== 'string' || !UUID_RE.test(body.baseId)) throw invalid('baseId invalide');
+    if (typeof body.templateVersionId !== 'string' || !UUID_RE.test(body.templateVersionId)) {
+      throw invalid('templateVersionId invalide');
+    }
+    if (!oneOf(body.scope, ['patient', 'encounter'] as const)) throw invalid('scope invalide');
+    target = { kind: 'entry', baseId: body.baseId, templateVersionId: body.templateVersionId, scope: body.scope };
+  } else {
+    if (typeof body.taskId !== 'string' || !UUID_RE.test(body.taskId)) throw invalid('taskId invalide');
+    if (typeof body.documentId !== 'string' || !UUID_RE.test(body.documentId)) throw invalid('documentId invalide');
+    target = { kind: 'curation', taskId: body.taskId, documentId: body.documentId };
+  }
   if (!Number.isInteger(body.page) || (body.page as number) < 1 || (body.page as number) > MAX_PAGES) {
     throw invalid('page invalide');
   }
@@ -137,8 +158,7 @@ export function parseRequest(body: Record<string, unknown>): ReadPaperRequest {
     return { fieldKey: zone.fieldKey, image: zone.image };
   });
   return {
-    taskId: body.taskId,
-    documentId: body.documentId,
+    target,
     page: body.page as number,
     layout: {
       scope: layout.scope,
@@ -159,6 +179,7 @@ export function isJpegBase64(image: string): boolean {
 
 interface TemplateFieldRow {
   field_key: string;
+  scope?: string;
   label: string;
   type: string;
   unit: string | null;
@@ -224,10 +245,14 @@ function inspectionGate(status: string | null, requireInspection: boolean): Resp
   return json(409, { error: "Document non valide par l'inspection serveur", code: 'DOCUMENT_NOT_INSPECTED' });
 }
 
-function contextFailure(outcome: string): Response {
+function contextFailure(outcome: string, kind: ReadPaperTarget['kind'] = 'curation'): Response {
   switch (outcome) {
     case 'forbidden':
-      return json(403, { error: 'Cas non reserve par vous', code: 'FORBIDDEN' });
+      return kind === 'entry'
+        ? json(403, { error: 'Saisie non autorisee dans cette base', code: 'FORBIDDEN' })
+        : json(403, { error: 'Cas non reserve par vous', code: 'FORBIDDEN' });
+    case 'version_changed':
+      return json(409, { error: 'Le formulaire a change, rechargez la page', code: 'VERSION_CHANGED' });
     case 'not_in_progress':
       return json(409, { error: "Le cas n'est plus en cours", code: 'NOT_IN_PROGRESS' });
     case 'no_template':
@@ -265,31 +290,49 @@ export async function handleReadPaperForm(req: Request, deps: ReadPaperDeps): Pr
   if (!actorId) return json(401, { error: 'Session invalide' });
 
   // 1. Contexte sous l'identite de l'appelant : c'est la base qui decide de l'acces.
-  const { data: contextRows, error: contextError } = await client.rpc('paper_reading_context', {
-    p_task_id: request.taskId,
-    p_document_id: request.documentId,
-  });
-  const context = (contextRows as Array<Record<string, string | null>> | null)?.[0];
-  if (contextError || !context) {
-    console.error('read-paper-form: contexte indisponible');
-    return json(503, { error: 'Lecture indisponible pour le moment', code: 'UNAVAILABLE' });
-  }
-  if (context.outcome !== 'ok') return contextFailure(String(context.outcome));
-  const gate = inspectionGate(context.inspection_status, deps.requireInspection());
-  if (gate) return gate;
-  if (!String(context.mime_type ?? '').startsWith('image/')) {
-    return json(409, { error: 'Le document choisi n est pas une photo', code: 'NOT_AN_IMAGE' });
+  const { target } = request;
+  let templateVersionId: string;
+  if (target.kind === 'curation') {
+    const { data: contextRows, error: contextError } = await client.rpc('paper_reading_context', {
+      p_task_id: target.taskId,
+      p_document_id: target.documentId,
+    });
+    const context = (contextRows as Array<Record<string, string | null>> | null)?.[0];
+    if (contextError || !context) {
+      console.error('read-paper-form: contexte indisponible');
+      return json(503, { error: 'Lecture indisponible pour le moment', code: 'UNAVAILABLE' });
+    }
+    if (context.outcome !== 'ok') return contextFailure(String(context.outcome));
+    const gate = inspectionGate(context.inspection_status, deps.requireInspection());
+    if (gate) return gate;
+    if (!String(context.mime_type ?? '').startsWith('image/')) {
+      return json(409, { error: 'Le document choisi n est pas une photo', code: 'NOT_AN_IMAGE' });
+    }
+    templateVersionId = String(context.template_version_id);
+  } else {
+    // Saisie : aucune photo stockee, donc rien a inspecter ; seules des decoupes JPEG arrivent.
+    const { data: contextRows, error: contextError } = await client.rpc('paper_entry_context', {
+      p_base_id: target.baseId,
+      p_template_version_id: target.templateVersionId,
+    });
+    const context = (contextRows as Array<Record<string, string | null>> | null)?.[0];
+    if (contextError || !context) {
+      console.error('read-paper-form: contexte de saisie indisponible');
+      return json(503, { error: 'Lecture indisponible pour le moment', code: 'UNAVAILABLE' });
+    }
+    if (context.outcome !== 'ok') return contextFailure(String(context.outcome), 'entry');
+    templateVersionId = target.templateVersionId;
   }
 
-  // 2. Definition des champs depuis la version du formulaire du cas.
+  // 2. Definition des champs depuis la version du formulaire.
   const admin = deps.admin();
   const keys = request.zones.map((zone) => zone.fieldKey);
   const { data: fieldRows, error: fieldError } = await admin
     .from('template_field')
     .select(
-      'field_key, label, type, unit, min_value, max_value, allowed_options, allowed_values, missing_reasons, allow_missing_codes, formula',
+      'field_key, scope, label, type, unit, min_value, max_value, allowed_options, allowed_values, missing_reasons, allow_missing_codes, formula',
     )
-    .eq('template_version_id', context.template_version_id)
+    .eq('template_version_id', templateVersionId)
     .in('field_key', keys);
   if (fieldError || !fieldRows) {
     console.error('read-paper-form: definition des champs indisponible');
@@ -297,6 +340,9 @@ export async function handleReadPaperForm(req: Request, deps: ReadPaperDeps): Pr
   }
   const fields = new Map<string, ReadField>();
   for (const row of fieldRows as TemplateFieldRow[]) {
+    // En saisie, seuls les champs de l'ecran : une donnee permanente ne se lit pas depuis la
+    // rencontre, ni l'inverse.
+    if (target.kind === 'entry' && row.scope !== target.scope) continue;
     const field = readField(row, request.layout.locale);
     if (field) fields.set(row.field_key, field);
   }
@@ -352,10 +398,8 @@ export async function handleReadPaperForm(req: Request, deps: ReadPaperDeps): Pr
   });
 
   // 4. Enregistrement par le service, avec la provenance.
-  const { data: recorded, error: recordError } = await admin.rpc('record_paper_reading', {
+  const common = {
     p_actor_id: actorId,
-    p_task_id: request.taskId,
-    p_document_id: request.documentId,
     p_page: request.page,
     p_layout: request.layout,
     p_homography: request.homography,
@@ -365,7 +409,19 @@ export async function handleReadPaperForm(req: Request, deps: ReadPaperDeps): Pr
     p_input_tokens: inputTokens,
     p_output_tokens: outputTokens,
     p_proposals: proposals,
-  });
+  };
+  const { data: recorded, error: recordError } = target.kind === 'curation'
+    ? await admin.rpc('record_paper_reading', {
+      ...common,
+      p_task_id: target.taskId,
+      p_document_id: target.documentId,
+    })
+    : await admin.rpc('record_paper_entry_reading', {
+      ...common,
+      p_base_id: target.baseId,
+      p_template_version_id: target.templateVersionId,
+      p_scope: target.scope,
+    });
   const row = (recorded as Array<{ outcome: string; reading_id: string | null }> | null)?.[0];
   if (recordError || !row) {
     console.error('read-paper-form: enregistrement impossible');
@@ -373,7 +429,7 @@ export async function handleReadPaperForm(req: Request, deps: ReadPaperDeps): Pr
   }
   if (row.outcome !== 'ok' || !row.reading_id) {
     if (row.outcome === 'invalid') return json(400, { error: 'Lecture refusee', code: 'INVALID' });
-    return contextFailure(row.outcome);
+    return contextFailure(row.outcome, target.kind);
   }
   const body: ReadPaperResponse = { readingId: row.reading_id, results };
   return json(200, body);

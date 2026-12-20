@@ -3,7 +3,7 @@
 | Cartouche | |
 |---|---|
 | Date | 2026-12-14 |
-| Statut | 🚧 **Parcours A construit (NUM-1, NUM-2), non mesuré.** Banc NUM-0 prêt, mesures sur photos réelles et lecture IA à exécuter avant ouverture aux utilisateurs. Parcours B (NUM-3) non commencé : il attend que A atteigne ses seuils (§5) |
+| Statut | 🚧 **Parcours A construit (NUM-1, NUM-2) côté curation et dans la saisie directe (§2.1), non mesuré.** Banc NUM-0 prêt, mesures sur photos réelles et lecture IA à exécuter avant ouverture aux utilisateurs. Parcours B (NUM-3) non commencé : il attend que A atteigne ses seuils (§5) |
 | Origine | Question « quelle fonctionnalité multiplierait la valeur du produit ? » ; prolonge [spec-formulaire-papier.md](spec-formulaire-papier.md), dont la v1 exclut explicitement l'OCR et le réimport |
 | Données autorisées | **Fictives uniquement** (RG-5). Aucune image de dossier réel avant un GO juridique, éthique et fournisseur |
 | S'appuie sur | Cycle de curation ([architecture.md §4](architecture.md)), EF-22 à EF-26 ([cahier-des-charges-metier.md](cahier-des-charges-metier.md)), méthode de [codage-terminologique-assiste.md](codage-terminologique-assiste.md) |
@@ -53,6 +53,55 @@ A. Formulaire MedData imprimé (PAP)          B. Dossier d'archive libre
   photographiée**. Elle reste sur une feuille séparée et se saisit à la main (quelques champs).
 - **B porte l'essentiel de la valeur** (archives) mais est plus difficile : écriture libre, mise
   en page inconnue, identité à masquer.
+
+### 2.1 Parcours A dans la saisie directe (sans curateur)
+
+Décision du 2026-12-20 : la personne qui crée le formulaire l'imprime, le fait remplir, puis
+photographie la feuille **depuis l'écran de saisie** de la fiche (nouveau patient ou nouvelle
+rencontre). Les valeurs lues remplissent le formulaire **après sa confirmation, champ par champ**.
+Le circuit de curation n'est pas nécessaire ; il reste disponible pour qui veut confier le cas.
+
+```
+Écran de saisie (patient ou rencontre, en ligne)
+   │ « Photographier la feuille » ou « Choisir une photo » (appareil)
+   ▼
+navigateur : repères → page → redressement → découpe des zones DES CHAMPS DE CET ÉCRAN
+   │ (la photo ne quitte pas l'appareil ; aucune image stockée)
+   ▼
+read-paper-form { baseId, templateVersionId, scope, page, zones }
+   │ paper_entry_context : droit de saisir dans la base, version courante
+   │ double lecture + décision déterministe (comme en curation)
+   ▼
+record_paper_entry_reading (service) → paper_entry_reading / paper_entry_proposal
+   ▼
+panneau : découpe à côté de chaque proposition ; Confirmer / Écarter ; corrigé si modifié ensuite
+   │ la valeur confirmée entre dans le formulaire local, pas en base
+   ▼
+« Enregistrer » habituel (create_patient, create_encounter, brouillons de travail) : mêmes contrôles
+   ▼
+link_paper_entry_reading : la lecture est rattachée à la fiche créée, décisions figées
+```
+
+- **Une seule étape humaine** : la personne qui saisit confirme elle-même. Aucune valeur lue
+  n'entre dans le formulaire sans « Confirmer », et rien n'est écrit en base avant
+  l'enregistrement habituel de la fiche. Les règles 1 à 7 (§3) s'appliquent telles quelles, le
+  « curateur » de la règle 3 étant ici la personne qui saisit.
+- **Ce qui part** : seules les découpes des champs que l'écran laisse saisir à cet instant
+  (formulaire court choisi, champs masqués par une règle et champs calculés exclus). Les champs
+  d'une autre portée (données permanentes depuis la rencontre, ou l'inverse) restent sur
+  l'appareil ; l'écran indique combien se saisissent ailleurs.
+- **Plusieurs pages** : chaque photo complète la liste ; une nouvelle lecture d'un champ
+  remplace l'ancienne.
+- **Accès** : tout compte qui peut créer des fiches dans la base (`can_create_structured_data`),
+  compte de mission compris. Le serveur refuse si la version du formulaire affichée n'est plus la
+  version courante (`VERSION_CHANGED`). Seule la personne qui a lu voit ses propositions.
+- **Provenance** : décision par champ (acceptée, corrigée, écartée) dans `paper_entry_proposal`,
+  lecture rattachée à la fiche enregistrée (`paper_entry_reading.record_id`). Le rattachement est
+  sans effet sur la fiche : s'il échoue, l'enregistrement n'est pas annulé.
+- **Hors ligne** : le panneau indique que la lecture demande une connexion ; la saisie à la main
+  et la saisie hors ligne restent inchangées. Aucune photo n'est gardée sur l'appareil (§8).
+- **Pas encore couvert** : correction d'une fiche existante, blocs répétables, curation
+  intermédiaire automatique.
 
 ## 3. Règles non négociables
 
@@ -126,7 +175,8 @@ ne la contourne pas : elle propose une **hypothèse à tester** dans le programm
 
 Chaque lot qui ajoute du schéma passe par une migration horodatée additive, `npm run schema` et
 `npm run schema:check`, et des tests RLS sur l'accès aux propositions (curateur affecté seulement,
-accès refermé à la finalisation).
+accès refermé à la finalisation ; en saisie directe, personne qui a lu seulement, tant qu'elle
+garde le droit de saisir).
 
 État au 2026-12-17 :
 
@@ -137,6 +187,9 @@ accès refermé à la finalisation).
 - NUM-2 : panneau de vérification dans la tâche de curation (`PaperReadingPanel`) : rognage de
   chaque zone à côté de la proposition, confirmer, écarter, statut corrigé, clavier. La vue page
   entière avec surlignage n'est pas faite.
+- Saisie directe (§2.1, 2026-12-20) : panneau `PaperReadingPanel` en mode saisie dans
+  `NewPatient` et `EncounterForm`, cible saisie de `read-paper-form`, migration
+  `20261220120000_paper_entry_reading.sql`.
 - Lecteur : `deepseek-flash` dès que `DEEPSEEK_API_KEY` est posée (clé partagée avec
   `code-terminology`), sinon Claude avec `ANTHROPIC_API_KEY`. Sans clé, `read-paper-form` répond
   `READER_UNAVAILABLE` et rien n'est envoyé. Voir [edge-functions.md §10.8](edge-functions.md).
@@ -149,6 +202,10 @@ accès refermé à la finalisation).
   santé. L'envoi à un fournisseur externe exige le même cadre que le codage assisté (contrat de
   sous-traitance, localisation, conservation), voire plus strict. L'option d'un modèle de vision
   auto-hébergé est à chiffrer.
+- **Coût ouvert à plus de comptes.** En saisie directe, tout compte qui peut créer des fiches
+  déclenche des appels au fournisseur, et non plus les seuls curateurs. Aucun plafond par compte
+  n'existe encore : à surveiller avec les jetons enregistrés par lecture (`input_tokens`,
+  `output_tokens`).
 - **Masquage incomplet.** Un nom peut figurer dans le texte libre, une date ou un lieu peuvent
   ré-identifier. Le risque existe déjà avec les documents dé-identifiés à la main : la
   confirmation du masquage reste une responsabilité humaine explicite et tracée.

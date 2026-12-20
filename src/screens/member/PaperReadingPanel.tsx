@@ -3,7 +3,12 @@
 // le navigateur la redresse et decoupe les zones, la fonction serveur les lit, et chaque
 // proposition s'affiche a cote de sa decoupe. Rien n'entre dans le brouillon sans « Confirmer » ;
 // le brouillon s'enregistre ensuite comme d'habitude, et la finalisation reste inchangee.
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+//
+// Le meme panneau sert la SAISIE DIRECTE d'une fiche (prop `entry`), sans curateur : la photo est
+// prise ou choisie sur l'appareil et n'en sort pas ; seules les decoupes des champs de l'ecran
+// partent a la lecture, et la personne qui saisit confirme elle-meme chaque valeur. Hors ligne, le
+// panneau le dit et la saisie a la main reste entiere.
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { usePaperReadingRepository } from '../../data/RepositoryProvider';
@@ -15,7 +20,8 @@ import { candidateLayouts, type MarkedLayout, type PaperLabels, type PaperLocale
 import { displayOptionValue } from '../../domain/fieldOptions';
 import { missingCodeOf } from '../../domain/validation';
 import { MAX_ZONES_PER_REQUEST, chunk, sameDraftValue } from './paperReadingValues';
-import type { PaperPhotoFailure, PreparedPage } from '../../lib/paperPhoto';
+import type { PaperPhotoFailure, PreparedPage, PreparedZone } from '../../lib/paperPhoto';
+import type { ReadPageResult } from '../../data/paperReading';
 
 export interface PaperReadingDocument {
   id: string;
@@ -25,12 +31,38 @@ export interface PaperReadingDocument {
   readable: boolean;
 }
 
-export interface PaperReadingPanelProps {
+/** Saisie directe d'une fiche : ce qui remplace le cas et ses documents. */
+export interface PaperEntryTarget {
+  baseId: string;
+  /** Version du formulaire affichee : le serveur refuse si ce n'est plus la version courante. */
+  templateVersionId: string;
+  scope: 'patient' | 'encounter';
+  online: boolean;
+  /** Champs que l'ecran laisse saisir maintenant : seules leurs decoupes partent a la lecture. */
+  fillableKeys: ReadonlySet<string>;
+  /** Chaque lecture enregistree, pour la rattacher ensuite a la fiche creee. */
+  onReading?(readingId: string): void;
+}
+
+interface CurationSource {
+  entry?: undefined;
   taskId: string;
   documents: readonly PaperReadingDocument[];
   /** URL signee du document (auditee cote serveur). */
   loadDocument(document: PaperReadingDocument): Promise<string | null>;
   onDocumentRead?(document: PaperReadingDocument): void;
+}
+
+interface EntrySource {
+  entry: PaperEntryTarget;
+  taskId?: undefined;
+  documents?: undefined;
+  loadDocument?: undefined;
+  onDocumentRead?: undefined;
+}
+
+export type PaperReadingPanelProps = (CurationSource | EntrySource) & {
+  /** Tous les champs du formulaire : ils redonnent la mise en page imprimee. */
   fields: readonly TemplateField[];
   sections: readonly TemplateSection[];
   rules: readonly ValidationRule[];
@@ -46,10 +78,11 @@ export interface PaperReadingPanelProps {
   preparePhoto?(photo: Blob, layouts: readonly MarkedLayout[]): Promise<{ ok: true; page: PreparedPage } | { ok: false; reason: PaperPhotoFailure }>;
   /** Injectable pour les tests : libelles imprimes par langue. */
   loadLabels?(fields: readonly TemplateField[]): Promise<Record<PaperLocale, PaperLabels>>;
-}
+};
 
 interface Row {
   proposalId: string | null;
+  readingId: string | null;
   fieldKey: string;
   outcome: ProposalOutcome;
   value: unknown;
@@ -72,8 +105,11 @@ async function defaultPrepare(photo: Blob, layouts: readonly MarkedLayout[]) {
   return preparePaperPhoto(photo, layouts);
 }
 
+const NO_DOCUMENTS: readonly PaperReadingDocument[] = [];
+
 export function PaperReadingPanel(props: PaperReadingPanelProps) {
-  const { taskId, documents, fields, sections, rules, commonLayout, encounters, valueOf, onApply } = props;
+  const { taskId, fields, sections, rules, commonLayout, encounters, valueOf, onApply, entry } = props;
+  const documents = props.documents ?? NO_DOCUMENTS;
   const { t } = useI18n();
   const tf = (key: MessageKey, values: Record<string, string | number>) =>
     Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), t(key));
@@ -86,6 +122,7 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
   const [pageInfo, setPageInfo] = useState<{ page: number; total: number } | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [encounterIndex, setEncounterIndex] = useState(0);
+  const [elsewhere, setElsewhere] = useState(0);
   const rowRefs = useRef(new Map<string, HTMLLIElement>());
   const fieldByKey = useMemo(() => new Map(fields.map((f) => [f.fieldKey, f])), [fields]);
   const selected = images.find((d) => d.id === documentId) ?? images[0] ?? null;
@@ -98,6 +135,7 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
 
   // Dernier ensemble de propositions deja lu pour ce cas : les decisions survivent au rechargement.
   useEffect(() => {
+    if (!taskId) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -108,7 +146,7 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
         const rank = (key: string) => fieldRank.current.get(key) ?? Number.MAX_SAFE_INTEGER;
         const ordered = [...proposals].sort((a, b) => rank(a.fieldKey) - rank(b.fieldKey));
         setRows(ordered.map((p) => ({
-          proposalId: p.id, fieldKey: p.fieldKey, outcome: p.outcome, value: p.value, reason: p.reason,
+          proposalId: p.id, readingId: p.readingId, fieldKey: p.fieldKey, outcome: p.outcome, value: p.value, reason: p.reason,
           status: p.reviewStatus, previewUrl: null, applied: null,
         })));
         setPageInfo({ page: latest.page, total: 0 });
@@ -128,9 +166,19 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
   }, []);
   useEffect(() => () => replacePreviews([]), [replacePreviews]);
 
-  const review = useCallback(async (updates: { id: string; status: ReviewStatus }[]) => {
+  const review = useCallback(async (updates: { id: string; readingId: string | null; status: ReviewStatus }[]) => {
     try {
-      await repository.reviewProposals(taskId, updates);
+      if (taskId) {
+        await repository.reviewProposals(taskId, updates.map(({ id, status }) => ({ id, status })));
+        return;
+      }
+      // Saisie : une decision par lecture (une page longue peut en compter plusieurs).
+      const byReading = new Map<string, { id: string; status: ReviewStatus }[]>();
+      for (const { id, readingId, status } of updates) {
+        if (!readingId) continue;
+        byReading.set(readingId, [...(byReading.get(readingId) ?? []), { id, status }]);
+      }
+      for (const [readingId, list] of byReading) await repository.reviewEntryProposals(readingId, list);
     } catch (error) {
       setProblem(msg(error));
     }
@@ -138,14 +186,14 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
 
   // Une valeur confirmee puis modifiee a la main devient « corrigee » (et inversement).
   useEffect(() => {
-    const changes: { id: string; status: ReviewStatus }[] = [];
+    const changes: { id: string; readingId: string | null; status: ReviewStatus }[] = [];
     const next = rows.map((row) => {
       if (!row.applied || !row.proposalId || (row.status !== 'accepted' && row.status !== 'corrected')) return row;
       const field = fieldByKey.get(row.fieldKey);
       if (!field) return row;
       const status: ReviewStatus = sameDraftValue(valueOf(field, row.applied.encounterIndex), row.applied.value) ? 'accepted' : 'corrected';
       if (status === row.status) return row;
-      changes.push({ id: row.proposalId, status });
+      changes.push({ id: row.proposalId, readingId: row.readingId, status });
       return { ...row, status };
     });
     if (changes.length > 0) {
@@ -154,54 +202,99 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
     }
   }, [rows, valueOf, fieldByKey, review]);
 
-  async function readPhoto() {
-    if (!selected) return;
+  async function readPhoto(photoFile?: Blob) {
+    if (!entry && !selected) return;
+    if (entry && (!photoFile || !entry.online)) return;
     setProblem(null);
+    setElsewhere(0);
     setPhase('preparing');
     try {
-      const url = await props.loadDocument(selected);
-      if (!url) throw new Error(t('paperread.photo_unavailable'));
-      props.onDocumentRead?.(selected);
-      const photo = await (await fetch(url)).blob();
+      let photo: Blob;
+      if (photoFile) {
+        // Saisie : la photo vient de l'appareil et n'en sort pas.
+        photo = photoFile;
+      } else {
+        const document = selected!;
+        const url = await props.loadDocument!(document);
+        if (!url) throw new Error(t('paperread.photo_unavailable'));
+        props.onDocumentRead?.(document);
+        photo = await (await fetch(url)).blob();
+      }
       const labels = await (props.loadLabels ?? loadPaperLabels)(fields);
       const layouts = candidateLayouts({ fields, sections, rules, commonLayout: commonLayout ?? null }, labels);
       const prepared = await (props.preparePhoto ?? defaultPrepare)(photo, layouts);
       if (!prepared.ok) {
-        replacePreviews([]);
-        setProblem(t(`paperread.failure_${prepared.reason}` as MessageKey));
-        setPhase('idle');
+        if (!entry) replacePreviews([]);
+        const key = entry && prepared.reason === 'unknown_layout' ? 'paperread.entry_failure_unknown_layout' : `paperread.failure_${prepared.reason}`;
+        setProblem(t(key as MessageKey));
+        setPhase(entry && rows.length > 0 ? 'done' : 'idle');
         return;
       }
       const page = prepared.page;
+      // Saisie : seuls les champs de cet ecran partent a la lecture ; les autres restent sur
+      // l'appareil et se saisissent sur leur propre ecran.
+      const sent: PreparedZone[] = entry ? page.zones.filter((z) => entry.fillableKeys.has(z.fieldKey)) : page.zones;
+      if (entry) {
+        const unsent = page.zones.filter((z) => !entry.fillableKeys.has(z.fieldKey));
+        for (const z of unsent) URL.revokeObjectURL(z.previewUrl);
+        setElsewhere(unsent.length);
+        if (sent.length === 0) {
+          setProblem(t('paperread.entry_nothing_here'));
+          setPhase(rows.length > 0 ? 'done' : 'idle');
+          return;
+        }
+      }
       setPhase('reading');
       const collected: Row[] = [];
-      for (const zones of chunk(page.zones, MAX_ZONES_PER_REQUEST)) {
-        const result = await repository.readPage({
-          taskId, documentId: selected.id, page: page.page, layout: page.layout,
-          homography: page.homography, reprojectionMm: page.reprojectionMm,
+      for (const zones of chunk(sent, MAX_ZONES_PER_REQUEST)) {
+        const common = {
+          page: page.page, layout: page.layout, homography: page.homography, reprojectionMm: page.reprojectionMm,
           zones: zones.map((z) => ({ fieldKey: z.fieldKey, image: z.image })),
-        });
-        const ids = new Map((await repository.listProposals(result.readingId)).map((p) => [p.fieldKey, p.id]));
+        };
+        const result: ReadPageResult = entry
+          ? await repository.readEntryPage({ ...common, baseId: entry.baseId, templateVersionId: entry.templateVersionId, scope: entry.scope })
+          : await repository.readPage({ ...common, taskId: taskId!, documentId: selected!.id });
+        entry?.onReading?.(result.readingId);
+        const proposals = entry ? await repository.listEntryProposals(result.readingId) : await repository.listProposals(result.readingId);
+        const ids = new Map(proposals.map((p) => [p.fieldKey, p.id]));
         for (const r of result.results) {
           collected.push({
-            proposalId: ids.get(r.fieldKey) ?? null, fieldKey: r.fieldKey, outcome: r.outcome, value: r.value,
-            reason: r.reason, status: 'pending',
+            proposalId: ids.get(r.fieldKey) ?? null, readingId: result.readingId, fieldKey: r.fieldKey, outcome: r.outcome,
+            value: r.value, reason: r.reason, status: 'pending',
             previewUrl: zones.find((z) => z.fieldKey === r.fieldKey)?.previewUrl ?? null, applied: null,
           });
         }
       }
-      replacePreviews(page.zones.map((z) => z.previewUrl));
-      setRows(collected);
+      if (entry) {
+        // Plusieurs pages se lisent l'une apres l'autre : une nouvelle lecture d'un champ remplace
+        // l'ancienne, les autres restent (et leurs decoupes aussi).
+        previews.current = [...previews.current, ...sent.map((z) => z.previewUrl)];
+        const keys = new Set(collected.map((r) => r.fieldKey));
+        const rank = (key: string) => fieldRank.current.get(key) ?? Number.MAX_SAFE_INTEGER;
+        setRows((list) => [...list.filter((r) => !keys.has(r.fieldKey)), ...collected].sort((a, b) => rank(a.fieldKey) - rank(b.fieldKey)));
+      } else {
+        replacePreviews(page.zones.map((z) => z.previewUrl));
+        setRows(collected);
+      }
       setPageInfo({ page: page.page, total: page.totalPages });
       setPhase('done');
     } catch (error) {
       const code = (error as { code?: string | null } | null)?.code;
-      setProblem(code === 'READER_UNAVAILABLE' ? t('paperread.reader_unavailable') : msg(error));
-      setPhase('idle');
+      setProblem(code === 'READER_UNAVAILABLE' ? t('paperread.reader_unavailable')
+        : code === 'VERSION_CHANGED' ? t('paperread.version_changed') : msg(error));
+      setPhase(entry && rows.length > 0 ? 'done' : 'idle');
     }
   }
 
+  function onPhotoPicked(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    // Meme photo choisie deux fois : le champ doit pouvoir la redonner.
+    event.target.value = '';
+    if (file) void readPhoto(file);
+  }
+
   function targetFor(field: TemplateField): number | null {
+    if (entry) return entry.fillableKeys.has(field.fieldKey) ? 0 : null;
     if (field.scope !== 'encounter') return props.patientAllowed ? 0 : null;
     return encounters.length > 0 ? Math.min(encounterIndex, encounters.length - 1) : null;
   }
@@ -216,7 +309,7 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
       applied = { encounterIndex: target, value: row.value };
     }
     setRows((list) => list.map((r) => (r.fieldKey === row.fieldKey ? { ...r, status, applied } : r)));
-    if (row.proposalId) void review([{ id: row.proposalId, status }]);
+    if (row.proposalId) void review([{ id: row.proposalId, readingId: row.readingId, status }]);
   }
 
   function focusNext(after: string) {
@@ -243,17 +336,34 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
     return Array.isArray(value) ? value.join(', ') : String(value ?? '');
   }
 
-  const hasEncounterRows = rows.some((r) => fieldByKey.get(r.fieldKey)?.scope === 'encounter');
+  // En saisie, la rencontre est celle de l'ecran : aucun choix a faire.
+  const hasEncounterRows = !entry && rows.some((r) => fieldByKey.get(r.fieldKey)?.scope === 'encounter');
   const pendingCount = rows.filter((r) => r.outcome === 'proposed' && r.status === 'pending').length;
   const busy = phase === 'preparing' || phase === 'reading';
 
   return (
     <section aria-labelledby="paper-reading-title" className="space-y-3 rounded-2xl border border-sky-200 bg-sky-50/40 p-4 shadow-sm dark:border-sky-800 dark:bg-sky-950/30">
       <div>
-        <h2 id="paper-reading-title" className="text-sm font-semibold text-sky-900 dark:text-sky-100">{t('paperread.title')}</h2>
-        <p className="text-xs text-slate-600 dark:text-slate-300">{t('paperread.hint')}</p>
+        <h2 id="paper-reading-title" className="text-sm font-semibold text-sky-900 dark:text-sky-100">{t(entry ? 'paperread.entry_title' : 'paperread.title')}</h2>
+        <p className="text-xs text-slate-600 dark:text-slate-300">{t(entry ? 'paperread.entry_hint' : 'paperread.hint')}</p>
       </div>
-      {images.length === 0 ? (
+      {entry ? (
+        !entry.online ? (
+          <p className="text-xs text-slate-600 dark:text-slate-300">{t('paperread.offline')}</p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Deux entrees : l'appareil photo directement, ou une photo deja prise. */}
+            <label className={`btn-primary cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+              {phase === 'preparing' ? t('paperread.preparing') : phase === 'reading' ? t('paperread.reading') : t('paperread.take_photo')}
+              <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy} onChange={onPhotoPicked} data-testid="paper-photo-camera" />
+            </label>
+            <label className={`btn-secondary cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+              {t('paperread.choose_photo')}
+              <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={onPhotoPicked} data-testid="paper-photo-file" />
+            </label>
+          </div>
+        )
+      ) : images.length === 0 ? (
         <p className="text-xs text-slate-500">{t('paperread.no_photo')}</p>
       ) : (
         <div className="flex flex-wrap items-end gap-2">
@@ -281,6 +391,7 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
             {pageInfo && pageInfo.total > 0
               ? tf('paperread.summary', { page: pageInfo.page, total: pageInfo.total, pending: pendingCount })
               : tf('paperread.summary_previous', { pending: pendingCount })}
+            {entry && elsewhere > 0 && ` ${tf('paperread.entry_elsewhere', { count: elsewhere })}`}
           </p>
           {hasEncounterRows && (
             encounters.length === 0 ? (

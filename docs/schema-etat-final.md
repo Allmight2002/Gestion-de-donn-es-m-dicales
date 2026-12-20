@@ -4,8 +4,8 @@
 > migrations (forward-only) sans avoir à les rejouer de tête. À régénérer après chaque
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
-- Dernière migration incluse : `20261218010000_template_rls_version_sets.sql`
-- Tables : 63 · Policies RLS : 78 · Triggers : 154 · Fonctions : 466
+- Dernière migration incluse : `20261220120000_paper_entry_reading.sql`
+- Tables : 65 · Policies RLS : 80 · Triggers : 154 · Fonctions : 470
 
 ## Tables (colonnes, RLS, policies, triggers)
 
@@ -750,6 +750,50 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | completed_at | timestamp with time zone | oui |  |
 
 Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seulement)*
+
+### paper_entry_proposal · RLS activée
+
+| Colonne | Type | Nullable | Défaut |
+|---|---|---|---|
+| id | uuid | non | `gen_random_uuid()` |
+| reading_id | uuid | non |  |
+| field_key | text | non |  |
+| outcome | text | non |  |
+| value | jsonb | oui |  |
+| reason | text | oui |  |
+| read_text | text | oui |  |
+| review_status | text | non | `'pending'::text` |
+| reviewed_at | timestamp with time zone | oui |  |
+| created_at | timestamp with time zone | non | `now()` |
+
+Policies :
+- `paper_entry_proposal_select` (SELECT) — USING (EXISTS ( SELECT 1
+   FROM paper_entry_reading r
+  WHERE ((r.id = paper_entry_proposal.reading_id) AND (r.created_by = ( SELECT auth.uid() AS uid)) AND can_create_structured_data(r.base_id))))
+
+### paper_entry_reading · RLS activée
+
+| Colonne | Type | Nullable | Défaut |
+|---|---|---|---|
+| id | uuid | non | `gen_random_uuid()` |
+| base_id | uuid | non |  |
+| template_version_id | uuid | non |  |
+| scope | text | non |  |
+| page | smallint | non |  |
+| layout | jsonb | non |  |
+| homography | jsonb | non |  |
+| reprojection_mm | numeric | non |  |
+| provider | text | non |  |
+| model | text | non |  |
+| input_tokens | integer | non | `0` |
+| output_tokens | integer | non | `0` |
+| created_by | uuid | non |  |
+| created_at | timestamp with time zone | non | `now()` |
+| record_id | uuid | oui |  |
+| linked_at | timestamp with time zone | oui |  |
+
+Policies :
+- `paper_entry_reading_select` (SELECT) — USING ((created_by = ( SELECT auth.uid() AS uid)) AND can_create_structured_data(base_id))
 
 ### paper_field_proposal · RLS activée
 
@@ -1681,6 +1725,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | issue_base_purge_challenge | p_base_id uuid, p_operation_id uuid | DEFINER | plpgsql |
 | jsonb_has_any_code | p_value jsonb, p_codes text[] | INVOKER | sql |
 | jsonb_matches | p_data jsonb, p_conds jsonb | INVOKER | plpgsql |
+| link_paper_entry_reading | p_reading_ids uuid[], p_record_id uuid | DEFINER | plpgsql |
 | list_deleted_bases | — | DEFINER | plpgsql |
 | list_importable_template_sections | — | INVOKER | sql |
 | list_my_work_drafts | — | DEFINER | plpgsql |
@@ -1713,6 +1758,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | owned_template_version_ids | — | DEFINER | sql |
 | owns_base_with_member | p_user uuid | DEFINER | sql |
 | owns_template | p_template uuid | DEFINER | sql |
+| paper_entry_context | p_base_id uuid, p_template_version_id uuid | DEFINER | plpgsql |
 | paper_reading_context | p_task_id uuid, p_document_id uuid | DEFINER | plpgsql |
 | patient_age_at | p_patient_id uuid, p_at date, p_unit text | DEFINER | plpgsql |
 | patient_context_erasure_reason | p_version_id uuid, p_group_section_key text, p_old_data jsonb, p_new_data jsonb | INVOKER | plpgsql |
@@ -1762,6 +1808,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | record_client_error | p_occurred_at timestamp with time zone, p_name text, p_message text, p_stack text, p_component_stack text, p_context text, p_app_version text, p_severity text | DEFINER | plpgsql |
 | record_completion_summary | p_version uuid, p_scope text, p_data jsonb, p_encounter_type text, p_group_section_key text | INVOKER | sql |
 | record_completion_summary_in_context | p_context jsonb, p_scope text, p_data jsonb, p_encounter_type text, p_group_section_key text | INVOKER | plpgsql |
+| record_paper_entry_reading | p_actor_id uuid, p_base_id uuid, p_template_version_id uuid, p_scope text, p_page integer, p_layout jsonb, p_homography jsonb, p_reprojection_mm numeric, p_provider text, p_model text, p_input_tokens integer, p_output_tokens integer, p_proposals jsonb | DEFINER | plpgsql |
 | record_paper_reading | p_actor_id uuid, p_task_id uuid, p_document_id uuid, p_page integer, p_layout jsonb, p_homography jsonb, p_reprojection_mm numeric, p_provider text, p_model text, p_input_tokens integer, p_output_tokens integer, p_proposals jsonb | DEFINER | plpgsql |
 | record_quarantine_move | p_entity text, p_entity_id uuid, p_run_id uuid, p_user_id uuid, p_base_id uuid, p_source_bucket text, p_source_path text, p_quarantine_bucket text, p_quarantine_path text, p_engine text, p_signature text, p_file_hash text, p_file_size bigint, p_detected_mime_type text, p_mime_type text, p_extra jsonb | DEFINER | plpgsql |
 | refresh_patient_inclusion_date | p_patient_id uuid | DEFINER | sql |
@@ -1784,6 +1831,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | restore_deleted_base | p_base_id uuid | DEFINER | plpgsql |
 | resume_form_preparation | p_preparation_id uuid, p_expected_preparation_revision bigint, p_operation_id uuid | DEFINER | plpgsql |
 | revalidate_contains_any_rules | — | INVOKER | plpgsql |
+| review_paper_entry_proposals | p_reading_id uuid, p_reviews jsonb | DEFINER | plpgsql |
 | review_paper_proposals | p_task_id uuid, p_reviews jsonb | DEFINER | plpgsql |
 | revoke_base_access | p_access_id uuid | DEFINER | plpgsql |
 | revoke_base_invitation | p_invitation_id uuid | DEFINER | plpgsql |
