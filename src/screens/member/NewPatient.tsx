@@ -4,7 +4,7 @@ import { Send } from 'lucide-react';
 import { useI18n, useErrorMessage, useStableTranslator } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { isMissionAccount } from '../../auth/logic';
-import { useBaseRepository, useCurationRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
+import { useBaseRepository, useCurationRepository, usePaperReadingRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import { hiddenFieldKeys, validateValues, withoutHiddenValues } from '../../domain/validation';
 import { isMultipleTerminology, type DiagnosisContext, type TemplateCommonLayout, type TemplateField, type TemplateSection, type ValidationRule } from '../../data/types';
 import type { IdentityMatch } from '../../data/patients';
@@ -41,6 +41,8 @@ import { PatientDraftDialog } from './PatientDraftDialog';
 import { localWorkDraftRepository } from '../../data/localWorkDrafts';
 import { EntryFormNotice, EntryFormPicker, useEntryFormSelection } from './EntryFormPicker';
 import { resolveEntryForm, visibilityOnlyRules, withoutUnshownProposals } from '../../domain/entryForms';
+import { PaperReadingPanel } from './PaperReadingPanel';
+import { reportClientError } from '../../lib/reportError';
 
 // Ecran patient (cahier v3.0). Deux modes :
 //  - 'manual'  : le medecin saisit lui-meme identite + donnees permanentes -> fiche patient.
@@ -66,6 +68,9 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
   const templates = useTemplateRepository();
   const patients = usePatientRepository();
   const curation = useCurationRepository();
+  const paperReading = usePaperReadingRepository();
+  // Lectures de feuille papier faites sur cet ecran : rattachees a la fiche une fois creee.
+  const paperReadingIds = useRef<string[]>([]);
   const submitAttempt = useRef<{ fingerprint: string; idempotencyKey: string } | null>(null);
   const intakeAttempt = useRef<{ fingerprint: string; operationKey: string } | null>(null);
   const loadedFor = useRef<string | null>(null);
@@ -80,6 +85,8 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
   const entry = useEntryFormSelection(baseId, mode === 'manual' && !useLocalSupport, { applyDefault: true });
 
   const [fields, setFields] = useState<TemplateField[]>([]);
+  // Tous les champs de la version : ils redonnent la mise en page de la feuille imprimee.
+  const [layoutFields, setLayoutFields] = useState<TemplateField[]>([]);
   const [rules, setRules] = useState<ValidationRule[]>([]);
   const [sections, setSections] = useState<TemplateSection[]>([]);
   const [commonLayout, setCommonLayout] = useState<TemplateCommonLayout | undefined>(undefined);
@@ -221,6 +228,7 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
       // montrerait des variables que le formulaire de suivi masque.
       const version = await templates.getVersion(base.base.currentTemplateVersionId);
       const fields = version.fields;
+      setLayoutFields(fields);
       setRules(version.rules);
       setSections(version.sections ?? []);
       setCommonLayout(version.version.commonLayout);
@@ -477,6 +485,7 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
       // La fiche EXISTE des cet instant. Elle est retenue avant tout rejeu : si une occurrence
       // echoue, la reprise doit partir de cette fiche-la et n'en creer aucune autre.
       setCreatedPatient({ id: created.id, code: created.code ?? null });
+      linkPaperReadings(created.id);
       // L69 — rejeu ORDONNE des occurrences tamponnees. Tant qu'une ligne manque, l'ecran ne se
       // declare ni propre ni termine : il reste ouvert sur l'etat reel.
       if (!await replayOccurrences(created.id, pending)) return;
@@ -497,6 +506,15 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Provenance : la fiche creee garde la trace des lectures de feuille faites sur cet ecran. */
+  function linkPaperReadings(recordId: string) {
+    const ids = paperReadingIds.current;
+    if (ids.length === 0) return;
+    paperReadingIds.current = [];
+    // Sans effet sur la fiche : un echec n'empeche ni l'enregistrement ni la suite.
+    void paperReading.linkEntryReadings(ids, recordId).catch((e) => reportClientError(e, undefined, 'data-save'));
   }
 
   function resetEntry() {
@@ -727,6 +745,31 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
 
       <PatientDraftDialog draft={work} onCancel={() => navigate(`/bases/${baseId}`)} onNew={resetEntry} />
       <WorkDraftPanel draft={work} online={online} showCandidates={false} />
+
+      {/* Feuille papier remplie : la photo propose des valeurs, la personne confirme chacune.
+          Rien ici n'enregistre la fiche ; hors ligne, la saisie a la main reste entiere. */}
+      {mode === 'manual' && !offlineIntakeActive && baseId && versionId && createdPatient === null
+        && !work.locked && work.candidates.length === 0 && (
+        <PaperReadingPanel
+          entry={{
+            baseId, templateVersionId: versionId, scope: 'patient', online,
+            fillableKeys: new Set((shortForm ? shortForm.fields.filter((f) => !companionKeys.has(f.fieldKey) && !hidden.has(f.fieldKey)) : visibleFields)
+              .filter((f) => !isCalculatedField(f)).map((f) => f.fieldKey)),
+            onReading: (id) => { if (!paperReadingIds.current.includes(id)) paperReadingIds.current.push(id); },
+          }}
+          fields={layoutFields}
+          sections={sections}
+          rules={rules}
+          commonLayout={commonLayout}
+          encounters={[]}
+          patientAllowed
+          valueOf={(field) => permanent[field.fieldKey]}
+          onApply={(field, value) => {
+            setPrefilled((current) => forgetPrefilled(current, field.fieldKey));
+            updatePermanent(field.fieldKey, value);
+          }}
+        />
+      )}
 
       <form onSubmit={submit} onKeyDown={saveOnCtrlEnter} className="space-y-6">
         {/* La fiche enregistree ne se ressaisit plus ici : le formulaire gele pour que l'etat

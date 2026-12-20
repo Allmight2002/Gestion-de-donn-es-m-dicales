@@ -613,6 +613,21 @@ La feuille a été imprimée avec ses repères de lecture depuis l'aperçu d'imp
   finalisation reste `finalize_curation_task()`.
 - **Journaux** : ni image, ni texte lu, ni erreur brute du fournisseur ; un code court seulement.
 
+**Saisie directe (sans curateur).** La même fonction reçoit, depuis l'écran de saisie d'une fiche
+patient ou d'une rencontre, `{ baseId, templateVersionId, scope, page, layout, homography,
+reprojectionMm, zones }` (`scope` : `patient` ou `encounter`). La photo reste sur l'appareil :
+seules les découpes des champs de l'écran arrivent.
+
+- **Accès** : `paper_entry_context` (sous l'identité de l'appelant) exige le droit de saisir dans
+  la base (`can_create_structured_data`) et que `templateVersionId` soit la version courante de
+  la base (sinon `409 VERSION_CHANGED`). Aucune inspection : aucun document n'est stocké.
+- **Champs** : seuls ceux de la portée de l'écran ; une zone d'une autre portée donne
+  `400 UNKNOWN_FIELD`.
+- **Écriture** : `record_paper_entry_reading` (service seul, droit de l'acteur re-vérifié)
+  enregistre la lecture dans `paper_entry_reading` et `paper_entry_proposal`. La personne qui a lu
+  confirme ou écarte chaque proposition (`review_paper_entry_proposals`), puis, une fois la fiche
+  enregistrée, `link_paper_entry_reading` y rattache la lecture et fige les décisions.
+
 Configuration (secrets du projet, jamais dans le code ni le navigateur) :
 
 | Variable | Rôle |

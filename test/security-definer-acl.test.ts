@@ -86,9 +86,17 @@ describe('inventaire SECURITY DEFINER', () => {
     // review_paper_proposals. Curateur affecte seul, cas en cours ; le contexte ne rend que la
     // version du formulaire et l'etat du document, la decision ne touche que la provenance.
     // +1 service_role : record_paper_reading, seule ecriture des propositions de lecture.
-    expect(signatures).toHaveLength(159);
-    expect(serviceRoleSignatures).toHaveLength(13);
-    expect(new Set([...signatures, ...serviceRoleSignatures]).size).toBe(172);
+    // +2 vitesse RLS des formulaires (20261218010000) : readable_template_version_ids et
+    // owned_template_version_ids. Les politiques des variables, sections et regles evaluent
+    // can_read_template / owns_template une fois par requete, plus par ligne ; les fonctions
+    // ne rendent que les identifiants des versions que l'appelant lit ou modifie deja.
+    // +3 lecture d une feuille papier dans la saisie (20261220120000) : paper_entry_context,
+    // review_paper_entry_proposals et link_paper_entry_reading. Droit de saisie dans la base,
+    // personne qui a lu seulement ; le rattachement exige une fiche de cette base creee par elle.
+    // +1 service_role : record_paper_entry_reading, seule ecriture de ces propositions.
+    expect(signatures).toHaveLength(164);
+    expect(serviceRoleSignatures).toHaveLength(14);
+    expect(new Set([...signatures, ...serviceRoleSignatures]).size).toBe(178);
   });
 
   test('interdit anon, refuse les derives et fixe tous les search_path', async () => {
