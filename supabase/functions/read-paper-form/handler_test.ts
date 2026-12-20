@@ -18,6 +18,7 @@ const TASK = '123e4567-e89b-42d3-a456-426614174000';
 const DOC = '223e4567-e89b-42d3-a456-426614174000';
 const VERSION = '323e4567-e89b-42d3-a456-426614174000';
 const READING = '423e4567-e89b-42d3-a456-426614174000';
+const BASE = '523e4567-e89b-42d3-a456-426614174000';
 const JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD';
 
 const body = (overrides: Record<string, unknown> = {}) => ({
@@ -31,9 +32,16 @@ const body = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+/** Saisie directe : la base, la version affichee et l'ecran, sans cas ni document. */
+const entryBody = (overrides: Record<string, unknown> = {}) => {
+  const { taskId: _task, documentId: _doc, ...rest } = body();
+  return { ...rest, baseId: BASE, templateVersionId: VERSION, scope: 'patient', ...overrides };
+};
+
 const FIELDS = [
   {
     field_key: 'poids',
+    scope: 'patient',
     label: 'Poids',
     type: 'number',
     unit: 'kg',
@@ -47,6 +55,7 @@ const FIELDS = [
   },
   {
     field_key: 'fumeur',
+    scope: 'patient',
     label: 'Fumeur',
     type: 'boolean',
     unit: null,
@@ -62,6 +71,7 @@ const FIELDS = [
 
 interface Opts {
   context?: Record<string, unknown> | null;
+  entryContext?: Record<string, unknown> | null;
   fields?: unknown[];
   record?: Record<string, unknown>;
   reader?: PaperReader | null;
@@ -73,6 +83,11 @@ function setup(opts: Opts = {}) {
   const calls: ClientCall[] = [];
   const userResponder: Responder = (call) => {
     calls.push(call);
+    if (call.kind === 'rpc' && call.rpc === 'paper_entry_context') {
+      return opts.entryContext === null
+        ? errorResult({ message: 'boom' })
+        : okResult([opts.entryContext ?? { outcome: 'ok' }]);
+    }
     if (call.kind === 'rpc' && call.rpc === 'paper_reading_context') {
       return opts.context === null ? errorResult({ message: 'boom' }) : okResult([
         opts.context ??
@@ -84,7 +99,7 @@ function setup(opts: Opts = {}) {
   const adminResponder: Responder = (call) => {
     calls.push(call);
     if (call.kind === 'from' && call.table === 'template_field') return okResult(opts.fields ?? FIELDS);
-    if (call.kind === 'rpc' && call.rpc === 'record_paper_reading') {
+    if (call.kind === 'rpc' && (call.rpc === 'record_paper_reading' || call.rpc === 'record_paper_entry_reading')) {
       return okResult([opts.record ?? { outcome: 'ok', reading_id: READING }]);
     }
     return okResult(null);
@@ -306,4 +321,81 @@ Deno.test('read-paper-form: options actives et definition des champs', () => {
       .map((r) => r.code),
     ['non_fait', 'inconnu', 'non_applicable'],
   );
+});
+
+Deno.test('read-paper-form saisie: cible invalide ou ambigue -> 400 sans appel', async () => {
+  const reader = fakeReader();
+  const { deps, calls } = setup({ reader });
+  for (
+    const payload of [
+      entryBody({ baseId: 'x' }),
+      entryBody({ templateVersionId: undefined }),
+      entryBody({ scope: 'both' }),
+      { ...entryBody(), taskId: TASK },
+    ]
+  ) {
+    assertEquals((await call(deps, payload)).status, 400);
+  }
+  assertEquals(reader.seen.length, 0);
+  assertEquals(calls.filter((c) => c.kind === 'rpc').length, 0);
+});
+
+Deno.test('read-paper-form saisie: le droit de saisir et la version courante decident', async () => {
+  for (
+    const [outcome, status, code] of [['forbidden', 403, 'FORBIDDEN'], [
+      'version_changed',
+      409,
+      'VERSION_CHANGED',
+    ]] as const
+  ) {
+    const reader = fakeReader();
+    const { deps, calls } = setup({ reader, entryContext: { outcome } });
+    const { status: got, body: out } = await readResponse(await call(deps, entryBody()));
+    assertEquals([got, out.code], [status, code]);
+    assertEquals(reader.seen.length, 0);
+    assert(!calls.some((c) => c.kind === 'rpc' && c.rpc === 'paper_reading_context'));
+  }
+  const broken = setup({ entryContext: null });
+  assertEquals((await call(broken.deps, entryBody())).status, 503);
+});
+
+Deno.test('read-paper-form saisie: un champ d une autre portee n est pas lu', async () => {
+  const reader = fakeReader();
+  const { deps } = setup({ reader, fields: [FIELDS[0], { ...FIELDS[1], scope: 'encounter' }] });
+  const { status, body: out } = await readResponse(await call(deps, entryBody()));
+  assertEquals([status, out.code], [400, 'UNKNOWN_FIELD']);
+  assertEquals(reader.seen.length, 0);
+});
+
+Deno.test('read-paper-form saisie: lecture enregistree pour la base et l ecran, sans inspection', async () => {
+  const reader = fakeReader();
+  const { deps, calls } = setup({
+    reader,
+    requireInspection: true,
+    // Le contexte de curation n'est jamais consulte en saisie.
+    context: { outcome: 'forbidden' },
+  });
+  const { status, body: out } = await readResponse(await call(deps, entryBody()));
+  assertEquals(status, 200);
+  assertEquals(out.readingId, READING);
+  assertEquals((out.results as unknown[]).length, 2);
+  const fieldQuery = calls.find((c) => c.kind === 'from' && c.table === 'template_field');
+  assert(fieldQuery && fieldQuery.kind === 'from' && fieldQuery.role === 'admin');
+  assert(!calls.some((c) => c.kind === 'rpc' && c.rpc === 'record_paper_reading'));
+  const record = calls.find((c) => c.kind === 'rpc' && c.rpc === 'record_paper_entry_reading');
+  assert(record && record.kind === 'rpc' && record.role === 'admin');
+  const params = record.params as Record<string, unknown>;
+  assertEquals(
+    [params.p_actor_id, params.p_base_id, params.p_template_version_id, params.p_scope],
+    ['curateur-1', BASE, VERSION, 'patient'],
+  );
+  assertEquals(params.p_task_id, undefined);
+  assertEquals((params.p_proposals as unknown[]).length, 2);
+});
+
+Deno.test('read-paper-form saisie: droit retire entre-temps -> 403', async () => {
+  const { deps } = setup({ record: { outcome: 'forbidden', reading_id: null } });
+  const { status, body: out } = await readResponse(await call(deps, entryBody()));
+  assertEquals([status, out.code], [403, 'FORBIDDEN']);
+  assertEquals(out.error, 'Saisie non autorisee dans cette base');
 });

@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { RepositoryProvider } from '../../data/RepositoryProvider';
-import type { PaperReadingRepository, ReadPageInput } from '../../data/paperReading';
+import type { PaperReadingRepository, ReadEntryPageInput, ReadPageInput } from '../../data/paperReading';
 import type { DraftEncounter } from '../../data/curation';
 import type { TemplateField } from '../../data/types';
 import { EdgeFunctionError } from '../../lib/edgeFunctionError';
@@ -49,7 +49,9 @@ const PAGE: PreparedPage = {
 
 function fakeRepository(overrides: Partial<PaperReadingRepository> = {}) {
   const reviews: { id: string; status: string }[][] = [];
+  const entryReviews: { readingId: string; reviews: { id: string; status: string }[] }[] = [];
   const reads: ReadPageInput[] = [];
+  const entryReads: ReadEntryPageInput[] = [];
   const repository: PaperReadingRepository = {
     readPage: vi.fn(async (input: ReadPageInput) => {
       reads.push(input);
@@ -72,10 +74,61 @@ function fakeRepository(overrides: Partial<PaperReadingRepository> = {}) {
       reviews.push(updates);
       return updates.length;
     }),
+    readEntryPage: vi.fn(async (input: ReadEntryPageInput) => {
+      entryReads.push(input);
+      const values: Record<string, unknown> = { poids: 72.5, fumeur: true, taille: 170, tension: 12 };
+      return {
+        readingId: `entry-${entryReads.length}`,
+        results: input.zones.map((z) => ({ fieldKey: z.fieldKey, outcome: 'proposed' as const, value: values[z.fieldKey], reason: null })),
+      };
+    }),
+    listEntryProposals: vi.fn(async (readingId: string) => ['poids', 'fumeur', 'taille', 'tension'].map((fieldKey) => ({
+      id: `${readingId}-${fieldKey}`, readingId, fieldKey, outcome: 'proposed' as const, value: null,
+      reason: null, readText: null, reviewStatus: 'pending' as const,
+    }))),
+    reviewEntryProposals: vi.fn(async (readingId: string, updates: { id: string; status: string }[]) => {
+      entryReviews.push({ readingId, reviews: updates });
+      return updates.length;
+    }),
+    linkEntryReadings: vi.fn(async (ids: readonly string[]) => ids.length),
     ...overrides,
   };
-  return { repository, reviews, reads };
+  return { repository, reviews, reads, entryReads, entryReviews };
 }
+
+/** Ecran de saisie d'une fiche patient : seuls ses champs sont remplissables. */
+function EntryHarness({ repository, online = true, fillable = ['poids', 'fumeur'], prepare, onReading }: {
+  repository: PaperReadingRepository;
+  online?: boolean;
+  fillable?: string[];
+  prepare?: Parameters<typeof PaperReadingPanel>[0]['preparePhoto'];
+  onReading?: (id: string) => void;
+}) {
+  const [values, setValues] = useState<Record<string, unknown>>({});
+  return (
+    <RepositoryProvider paperReading={repository}>
+      <PaperReadingPanel
+        entry={{ baseId: 'base-1', templateVersionId: 'version-1', scope: 'patient', online, fillableKeys: new Set(fillable), onReading }}
+        fields={FIELDS}
+        sections={[]}
+        rules={[]}
+        encounters={[]}
+        patientAllowed
+        valueOf={(f) => values[f.fieldKey]}
+        onApply={(f, value) => setValues((v) => ({ ...v, [f.fieldKey]: value }))}
+        preparePhoto={prepare ?? (async () => ({ ok: true as const, page: PAGE }))}
+        loadLabels={async () => ({
+          fr: { yes: 'Oui', no: 'Non', missingReason: (c) => c },
+          en: { yes: 'Yes', no: 'No', missingReason: (c) => c },
+        })}
+      />
+      <output data-testid="values">{JSON.stringify(values)}</output>
+      <button type="button" onClick={() => setValues((v) => ({ ...v, poids: 73 }))}>corriger le poids</button>
+    </RepositoryProvider>
+  );
+}
+
+const photo = () => new File(['photo'], 'feuille.jpg', { type: 'image/jpeg' });
 
 function Harness({ repository, encountersInit = [], patientAllowed = true, prepare }: {
   repository: PaperReadingRepository;
@@ -242,5 +295,93 @@ describe('PaperReadingPanel', () => {
     await screen.findByText(/Dernière lecture de ce cas/);
     const order = [...document.querySelectorAll<HTMLElement>('[data-paper-proposal]')].map((el) => el.dataset.paperProposal);
     expect(order).toEqual(['poids', 'fumeur', 'taille', 'tension']);
+  });
+});
+
+describe('PaperReadingPanel dans la saisie (sans curateur)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Blob(['x'], { type: 'image/jpeg' }))));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('la photo de l appareil est lue ; seuls les champs de l ecran partent', async () => {
+    const { repository, entryReads } = fakeRepository();
+    const prepare = vi.fn(async (_photo: Blob) => ({ ok: true as const, page: PAGE }));
+    const onReading = vi.fn();
+    render(<I18nProvider><EntryHarness repository={repository} prepare={prepare} onReading={onReading} /></I18nProvider>);
+    expect(screen.getByText('Remplir depuis la feuille papier')).toBeInTheDocument();
+    const file = photo();
+    await userEvent.upload(screen.getByTestId('paper-photo-camera'), file);
+    await screen.findByText(/Page 1 sur 2 : 2 valeur/);
+    expect(prepare.mock.calls[0][0]).toBe(file);
+    // Aucune photo stockee ni telechargee : rien ne passe par le stockage.
+    expect(fetch).not.toHaveBeenCalled();
+    expect(repository.readPage).not.toHaveBeenCalled();
+    expect(entryReads[0]).toMatchObject({ baseId: 'base-1', templateVersionId: 'version-1', scope: 'patient', page: 1 });
+    expect(entryReads[0].zones.map((z) => z.fieldKey)).toEqual(['poids', 'fumeur']);
+    expect(screen.getByText(/2 champ\(s\) de cette page se saisissent sur un autre écran/)).toBeInTheDocument();
+    expect(onReading).toHaveBeenCalledWith('entry-1');
+    expect(screen.getByTestId('values').textContent).toBe('{}');
+    expect(row('taille')).toBeNull();
+  });
+
+  test('chaque valeur attend la confirmation de la personne ; sa decision est notee', async () => {
+    const { repository, entryReviews } = fakeRepository();
+    render(<I18nProvider><EntryHarness repository={repository} /></I18nProvider>);
+    await userEvent.upload(screen.getByTestId('paper-photo-file'), photo());
+    await screen.findByText(/Page 1 sur 2/);
+    await userEvent.click(within(row('poids')).getByRole('button', { name: 'Confirmer' }));
+    await userEvent.click(within(row('fumeur')).getByRole('button', { name: 'Écarter' }));
+    expect(JSON.parse(screen.getByTestId('values').textContent ?? '{}')).toEqual({ poids: 72.5 });
+    expect(entryReviews).toEqual([
+      { readingId: 'entry-1', reviews: [{ id: 'entry-1-poids', status: 'accepted' }] },
+      { readingId: 'entry-1', reviews: [{ id: 'entry-1-fumeur', status: 'dismissed' }] },
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'corriger le poids' }));
+    await waitFor(() => expect(within(row('poids')).getByText('Corrigée')).toBeInTheDocument());
+    expect(entryReviews.at(-1)).toEqual({ readingId: 'entry-1', reviews: [{ id: 'entry-1-poids', status: 'corrected' }] });
+  });
+
+  test('une seconde page complete la liste sans effacer la premiere', async () => {
+    const { repository } = fakeRepository();
+    const pages = [
+      { ...PAGE, zones: PAGE.zones.filter((z) => z.fieldKey === 'poids') },
+      { ...PAGE, page: 2, zones: PAGE.zones.filter((z) => z.fieldKey === 'fumeur') },
+    ];
+    let n = 0;
+    render(<I18nProvider><EntryHarness repository={repository} prepare={async () => ({ ok: true as const, page: pages[n++] })} /></I18nProvider>);
+    await userEvent.upload(screen.getByTestId('paper-photo-file'), photo());
+    await screen.findByText(/Page 1 sur 2/);
+    await userEvent.upload(screen.getByTestId('paper-photo-file'), photo());
+    await screen.findByText(/Page 2 sur 2/);
+    expect([...document.querySelectorAll<HTMLElement>('[data-paper-proposal]')].map((el) => el.dataset.paperProposal)).toEqual(['poids', 'fumeur']);
+  });
+
+  test('hors ligne : rien a photographier, la saisie a la main reste', async () => {
+    const { repository } = fakeRepository();
+    render(<I18nProvider><EntryHarness repository={repository} online={false} /></I18nProvider>);
+    expect(screen.getByText(/La lecture d’une photo demande une connexion/)).toBeInTheDocument();
+    expect(screen.queryByTestId('paper-photo-camera')).toBeNull();
+  });
+
+  test('messages clairs : aucun champ de l ecran sur la page, formulaire change, feuille d une autre base', async () => {
+    const { repository } = fakeRepository();
+    const { unmount } = render(<I18nProvider><EntryHarness repository={repository} fillable={['autre']} /></I18nProvider>);
+    await userEvent.upload(screen.getByTestId('paper-photo-file'), photo());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Aucun champ de cette page ne se saisit sur cet écran');
+    expect(repository.readEntryPage).not.toHaveBeenCalled();
+    unmount();
+    const changed = fakeRepository({
+      readEntryPage: vi.fn(async () => {
+        throw new EdgeFunctionError({ message: 'x', code: 'VERSION_CHANGED', status: 409, fromServer: true, body: null });
+      }),
+    });
+    const second = render(<I18nProvider><EntryHarness repository={changed.repository} /></I18nProvider>);
+    await userEvent.upload(screen.getByTestId('paper-photo-file'), photo());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Le formulaire de la base a changé');
+    second.unmount();
+    render(<I18nProvider><EntryHarness repository={repository} prepare={async () => ({ ok: false as const, reason: 'unknown_layout' as const })} /></I18nProvider>);
+    await userEvent.upload(screen.getByTestId('paper-photo-file'), photo());
+    expect(await screen.findByRole('alert')).toHaveTextContent('ne correspond pas au formulaire de cette base');
   });
 });
