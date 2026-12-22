@@ -320,8 +320,9 @@ describe('L35 — PL/pgSQL sait qu une variable est calculee, mais ne l evalue j
       // champ actif. Ces gardes n'evaluent jamais le calcul.
       'form_record_assert_patch',
       // E3 : conserve le contexte historique de la definition ; lit formula seulement pour
-      // exclure les champs calcules des obligations, sans evaluer le calcul.
-      'form_record_context_json_base',
+      // exclure les champs calcules des obligations, sans evaluer le calcul. Corps porte par
+      // form_record_context_json_base_prepared depuis 20261222100000 (vitesse).
+      'form_record_context_json_base_prepared',
       // L66 : conserve le contexte groupe de la definition ; lit formula seulement pour
       // exclure les champs calcules des obligations, sans evaluer le calcul.
       'form_record_context_json_group_context_base',
