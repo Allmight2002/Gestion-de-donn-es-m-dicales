@@ -258,13 +258,19 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 0.75rem 1rem;
-  background: rgb(255 255 255 / 0.96);
+  padding: 0.5rem 0.75rem;
+  /* Opaque : la feuille qui defile dessous ne doit pas se voir au travers. */
+  background: rgb(255 255 255);
   border-bottom: 1px solid rgb(203 213 225);
 }
 :where(.dark) .paper-controls {
-  background: rgb(2 6 23 / 0.96);
+  background: rgb(2 6 23);
   border-bottom-color: rgb(51 65 85);
+}
+/* Reglages deplies : bornes en hauteur, pour que la feuille reste visible dessous. */
+.paper-settings {
+  max-height: 45dvh;
+  overflow-y: auto;
 }
 .paper-sheets {
   display: flex;
@@ -273,6 +279,21 @@
   gap: 8mm;
   padding: 8mm 4mm;
   overflow-x: auto;
+}
+@media (max-width: 640px) {
+  .paper-sheets {
+    gap: 8px;
+    padding: 8px;
+  }
+}
+.paper-frame {
+  flex: none;
+}
+@media screen {
+  .paper-sheet {
+    transform: var(--paper-transform, none);
+    transform-origin: top left;
+  }
 }
 .paper-sheet {
   position: relative;
@@ -565,13 +586,16 @@
     padding: 0;
     overflow: visible;
   }
+  body.paper-printing .paper-frame {
+    display: contents;
+  }
   body.paper-printing .paper-sheet {
     margin: 0;
     box-shadow: none;
     break-after: page;
     break-inside: avoid;
   }
-  body.paper-printing .paper-sheet:last-child {
+  body.paper-printing .paper-frame:last-child > .paper-sheet {
     break-after: auto;
   }
 }

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Printer } from 'lucide-react';
+import { ArrowLeft, Printer, SlidersHorizontal } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import type { TemplateField, TemplateSection, TemplateVersion, ValidationRule } from '../../data/types';
@@ -37,6 +37,8 @@ import { ARUCO_4X4_250, type MarkerSpec } from '../../domain/paperScan';
 // navigateur.
 
 const MM = (value: number) => `${value}mm`;
+/** Pixels CSS dans un millimetre (96 px par pouce). */
+const PX_PER_MM = 96 / 25.4;
 
 /** Nom de fichier propose par le navigateur : nom du formulaire, version, langue (spec §3). */
 export function paperFileName(templateName: string | null | undefined, versionNumber: number, lang: string): string {
@@ -76,7 +78,12 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
   // Reperes de lecture automatique : la photo de la feuille remplie pourra etre lue par le poste
   // de curation. Ils figent les reglages qu'une photo ne permettrait pas de retrouver.
   const [withMarkers, setWithMarkers] = useState(false);
+  // Les reglages restent replies : sur telephone, ils prenaient la place de la feuille.
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const backRef = useRef<HTMLButtonElement>(null);
+  const sheetsRef = useRef<HTMLDivElement>(null);
+  /** Largeur libre pour une feuille, en px ; 0 tant qu'elle n'est pas mesuree. */
+  const [room, setRoom] = useState(0);
 
   const labels = useMemo(() => paperLabels(t, fields), [t, fields]);
   const markedSettings = useMemo<MarkedLayoutSettings>(() => ({
@@ -120,17 +127,38 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Escape') return;
+      // Echap referme d'abord les reglages, puis le formulaire papier.
+      if (settingsOpen) setSettingsOpen(false);
+      else onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, settingsOpen]);
+
+  // Une feuille A4 est plus large qu'un telephone : a l'ecran, elle est reduite pour tenir
+  // entiere dans la largeur. L'impression ignore cette reduction (index.css).
+  useLayoutEffect(() => {
+    const node = sheetsRef.current;
+    if (!node) return undefined;
+    const measure = () => {
+      const style = window.getComputedStyle(node);
+      setRoom(node.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const { geometry, pages } = document;
-  const orientationLabel = t(geometry.orientation === 'landscape' ? 'paper.orientation_landscape' : 'paper.orientation_portrait').toLowerCase();
-  const summary = (pages.length === 1 ? t('paper.summary_one') : t('paper.summary'))
-    .replace('{pages}', String(pages.length))
-    .replace('{orientation}', orientationLabel);
+  const summary = (pages.length === 1 ? t('paper.summary_one') : t('paper.summary')).replace('{pages}', String(pages.length));
+  const sheetWidthPx = geometry.widthMm * PX_PER_MM;
+  const scale = room > 0 && room < sheetWidthPx ? room / sheetWidthPx : 1;
+  const sheetVars: (CSSProperties & { '--paper-transform'?: string }) | undefined = scale < 1
+    ? { '--paper-transform': `scale(${scale})` }
+    : undefined;
   const oversized = document.warnings.some((warning) => warning.code === 'oversized');
   const title = templateName?.trim() || t('paper.title');
   const metrics = paperDensityMetrics(document.profile.density);
@@ -138,7 +166,7 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
   const select = (id: string, label: string, value: string, onChange: (next: string) => void, options: [string, string][]) => (
     <label htmlFor={id} className="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
       {label}
-      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className="input min-h-11 py-1 text-sm">
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className="input min-h-11 px-2 py-1 text-sm">
         {options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}
       </select>
     </label>
@@ -156,62 +184,71 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
     >
       <style>{`@page { size: A4 ${geometry.orientation}; margin: 0; }`}</style>
       <div className="paper-controls">
-        <div className="mx-auto flex max-w-5xl flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <button ref={backRef} type="button" onClick={onClose} className="btn-ghost min-h-11 px-2">
-              ← {t('paper.back')}
+        <div className="mx-auto flex max-w-5xl flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <button ref={backRef} type="button" onClick={onClose} aria-label={t('paper.back')} className="icon-button shrink-0">
+              <ArrowLeft size={18} aria-hidden />
             </button>
-            <h2 id="paper-print-title" className="text-lg font-semibold tracking-tight">{t('paper.title')}</h2>
-            <span className="badge">{t('paper.version').replace('{version}', String(version.versionNumber))}</span>
-            <span role="status" data-paper-summary className="ml-auto text-sm font-medium text-slate-700 dark:text-slate-200">{summary}</span>
-            <button type="button" onClick={() => window.print()} className="btn-primary min-h-11">
+            <div className="min-w-0 flex-1">
+              <h2 id="paper-print-title" className="truncate text-base font-semibold tracking-tight">{t('paper.title')}</h2>
+              <p role="status" data-paper-summary className="text-xs text-slate-600 dark:text-slate-300">{summary}</p>
+            </div>
+            <button type="button" onClick={() => window.print()} className="btn-primary min-h-11 shrink-0 px-3">
               <Printer size={16} aria-hidden /> {t('paper.print')}
             </button>
           </div>
-          <div className="flex flex-wrap gap-3">
-            {select('paper-scope', t('paper.scope'), scope, (next) => setScope(next as PaperScope), [
-              ['both', t('paper.scope_both')],
-              ['patient', t('preview.tab_patient')],
-              ['encounter', t('preview.tab_encounter')],
-            ])}
-            {select('paper-density', t('paper.density'), density, (next) => setDensity(next as PaperDensity), [
-              ['compact', t('paper.density_compact')],
-              ['comfortable', t('paper.density_comfortable')],
-            ])}
-            {select('paper-orientation', t('paper.orientation'), orientation, (next) => setOrientation(next as PaperOrientation), [
-              ['auto', t('paper.orientation_auto')],
-              ['portrait', t('paper.orientation_portrait')],
-              ['landscape', t('paper.orientation_landscape')],
-            ])}
-            {!markersPrintable && scope !== 'patient' && select('paper-encounter-type', t('paper.encounter_type'), encounterType, setEncounterType, [
-              ['', t('paper.encounter_type_all')],
-              ...encounterTypes.map((type): [string, string] => [type, t(`encountertype.${type}` as MessageKey)]),
-            ])}
-            {!markersPrintable && document.repeatableGroups.map((group) => select(
-              `paper-occurrences-${group.sectionKey}`,
-              t('paper.occurrences').replace('{block}', group.label ?? group.sectionKey),
-              String(group.occurrences),
-              (next) => setOccurrences((current) => ({ ...current, [group.sectionKey]: Number(next) })),
-              Array.from({ length: MAX_PAPER_OCCURRENCES }, (_, index): [string, string] => [String(index + 1), String(index + 1)]),
-            ))}
-          </div>
-          <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-200">
-            <input type="checkbox" className="mt-1" checked={withMarkers} onChange={(event) => setWithMarkers(event.target.checked)} data-paper-markers-toggle />
-            <span>
+          <div className="flex items-center justify-between gap-2">
+            <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+              <input type="checkbox" checked={withMarkers} onChange={(event) => setWithMarkers(event.target.checked)} data-paper-markers-toggle />
               {t('paper.markers')}
-              <span className="block text-xs text-slate-500 dark:text-slate-400">{t('paper.markers_hint')}</span>
-            </span>
-          </label>
+            </label>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((open) => !open)}
+              aria-expanded={settingsOpen}
+              aria-controls="paper-settings"
+              className="btn-ghost min-h-11 shrink-0 px-2"
+            >
+              <SlidersHorizontal size={16} aria-hidden /> {t('paper.settings')}
+            </button>
+          </div>
+          {settingsOpen && (
+            <div id="paper-settings" className="paper-settings grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
+              {select('paper-scope', t('paper.scope'), scope, (next) => setScope(next as PaperScope), [
+                ['both', t('paper.scope_both')],
+                ['patient', t('preview.tab_patient')],
+                ['encounter', t('preview.tab_encounter')],
+              ])}
+              {select('paper-density', t('paper.density'), density, (next) => setDensity(next as PaperDensity), [
+                ['compact', t('paper.density_compact')],
+                ['comfortable', t('paper.density_comfortable')],
+              ])}
+              {select('paper-orientation', t('paper.orientation'), orientation, (next) => setOrientation(next as PaperOrientation), [
+                ['auto', t('paper.orientation_auto')],
+                ['portrait', t('paper.orientation_portrait')],
+                ['landscape', t('paper.orientation_landscape')],
+              ])}
+              {!markersPrintable && scope !== 'patient' && select('paper-encounter-type', t('paper.encounter_type'), encounterType, setEncounterType, [
+                ['', t('paper.encounter_type_all')],
+                ...encounterTypes.map((type): [string, string] => [type, t(`encountertype.${type}` as MessageKey)]),
+              ])}
+              {!markersPrintable && document.repeatableGroups.map((group) => select(
+                `paper-occurrences-${group.sectionKey}`,
+                t('paper.occurrences').replace('{block}', group.label ?? group.sectionKey),
+                String(group.occurrences),
+                (next) => setOccurrences((current) => ({ ...current, [group.sectionKey]: Number(next) })),
+                Array.from({ length: MAX_PAPER_OCCURRENCES }, (_, index): [string, string] => [String(index + 1), String(index + 1)]),
+              ))}
+              <p className="col-span-2 w-full text-xs text-slate-500 dark:text-slate-400">{t('paper.settings_hint')}</p>
+            </div>
+          )}
           {withMarkers && !markersPrintable && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
               {t('paper.markers_too_many_pages')}
             </p>
           )}
-          <p className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100">
-            {t('paper.blank_notice')} {t('paper.settings_hint')}
-          </p>
           {oversized && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
               {t('paper.oversized')}
             </p>
           )}
@@ -219,30 +256,32 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
         </div>
       </div>
 
-      <div className="paper-sheets">
+      <div ref={sheetsRef} className="paper-sheets" style={sheetVars}>
         {pages.map((page) => (
-          <div
-            key={page.number}
-            className="paper-sheet"
-            data-paper-page={page.number}
-            style={{ width: MM(geometry.widthMm), height: MM(geometry.heightMm) }}
-          >
-            {markersPrintable && pageMarkers(markedSettings, document, page).map((marker) => <ArucoMarker key={marker.id} marker={marker} />)}
-            <PageFrame geometry={geometry} title={title} pageNumber={page.number} pageCount={pages.length} versionNumber={version.versionNumber} lang={lang} />
+          // Le cadre reserve a l'ecran la place de la feuille reduite ; il disparait a l'impression.
+          <div key={page.number} className="paper-frame" style={{ width: MM(geometry.widthMm * scale), height: MM(geometry.heightMm * scale) }}>
             <div
-              className="paper-content"
-              style={{
-                left: MM(geometry.marginMm),
-                top: MM(geometry.marginMm + geometry.headerMm),
-                width: MM(geometry.contentWidthMm),
-                height: MM(geometry.contentHeightMm),
-              }}
+              className="paper-sheet"
+              data-paper-page={page.number}
+              style={{ width: MM(geometry.widthMm), height: MM(geometry.heightMm) }}
             >
-              {page.items.map((item) => item.kind === 'heading'
-                ? <Heading key={`h-${item.level}-${item.key}-${item.occurrence ?? 0}-${item.topMm}`} heading={item} metrics={metrics} />
-                : item.cells.map((cell) => (
-                  <Cell key={`c-${cell.fieldKey}-${cell.occurrence ?? 0}-${cell.part ?? 0}`} cell={cell} topMm={item.topMm} geometry={geometry} metrics={metrics} />
-                )))}
+              {markersPrintable && pageMarkers(markedSettings, document, page).map((marker) => <ArucoMarker key={marker.id} marker={marker} />)}
+              <PageFrame geometry={geometry} title={title} pageNumber={page.number} pageCount={pages.length} versionNumber={version.versionNumber} lang={lang} />
+              <div
+                className="paper-content"
+                style={{
+                  left: MM(geometry.marginMm),
+                  top: MM(geometry.marginMm + geometry.headerMm),
+                  width: MM(geometry.contentWidthMm),
+                  height: MM(geometry.contentHeightMm),
+                }}
+              >
+                {page.items.map((item) => item.kind === 'heading'
+                  ? <Heading key={`h-${item.level}-${item.key}-${item.occurrence ?? 0}-${item.topMm}`} heading={item} metrics={metrics} />
+                  : item.cells.map((cell) => (
+                    <Cell key={`c-${cell.fieldKey}-${cell.occurrence ?? 0}-${cell.part ?? 0}`} cell={cell} topMm={item.topMm} geometry={geometry} metrics={metrics} />
+                  )))}
+              </div>
             </div>
           </div>
         ))}
