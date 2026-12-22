@@ -4,8 +4,8 @@
 > migrations (forward-only) sans avoir à les rejouer de tête. À régénérer après chaque
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
-- Dernière migration incluse : `20261222100000_form_context_shared_work.sql`
-- Tables : 65 · Policies RLS : 80 · Triggers : 154 · Fonctions : 471
+- Dernière migration incluse : `20261222120000_form_context_compact.sql`
+- Tables : 65 · Policies RLS : 80 · Triggers : 154 · Fonctions : 474
 
 ## Tables (colonnes, RLS, policies, triggers)
 
@@ -1629,6 +1629,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | form_record_assert_patch | p_historical_version uuid, p_active_version uuid, p_scope text, p_patch jsonb, p_encounter_type text | DEFINER | plpgsql |
 | form_record_assert_read_access | p_base_id uuid | DEFINER | plpgsql |
 | form_record_assert_write_access | p_base_id uuid, p_created_by uuid, p_existing_status text, p_requested_status text | DEFINER | plpgsql |
+| form_record_context_compact | p_context jsonb | INVOKER | sql |
 | form_record_context_fingerprint | p_record_kind text, p_record_id uuid, p_record_revision bigint, p_base_id uuid, p_active_revision bigint, p_definition_revision uuid, p_data jsonb | DEFINER | sql |
 | form_record_context_json | p_record_kind text, p_record_id uuid, p_base_id uuid, p_record_revision bigint, p_active_revision bigint, p_historical_version uuid, p_active_version uuid, p_data jsonb, p_validation_status text, p_created_by uuid, p_created_at timestamp with time zone, p_encounter_type text | DEFINER | plpgsql |
 | form_record_context_json_base | p_record_kind text, p_record_id uuid, p_base_id uuid, p_record_revision bigint, p_active_revision bigint, p_historical_version uuid, p_active_version uuid, p_data jsonb, p_validation_status text, p_created_by uuid, p_created_at timestamp with time zone, p_encounter_type text | DEFINER | plpgsql |
@@ -1801,8 +1802,10 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | purge_work_drafts | — | DEFINER | plpgsql |
 | quarantine_reconciliation_candidates | p_limit integer | DEFINER | sql |
 | read_encounter_form_context | p_base_id uuid, p_encounter_id uuid | DEFINER | plpgsql |
+| read_encounter_form_context_compact | p_base_id uuid, p_encounter_id uuid | INVOKER | sql |
 | read_form_preparation | p_preparation_id uuid | DEFINER | plpgsql |
 | read_patient_form_context | p_base_id uuid, p_patient_id uuid | DEFINER | plpgsql |
+| read_patient_form_context_compact | p_base_id uuid, p_patient_id uuid | INVOKER | sql |
 | readable_template_version_ids | — | DEFINER | sql |
 | recompute_encounter_age | — | DEFINER | plpgsql |
 | reconcile_mission_profile | p_user_id uuid | DEFINER | plpgsql |
