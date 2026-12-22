@@ -50,6 +50,11 @@ function mockFormPreparations(overrides: Partial<FormPreparationRepository> = {}
   } as FormPreparationRepository;
 }
 
+async function tabTo(user: ReturnType<typeof userEvent.setup>, target: HTMLElement) {
+  for (let step = 0; step < 30 && document.activeElement !== target; step += 1) await user.tab();
+  expect(target).toHaveFocus();
+}
+
 function renderTrash(repo: BaseRepository, formPreparations = mockFormPreparations()) {
   return render(
     <I18nProvider>
@@ -252,6 +257,117 @@ describe('Trash (corbeille des bases)', () => {
     expect(await screen.findByText('Aucune base supprimée.')).toBeInTheDocument();
     expect(confirmPurgeChallenge).toHaveBeenCalledTimes(1);
     expect(purgeDeletedBase).toHaveBeenCalledTimes(1);
+  });
+
+  test('E7 critere 16 : tout le parcours de purge se fait au clavier seul', async () => {
+    const user = userEvent.setup();
+    let deleted: DeletedBase[] = [deletedBase()];
+    const confirmPurgeChallenge = vi.fn(async () => (
+      { confirmed: true as const, baseId: 'deleted-1', challengeId: 'challenge-deleted-1', operationId: 'operation-1' }
+    ));
+    const purgeDeletedBase = vi.fn(async () => { deleted = []; });
+    const repo = {
+      async listDeletedBases() { return deleted; },
+      async restoreDeletedBase() {},
+      purgeDeletedBase,
+    } as unknown as BaseRepository;
+    renderTrash(repo, mockFormPreparations({ confirmPurgeChallenge }));
+    await screen.findByText('Registre clos');
+    const trigger = screen.getByRole('button', { name: 'Supprimer définitivement' });
+
+    // Echap referme et rend le focus au bouton d'origine.
+    await tabTo(user, trigger);
+    await user.keyboard('{Enter}');
+    let dialog = await screen.findByRole('dialog', { name: 'Supprimer définitivement cette base ?' });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(trigger).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    dialog = await screen.findByRole('dialog', { name: 'Supprimer définitivement cette base ?' });
+    const input = within(dialog).getByLabelText('Saisissez le code affiché');
+    await waitFor(() => expect(input).toBeEnabled());
+    await tabTo(user, input);
+    await user.keyboard('k7m3r');
+    const confirm = within(dialog).getByRole('button', { name: 'Supprimer définitivement' });
+    await tabTo(user, confirm);
+    await user.keyboard('{Enter}');
+    expect(confirmPurgeChallenge).toHaveBeenCalledWith('deleted-1', 'challenge-deleted-1', 'K7M3R', expect.any(String));
+    expect(await screen.findByText('Aucune base supprimée.')).toBeInTheDocument();
+    expect(purgeDeletedBase).toHaveBeenCalledTimes(1);
+  });
+
+  test('E7 critere 16 : changer de base pendant l obtention du code n affiche jamais le code de l autre base', async () => {
+    const user = userEvent.setup();
+    const pending: Array<(value: { challengeId: string; baseId: string; expiresAt: string; operationId: string; code: string }) => void> = [];
+    const issuePurgeChallenge = vi.fn((_baseId: string, _operationId: string) => new Promise<{
+      challengeId: string; baseId: string; expiresAt: string; operationId: string; code: string;
+    }>((resolve) => { pending.push(resolve); }));
+    const confirmPurgeChallenge = vi.fn(async (baseId: string, challengeId: string) => (
+      { confirmed: true as const, baseId, challengeId, operationId: 'operation-1' }
+    ));
+    const purgeDeletedBase = vi.fn(async () => undefined);
+    const repo = {
+      async listDeletedBases() {
+        return [deletedBase(), deletedBase({ id: 'deleted-2', name: 'Registre voisin', deletionReason: undefined })];
+      },
+      async restoreDeletedBase() {},
+      purgeDeletedBase,
+    } as unknown as BaseRepository;
+    renderTrash(repo, mockFormPreparations({ issuePurgeChallenge, confirmPurgeChallenge }));
+    await screen.findByText('Registre voisin');
+    const [purgeFirst, purgeSecond] = screen.getAllByRole('button', { name: 'Supprimer définitivement' });
+
+    await user.click(purgeFirst);
+    let dialog = await screen.findByRole('dialog', { name: 'Supprimer définitivement cette base ?' });
+    expect(within(dialog).getByLabelText('Saisissez le code affiché')).toBeDisabled();
+    await user.keyboard('{Escape}');
+    await user.click(purgeSecond);
+    dialog = await screen.findByRole('dialog', { name: 'Supprimer définitivement cette base ?' });
+
+    // La reponse de la premiere base arrive en retard : elle est ignoree.
+    pending[0]({ challengeId: 'challenge-first', baseId: 'deleted-1', expiresAt: '2026-09-17T12:00:00.000Z', operationId: 'op-1', code: 'AAAAA' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(within(dialog).queryByLabelText('Code à recopier')).toBeNull();
+    const input = within(dialog).getByLabelText('Saisissez le code affiché');
+    expect(input).toHaveValue('');
+    expect(within(dialog).getByRole('button', { name: 'Supprimer définitivement' })).toBeDisabled();
+
+    pending[1]({ challengeId: 'challenge-second', baseId: 'deleted-2', expiresAt: '2026-09-17T12:00:00.000Z', operationId: 'op-2', code: 'BBBBB' });
+    expect(await within(dialog).findByLabelText('Code à recopier')).toHaveTextContent('BBBBB');
+    await user.type(input, 'BBBBB');
+    await user.click(within(dialog).getByRole('button', { name: 'Supprimer définitivement' }));
+    await waitFor(() => expect(purgeDeletedBase).toHaveBeenCalledTimes(1));
+    expect(confirmPurgeChallenge).toHaveBeenCalledWith('deleted-2', 'challenge-second', 'BBBBB', expect.any(String));
+    expect(purgeDeletedBase).toHaveBeenCalledWith('deleted-2', expect.any(String));
+  });
+
+  test.each([
+    ['droits retires', 'PURGE_CHALLENGE_FORBIDDEN', 'Vous ne pouvez pas confirmer la purge de cette base.'],
+    ['base restauree ailleurs', 'BASE_ACTIVE', 'La base doit être dans la corbeille avant sa purge.'],
+  ])('E7 critere 16 : %s pendant la saisie, refus lisible et aucune purge', async (_label, code, message) => {
+    const user = userEvent.setup();
+    const confirmPurgeChallenge = vi.fn(async () => { throw new FormPreparationError(code as never); });
+    const purgeDeletedBase = vi.fn(async () => undefined);
+    let listed = 0;
+    const repo = {
+      async listDeletedBases() { listed += 1; return [deletedBase()]; },
+      async restoreDeletedBase() {},
+      purgeDeletedBase,
+    } as unknown as BaseRepository;
+    renderTrash(repo, mockFormPreparations({ confirmPurgeChallenge }));
+    await screen.findByText('Registre clos');
+    await user.click(screen.getByRole('button', { name: 'Supprimer définitivement' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Supprimer définitivement cette base ?' });
+    await user.type(within(dialog).getByLabelText('Saisissez le code affiché'), 'K7M3R');
+    await user.click(within(dialog).getByRole('button', { name: 'Supprimer définitivement' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(message);
+    expect(within(dialog).getByRole('alert').textContent).not.toContain(code);
+    expect(purgeDeletedBase).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status', { name: /supprimée définitivement/ })).toBeNull();
+    // La liste est relue : une base restauree ailleurs disparait de la corbeille.
+    await waitFor(() => expect(listed).toBeGreaterThan(1));
   });
 
   test('bloque la restauration pendant une purge en attente et propose le rejeu', async () => {

@@ -5,7 +5,7 @@
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
 - Dernière migration incluse : `20261222120000_form_context_compact.sql`
-- Tables : 65 · Policies RLS : 80 · Triggers : 154 · Fonctions : 474
+- Tables : 65 · Policies RLS : 80 · Triggers : 154 · Fonctions : 475
 
 ## Tables (colonnes, RLS, policies, triggers)
 
@@ -1790,6 +1790,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | pgp_sym_encrypt_bytea | bytea, text | INVOKER | c |
 | pgp_sym_encrypt_bytea | bytea, text, text | INVOKER | c |
 | prepare_base_purge | p_base_id uuid, p_operation_id uuid | DEFINER | plpgsql |
+| prepare_base_purge_after_confirmation | p_base_id uuid, p_operation_id uuid | DEFINER | plpgsql |
 | prepare_base_purge_challenge | p_base_id uuid, p_challenge_id uuid, p_code text, p_operation_id uuid | DEFINER | plpgsql |
 | preview_form_preparation | p_preparation_id uuid, p_expected_preparation_revision bigint, p_expected_source_revision bigint, p_expected_source_fingerprint text, p_operation_id uuid | DEFINER | plpgsql |
 | preview_option_key_repair | p_base_id uuid | DEFINER | plpgsql |
