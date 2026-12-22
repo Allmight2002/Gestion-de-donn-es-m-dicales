@@ -1,8 +1,12 @@
 name: Operations monitor
 
 on:
-  schedule:
-    - cron: '*/15 * * * *'
+  # Lancement automatique coupé le 2026-12-22 à la demande du porteur, jusqu'à l'arrivée des
+  # vraies données : la production refuse `develop` (branche par défaut) et `staging` attend une
+  # approbation manuelle, si bien qu'aucune exécution planifiée n'a jamais abouti. Pour le
+  # rétablir, décommenter les deux lignes ci-dessous (voir docs/supervision.md).
+  # schedule:
+  #   - cron: '*/15 * * * *'
   workflow_dispatch:
     inputs:
       alert_test:
