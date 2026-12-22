@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// Saisie directe depuis une feuille papier (spec dossier papier vers fiche, §2.1) : sur l'ecran
-// « Nouveau patient », la photo propose des valeurs ; seule une valeur confirmee part avec la
-// fiche, et la lecture est rattachee a la fiche creee. Donnees fictives.
+// Saisie directe depuis des photos de feuilles papier (spec dossier papier vers fiche, §2.1) :
+// photos choisies depuis le « + » de la base, une photo par fiche pour un formulaire d'une
+// page. Seule une valeur confirmee part avec la fiche, la lecture est rattachee a la fiche
+// creee, puis la photo suivante ouvre un formulaire neuf. Donnees fictives.
 import { describe, expect, test, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -16,6 +17,7 @@ import type { PatientRepository } from '../../data/patients';
 import type { EntryFormRepository } from '../../data/entryForms';
 import type { PaperReadingRepository, ReadEntryPageInput } from '../../data/paperReading';
 import type { TemplateField } from '../../data/types';
+import { paperPhotoQueue } from '../../data/paperPhotoQueue';
 
 vi.mock('../../auth/useAuth', () => ({
   useAuth: () => ({
@@ -71,53 +73,69 @@ const entryForms = {
   async getDefault() { return null; },
 } as unknown as EntryFormRepository;
 
-describe('NewPatient — lecture d une feuille papier dans la saisie', () => {
-  test('la valeur confirmee part avec la fiche, puis la lecture est rattachee a la fiche', async () => {
-    const createPatient = vi.fn(async () => ({ id: 'pat-1', code: 'P-001' }));
-    const patients = {
-      async listPatients() { return []; },
-      async findIdentityMatches() { return []; },
-      async computeAge() { return null; },
-      createPatient,
-    } as unknown as PatientRepository;
-    const entryReads: ReadEntryPageInput[] = [];
-    const linkEntryReadings = vi.fn(async (ids: readonly string[]) => ids.length);
-    const paperReading = {
-      readEntryPage: vi.fn(async (input: ReadEntryPageInput) => {
-        entryReads.push(input);
-        return { readingId: 'entry-1', results: [{ fieldKey: 'poids', outcome: 'proposed' as const, value: 72.5, reason: null }] };
-      }),
-      listEntryProposals: vi.fn(async () => [{
-        id: 'p-poids', readingId: 'entry-1', fieldKey: 'poids', outcome: 'proposed' as const, value: 72.5,
-        reason: null, readText: '72,5', reviewStatus: 'pending' as const,
-      }]),
-      reviewEntryProposals: vi.fn(async () => 1),
-      linkEntryReadings,
-      readPage: vi.fn(), listReadings: vi.fn(async () => []), listProposals: vi.fn(), reviewProposals: vi.fn(),
-    } as unknown as PaperReadingRepository;
+function makeRepos() {
+  const createPatient = vi.fn(async () => ({ id: 'pat-1', code: 'P-001' }));
+  const patients = {
+    async listPatients() { return []; },
+    async findIdentityMatches() { return []; },
+    async computeAge() { return null; },
+    createPatient,
+  } as unknown as PatientRepository;
+  const entryReads: ReadEntryPageInput[] = [];
+  const linkEntryReadings = vi.fn(async (ids: readonly string[]) => ids.length);
+  const paperReading = {
+    readEntryPage: vi.fn(async (input: ReadEntryPageInput) => {
+      entryReads.push(input);
+      return { readingId: `entry-${entryReads.length}`, results: [{ fieldKey: 'poids', outcome: 'proposed' as const, value: 72.5, reason: null }] };
+    }),
+    listEntryProposals: vi.fn(async (readingId: string) => [{
+      id: `p-${readingId}`, readingId, fieldKey: 'poids', outcome: 'proposed' as const, value: 72.5,
+      reason: null, readText: '72,5', reviewStatus: 'pending' as const,
+    }]),
+    reviewEntryProposals: vi.fn(async () => 1),
+    linkEntryReadings,
+    readPage: vi.fn(), listReadings: vi.fn(async () => []), listProposals: vi.fn(), reviewProposals: vi.fn(),
+  } as unknown as PaperReadingRepository;
+  return { paperReading, patients, createPatient, linkEntryReadings, entryReads };
+}
 
-    render(
-      <I18nProvider>
-        <RepositoryProvider
-          bases={{ async getBase() { return listing; } } as unknown as BaseRepository}
-          templates={templates}
-          patients={patients}
-          entryForms={entryForms}
-          paperReading={paperReading}
-        >
-          <ToastProvider>
-            <MemoryRouter initialEntries={['/bases/b1/patients/new/manual']}>
-              <Routes>
-                <Route path="/bases/:id/patients/new/manual" element={<NewPatient mode="manual" />} />
-                <Route path="/bases/:id/patients/:patientId" element={<p>fiche ouverte</p>} />
-              </Routes>
-            </MemoryRouter>
-          </ToastProvider>
-        </RepositoryProvider>
-      </I18nProvider>,
-    );
+function renderAt(path: string, paperReading: PaperReadingRepository, patients: PatientRepository) {
+  return render(
+    <I18nProvider>
+      <RepositoryProvider
+        bases={{ async getBase() { return listing; } } as unknown as BaseRepository}
+        templates={templates}
+        patients={patients}
+        entryForms={entryForms}
+        paperReading={paperReading}
+      >
+        <ToastProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path="/bases/:id/patients/new/manual" element={<NewPatient mode="manual" />} />
+              <Route path="/bases/:id/patients/:patientId" element={<p>fiche ouverte</p>} />
+              <Route path="/bases/:id" element={<p>accueil de la base</p>} />
+            </Routes>
+          </MemoryRouter>
+        </ToastProvider>
+      </RepositoryProvider>
+    </I18nProvider>,
+  );
+}
 
-    await userEvent.upload(await screen.findByTestId('paper-photo-file'), new File(['photo'], 'feuille.jpg', { type: 'image/jpeg' }));
+describe('NewPatient — photos de feuilles papier', () => {
+  test('sans photo choisie, l ecran de saisie reste sans bloc de lecture', async () => {
+    const { paperReading, patients } = makeRepos();
+    renderAt('/bases/b1/patients/new/manual', paperReading, patients);
+    await screen.findByLabelText(/POIDS/);
+    expect(screen.queryByTestId('paper-photo-file')).toBeNull();
+  });
+
+  test('une photo, une fiche : la valeur confirmee part avec la fiche, puis la photo suivante', async () => {
+    const { paperReading, patients, createPatient, linkEntryReadings, entryReads } = makeRepos();
+    paperPhotoQueue.start('b1', [new File(['a'], 'a.jpg', { type: 'image/jpeg' }), new File(['b'], 'b.jpg', { type: 'image/jpeg' })]);
+    renderAt('/bases/b1/patients/new/manual?photo=1', paperReading, patients);
+    expect(await screen.findByText('Photo 1 sur 2')).toBeInTheDocument();
     const proposal = await screen.findByText('Lu : 72.5');
     // Seul le champ de la fiche patient part a la lecture ; la tension se saisit sur la rencontre.
     expect(entryReads[0]).toMatchObject({ baseId: 'b1', templateVersionId: 'v1', scope: 'patient' });
@@ -129,8 +147,15 @@ describe('NewPatient — lecture d une feuille papier dans la saisie', () => {
     expect(screen.getByLabelText(/POIDS/)).toHaveValue(72.5);
 
     await userEvent.click(screen.getByRole('button', { name: /Enregistrer/ }));
-    await screen.findByText('fiche ouverte');
     expect(createPatient).toHaveBeenCalledWith('b1', expect.objectContaining({ permanentData: { poids: 72.5 } }));
     await waitFor(() => expect(linkEntryReadings).toHaveBeenCalledWith(['entry-1'], 'pat-1'));
+    // Photo suivante : formulaire neuf, lu aussitot.
+    expect(await screen.findByText('Photo 2 sur 2')).toBeInTheDocument();
+    await waitFor(() => expect(entryReads).toHaveLength(2));
+    expect(screen.getByLabelText(/POIDS/)).toHaveValue(null);
+    // Passer la derniere photo ramene a la base, et la file est videe.
+    await userEvent.click(screen.getByRole('button', { name: 'Passer' }));
+    await screen.findByText('accueil de la base');
+    expect(paperPhotoQueue.current('b1')).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { Send } from 'lucide-react';
 import { formatDate } from '../../lib/formatDate';
 import { useI18n, useErrorMessage, useStableTranslator } from '../../i18n/useI18n';
@@ -44,6 +44,7 @@ import { EntryFormNotice, EntryFormPicker, useEntryFormSelection } from './Entry
 import { resolveEntryForm, visibilityOnlyRules, withoutUnshownProposals } from '../../domain/entryForms';
 import { PaperReadingPanel } from './PaperReadingPanel';
 import { reportClientError } from '../../lib/reportError';
+import { paperPhotoQueue } from '../../data/paperPhotoQueue';
 
 // Ecran patient (cahier v3.0). Deux modes :
 //  - 'manual'  : le medecin saisit lui-meme identite + donnees permanentes -> fiche patient.
@@ -52,10 +53,12 @@ import { reportClientError } from '../../lib/reportError';
 //                documents deidentifies. Les donnees analytiques seront saisies par le staff.
 export function NewPatient({ mode = 'manual' }: { mode?: 'manual' | 'submit' }) {
   const { id: baseId } = useParams();
+  const [params] = useSearchParams();
   // A confirmed route change between bases starts a fresh form instance, including local
   // repeatable editors and patient identity fields. The guard stays mounted until navigation
   // is confirmed, then the key change resets every draft from the previous base.
-  return <NewPatientForm key={`${baseId ?? ''}:${mode}`} mode={mode} />;
+  // Photos de feuilles (`?photo=n`) : chaque fiche repart d'un formulaire neuf.
+  return <NewPatientForm key={`${baseId ?? ''}:${mode}:${params.get('photo') ?? ''}`} mode={mode} />;
 }
 
 function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
@@ -72,6 +75,12 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
   const paperReading = usePaperReadingRepository();
   // Lectures de feuille papier faites sur cet ecran : rattachees a la fiche une fois creee.
   const paperReadingIds = useRef<string[]>([]);
+  // Photos choisies depuis le « + » de la base : une fiche par photo, ou toutes les pages d'une
+  // fiche quand le formulaire en a plusieurs. Rien de cela ne quitte l'appareil.
+  const [params] = useSearchParams();
+  const [queued] = useState(() => (mode === 'manual' && baseId && params.get('photo') ? paperPhotoQueue.current(baseId) : null));
+  const [queuedPhotos] = useState(() => (queued && baseId ? paperPhotoQueue.remaining(baseId) : []));
+  const [photosUsed, setPhotosUsed] = useState(1);
   const submitAttempt = useRef<{ fingerprint: string; idempotencyKey: string } | null>(null);
   const intakeAttempt = useRef<{ fingerprint: string; operationKey: string } | null>(null);
   const loadedFor = useRef<string | null>(null);
@@ -343,7 +352,7 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
       if (await replayOccurrences(createdPatient.id, pending, limit)) {
         toast(t('toast.patient_saved'));
         navigation.markClean();
-        navigate(`/bases/${baseId}/patients/${createdPatient.id}`);
+        leaveAfterSave(createdPatient.id);
       }
     } catch (e) {
       setError(msg(e));
@@ -492,7 +501,7 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
       if (!await replayOccurrences(created.id, pending)) return;
       toast(`${t('toast.patient_saved')} (${t('patient.code')}: ${created.code ?? '—'})`); // UI-2
       navigation.markClean();
-      navigate(`/bases/${baseId}/patients/${created.id}`);
+      leaveAfterSave(created.id);
     } catch (e) {
       // QA : le doublon de CODE patient (contrainte unique) doit parler a l'utilisateur,
       // pas afficher un message SQL brut (« duplicate key value violates ... »).
@@ -507,6 +516,27 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Fiche enregistree : photo suivante s'il en reste, sinon la fiche (ou la base apres des photos). */
+  function leaveAfterSave(patientId: string) {
+    if (queued && baseId) {
+      nextPhoto();
+      return;
+    }
+    navigate(`/bases/${baseId}/patients/${patientId}`);
+  }
+
+  /** Photos : passe celles de cette fiche, puis ouvre la suivante ou revient a la base. */
+  function nextPhoto() {
+    if (!baseId) return;
+    const next = paperPhotoQueue.advance(baseId, photosUsed);
+    if (next) {
+      navigate(`/bases/${baseId}/patients/new/manual?photo=${next.position}`, { replace: true });
+      return;
+    }
+    toast(t('paperread.queue_done'));
+    navigate(`/bases/${baseId}`);
   }
 
   /** Provenance : la fiche creee garde la trace des lectures de feuille faites sur cet ecran. */
@@ -749,11 +779,26 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
 
       {/* Feuille papier remplie : la photo propose des valeurs, la personne confirme chacune.
           Rien ici n'enregistre la fiche ; hors ligne, la saisie a la main reste entiere. */}
-      {mode === 'manual' && !offlineIntakeActive && baseId && versionId && createdPatient === null
+      {queued && mode === 'manual' && !offlineIntakeActive && baseId && versionId && createdPatient === null
         && !work.locked && work.candidates.length === 0 && (
         <PaperReadingPanel
           entry={{
             baseId, templateVersionId: versionId, scope: 'patient', online,
+            initialPhotos: queuedPhotos,
+            onPhotosUsed: setPhotosUsed,
+            header: (
+              <>
+                <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                  {photosUsed > 1
+                    ? t('paperread.queue_pages').replace('{count}', String(photosUsed))
+                    : t('paperread.queue_position').replace('{n}', String(queued.position)).replace('{total}', String(queued.total))}
+                </span>
+                <button type="button" className="btn-ghost text-sm" onClick={nextPhoto}>{t('paperread.queue_skip')}</button>
+                <button type="button" className="btn-ghost text-sm" onClick={() => { paperPhotoQueue.clear(baseId); navigate(`/bases/${baseId}`); }}>
+                  {t('paperread.queue_stop')}
+                </button>
+              </>
+            ),
             fillableKeys: new Set((shortForm ? shortForm.fields.filter((f) => !companionKeys.has(f.fieldKey) && !hidden.has(f.fieldKey)) : visibleFields)
               .filter((f) => !isCalculatedField(f)).map((f) => f.fieldKey)),
             onReading: (id) => { if (!paperReadingIds.current.includes(id)) paperReadingIds.current.push(id); },
