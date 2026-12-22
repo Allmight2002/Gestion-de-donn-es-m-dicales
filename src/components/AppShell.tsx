@@ -7,8 +7,8 @@ import { useAuth } from '../auth/useAuth';
 import { canCreateBase } from '../auth/logic';
 import { useI18n } from '../i18n/useI18n';
 import type { MessageKey } from '../i18n/messages';
-import { flushOutbox, isOfflineEnabled, useOnline, useOutbox, type FlushDeps } from '../data/offline';
-import { useIntakeQueue } from '../data/offlineIntake';
+import { flushOutbox, isOfflineEnabled, outbox, useOnline, useOutbox, type FlushDeps, type OutboxEntry } from '../data/offline';
+import { intakeQueue, useIntakeQueue, type IntakeEntry } from '../data/offlineIntake';
 import { useBaseRepository, usePatientRepository } from '../data/RepositoryProvider';
 import { recentBases } from '../lib/recentBases';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -57,6 +57,14 @@ interface NavItem {
 // UI-1 — coquille avec BARRE LATERALE persistante : destinations globales toujours visibles
 // (fini les boutons d'orientation eparpilles dans les pages), bases recentes, recherche Ctrl+K
 // decouvrable, profil/theme/langue ancres en bas. Mobile : barre haute + tiroir.
+/** Ce que la deconnexion detruirait : modifications non envoyees et creations hors ligne. */
+function unsyncedOf(pending: readonly OutboxEntry[], intakes: readonly IntakeEntry[]): (OutboxEntry | IntakeEntry)[] {
+  return [
+    ...pending.filter((e) => ['pending', 'syncing', 'conflict', 'rejected'].includes(e.state)),
+    ...intakes.filter((e) => e.state !== 'succeeded' && e.state !== 'expired'),
+  ];
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { profile, user, signOut, error: authError } = useAuth();
   const { t } = useI18n();
@@ -68,10 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // O6 : un patient cree hors-ligne et pas encore envoye est aussi une donnee locale que la
   // deconnexion detruit. Il doit donc declencher le meme avertissement que les modifications.
   const intakeEntries = useIntakeQueue();
-  const unsyncedEntries = [
-    ...outboxEntries.filter((e) => ['pending', 'syncing', 'conflict', 'rejected'].includes(e.state)),
-    ...intakeEntries.filter((e) => e.state !== 'succeeded' && e.state !== 'expired'),
-  ];
+  const unsyncedEntries = unsyncedOf(outboxEntries, intakeEntries);
   const pendingCount = outboxEntries.filter((e) => e.state === 'pending').length;
   const conflictCount = outboxEntries.filter((e) => e.state === 'conflict').length;
   const rejectedCount = outboxEntries.filter((e) => e.state === 'rejected').length;
@@ -172,7 +177,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const requestSignOut = async () => {
     if (!await requestPageLeave()) return;
-    if (unsyncedEntries.length === 0) void signOut();
+    // Relire les files au moment du clic : la liste affichee se met a jour apres une lecture
+    // asynchrone, et une saisie faite juste avant aurait ete detruite sans avertissement.
+    const unsynced = await Promise.all([outbox.list(), intakeQueue.visible()])
+      .then(([pending, intakes]) => unsyncedOf(pending, intakes).length)
+      .catch(() => unsyncedEntries.length);
+    if (unsynced === 0) void signOut();
     else setConfirmSignOut(true);
   };
   const exportUnsynced = () => {
