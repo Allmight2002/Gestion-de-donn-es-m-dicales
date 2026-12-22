@@ -10,7 +10,7 @@ import { formatStoredDate, formatStoredDateTime } from '../lib/formatValue';
  * `type` est optionnel : une colonne venant d'un instantané ancien peut ne pas le porter,
  * et l'absence doit se lire comme « pas une liste », jamais comme une erreur.
  */
-interface OptionCarrier {
+export interface OptionCarrier {
   type?: string;
   allowedOptions?: unknown;
   allowedValues?: unknown;

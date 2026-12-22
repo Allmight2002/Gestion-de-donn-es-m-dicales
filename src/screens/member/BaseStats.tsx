@@ -207,7 +207,7 @@ export function BaseStats() {
     return (
       <li key={`${r.mode ?? 'legacy'}-${r.templateVersionId ?? 'v'}-${r.scope}-${r.fieldKey}`} className="text-sm">
         <div className="mb-0.5 flex items-baseline justify-between gap-3">
-          <span className="min-w-0 truncate text-slate-700">
+          <span className="min-w-0 truncate text-slate-700" title={r.label}>
             {r.label}
             {completenessSummary.showScope && <span className="ml-1.5 text-[11px] text-slate-400">{t(`scope.${r.scope}`)}</span>}
             {completenessSummary.showVersion && r.versionNumber != null && <span className="ml-1.5 text-[11px] text-slate-400">v{r.versionNumber}</span>}

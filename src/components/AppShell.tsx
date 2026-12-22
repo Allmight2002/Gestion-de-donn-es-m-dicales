@@ -283,7 +283,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {recents.map((b) => (
                 <NavLink key={b.id} to={`/bases/${b.id}`} className={navLinkClass} onClick={() => setDrawerOpen(false)}>
                   <Database size={15} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                  <span className="min-w-0 flex-1 truncate" title={b.name}>{b.name}</span>
                 </NavLink>
               ))}
             </div>

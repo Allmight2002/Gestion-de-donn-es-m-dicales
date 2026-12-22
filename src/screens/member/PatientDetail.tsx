@@ -27,6 +27,7 @@ import { contextHiddenFieldKeys, occurrenceContextOf } from '../../domain/occurr
 import { evaluateFormulaText, formulaFieldIndex } from '../../domain/export';
 import { FORMULA_TIME_UNITS, formulaUsesTemporalOperands, normalizeFormulaTimeUnit } from '../../domain/fieldFormula';
 import { formatDate } from '../../lib/formatDate';
+import { readableValue } from '../../lib/readableValue';
 import { formatCalculatedNumber } from '../../lib/formatValue';
 import { SkeletonList } from '../../components/Skeleton';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -1131,8 +1132,10 @@ function LocalPendingDetail({ baseId, entry }: { baseId: string; entry: PatientC
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             {permanentEntries.map(([key, value]) => (
               <div key={key} className="min-w-0">
-                <dt className="truncate text-xs font-medium uppercase tracking-wide text-slate-400">{labels[key]?.label ?? key}</dt>
-                <dd className="truncate">{displayFieldValue(value, '—', labels[key]?.field, lang, terminologyMarks(t))}</dd>
+                <dt className="truncate text-xs font-medium uppercase tracking-wide text-slate-400" title={labels[key]?.label ?? key}>{labels[key]?.label ?? key}</dt>
+                {/* Hors ligne aussi, une valeur manquante codee et un booleen se lisent ; une valeur
+                    longue coupee reste lisible au survol. */}
+                <dd className="truncate" title={readableValue(value, labels[key]?.field, lang, t)}>{readableValue(value, labels[key]?.field, lang, t)}</dd>
               </div>
             ))}
           </dl>

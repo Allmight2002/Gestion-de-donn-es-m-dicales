@@ -1643,6 +1643,7 @@ export const messages = {
     'missing.value_label': '{label} — missing value',
     'form.patient_changed_elsewhere': 'This patient was changed by someone else. Your changes were not saved: reload the data before trying again.',
     'sync.resource': 'Resource',
+    'sync.pending_values': 'Pending values',
     'sync.delete': 'Delete',
     'sync.copy': 'Copy data',
     'sync.export': 'Export',

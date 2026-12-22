@@ -2,6 +2,7 @@ import { withSections } from '../../data/templates';
 import { errorMessage, isRefreshRequiredError } from '../../lib/errorMessage';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { readableValue } from '../../lib/readableValue';
 import { useI18n, useStableTranslator } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
@@ -9,7 +10,7 @@ import type { FieldChange, RecordFormContext } from '../../data/patients';
 import { buildCompatiblePatch } from '../../data/patients';
 import { definitionVersionId, fieldsForLocalValidation, isMissingRecordFormContextError, mergeRecordFormFields } from '../../data/recordFormContext';
 import { recordCompletionSummary, stillEmptyKeys } from '../../domain/recordCompletion';
-import { displayFieldValue, terminologyMarks, type DiagnosisContext, type TemplateCommonLayout, type TemplateField, type TemplateSection, type ValidationRule } from '../../data/types';
+import { type DiagnosisContext, type TemplateCommonLayout, type TemplateField, type TemplateSection, type ValidationRule } from '../../data/types';
 import {
   encounterScopeFieldKeys, enqueueEncounterUpdate, fieldsForOfflineVersion, isOfflineEnabled, offlineCache,
   offlineEncounterFieldScopesKnown, sectionsForOfflineVersion, useOnline, withinEncounterGroupScope,
@@ -17,7 +18,7 @@ import {
 } from '../../data/offline';
 import { EMPTY_OCCURRENCE_CONTEXT, occurrenceContextOf, occurrenceHiddenFieldKeys, type OccurrenceContext } from '../../domain/occurrenceContext';
 import {
-  validateValues, evaluateRules, hiddenFieldKeys, withoutHiddenValues, isMissing, missingCodeOf,
+  validateValues, evaluateRules, hiddenFieldKeys, withoutHiddenValues,
 } from '../../domain/validation';
 import { saveOnCtrlEnter } from '../../lib/formKeyboard';
 import { useToast } from '../../components/Toast';
@@ -63,7 +64,7 @@ export function EditEncounter() {
   const [searchParams] = useSearchParams();
   const focusFieldKey = searchParams.get('field');
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const tr = useStableTranslator();
   const online = useOnline();
   const bases = useBaseRepository();
@@ -111,11 +112,10 @@ export function EditEncounter() {
   const msg = useCallback((e: unknown) => e instanceof Error && e.message === OFFLINE_GROUP_ENCOUNTER_REQUIRES_ONLINE
     ? tr('offline.group_edit_requires_online')
     : errorMessage(e, tr('common.error')), [tr]);
-  const fmt = (v: unknown): string => {
-    if (isMissing(v)) return t(`missing.${missingCodeOf(v)!}`);
-    // Historique : confirmer une proposition doit se lire « X (a confirmer) -> X », pas « X -> X ».
-    return displayFieldValue(v, '—', null, undefined, terminologyMarks(t));
-  };
+  // Historique : la variable est retrouvee pour afficher le libelle d'une option, une date au
+  // format de la langue et ✓ / ✗ plutot que « true » ; confirmer une proposition se lit toujours
+  // « X (a confirmer) -> X », pas « X -> X ».
+  const fmt = (v: unknown, key: string): string => readableValue(v, fields.find((f) => f.fieldKey === key), lang, t);
   const { track: trackVisibilityWithdrawal } = useVisibilityWithdrawal(rules, fields, sections);
   const navigation = useDirtyForm({ values, status, reason }, !loading && diagnosisVersionId !== null, `${baseId}:${encounterId}`);
   const work = useWorkDraft({
@@ -591,8 +591,8 @@ export function EditEncounter() {
             {history.map((h, i) => (
               <li key={i} className="border-b border-slate-100 pb-1">
                 <span className="font-mono">{labelOf(h.fieldKey)}</span> :{' '}
-                <span className="text-slate-500">{t('history.old')}</span> <span className="line-through">{fmt(h.oldValue)}</span> →{' '}
-                <span className="text-slate-500">{t('history.new')}</span> <strong>{fmt(h.newValue)}</strong>
+                <span className="text-slate-500">{t('history.old')}</span> <span className="line-through">{fmt(h.oldValue, h.fieldKey)}</span> →{' '}
+                <span className="text-slate-500">{t('history.new')}</span> <strong>{fmt(h.newValue, h.fieldKey)}</strong>
                 {h.reason && <span className="ml-2 italic text-slate-400">« {h.reason} »</span>}
               </li>
             ))}
