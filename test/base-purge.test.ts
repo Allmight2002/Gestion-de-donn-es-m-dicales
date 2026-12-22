@@ -1,6 +1,7 @@
 // D10 — purge definitive de bases supprimees logiquement.
 // Toutes les fixtures sont creees dans PostgreSQL embarque puis detruites avec
 // l instance de test ; aucune base distante ou donnee reelle n est visee.
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Client } from 'pg';
 import { startTestDb, type TestDb } from './harness/db.js';
@@ -39,7 +40,14 @@ async function softDelete(baseId: string): Promise<void> {
   await rowsAs(bobId, "select public.soft_delete_base($1,'D10 test fictif')", [baseId]);
 }
 
+// E7 critere 16 : une nouvelle purge exige le code a cinq caracteres confirme par le meme compte.
+async function confirmPurgeCode(baseId: string, uid = bobId): Promise<void> {
+  const challenge = (await rowsAs(uid, 'select public.issue_base_purge_challenge($1,$2) as result', [baseId, randomUUID()]))[0].result;
+  await rowsAs(uid, 'select public.confirm_base_purge_challenge($1,$2,$3,$4)', [baseId, challenge.challengeId, challenge.code, randomUUID()]);
+}
+
 async function purge(baseId: string, operationId: string): Promise<{ prep: Record<string, unknown>; final: Record<string, unknown> }> {
+  await confirmPurgeCode(baseId);
   const prep = (await rowsAs(bobId, 'select * from public.prepare_base_purge($1,$2)', [baseId, operationId]))[0];
   const final = (await db.admin.query(
     'select * from public.finalize_base_purge($1,$2,$3)',
@@ -265,6 +273,7 @@ describe('D10 — purge definitive PostgreSQL', () => {
 
     const deleted = await createBase('D10 base restauree');
     await softDelete(deleted);
+    await confirmPurgeCode(deleted);
     await rowsAs(bobId, 'select * from public.prepare_base_purge($1,$2)', [deleted, '123e4567-e89b-42d3-a456-426614174005']);
     await expect(rowsAs(bobId, 'select public.restore_deleted_base($1)', [deleted])).rejects.toThrow(/PURGE_IN_PROGRESS/);
     const pendingBase = await db.admin.query('select purge_status, deleted_at from public.base where id=$1', [deleted]);
@@ -281,6 +290,7 @@ describe('D10 — purge definitive PostgreSQL', () => {
   test('double clic, reponse perdue et hash invalide convergent sans suppression partielle', async () => {
     const baseId = await createBase('D10 concurrence');
     await softDelete(baseId);
+    await confirmPurgeCode(baseId);
     const opA = '123e4567-e89b-42d3-a456-426614174006';
     const opB = '123e4567-e89b-42d3-a456-426614174007';
     const results = await Promise.all([

@@ -244,7 +244,7 @@ analytique explicite la justifie.
 | ~~E4~~ | ~~Évolution du formulaire : éditeur, diagnostic, aperçu et versionnage invisible~~ | **Présent dans develop (vérifié le 2026-12-17)** ; `TemplateVersionEditor.tsx`, éditeurs de structure/règles/diagnostic, i18n | **implémenté localement après E2/E3 ; non déployé ; preuve navigateur locale le 2026-12-17** (`e2e/form-preparation.spec.ts`) ; coordonner UX-16, L59/L60 et L67 |
 | ~~E5~~ | ~~Évolution du formulaire : complétion des patients et rencontres~~ | **implémenté localement les 2026-09-17/18 ; non déployé** ; complétion, dispense de justification du propriétaire et preuve navigateur sur banc fictif | ne pas rouvrir ces fiches avec un autre lot ; hors connexion, le motif reste exigé |
 | ~~E6~~ | ~~Évolution du formulaire : exports, provenance et historique~~ | **implémenté localement le 2026-09-18 ; non déployé** ; états d’absence, dictionnaire de révisions, feuille Provenance, historique d’application | profils d’export préservés ; règle de visibilité hors périmètre de l’export |
-| ~~E7~~ | ~~Évolution du formulaire : validation intégrée et preuves~~ | **Fusionné dans develop le 2026-12-16 (PR #478), non déployé en production** ; [`e7-preuves-evolution-formulaire.md`](e7-preuves-evolution-formulaire.md). Restent ouverts : critère 7 (migration sémantique explicite non implémentée), une partie du critère 16 ; critère 13 prouvé au navigateur en local le 2026-12-17 ; tests DB/web, fixture 216/21/26, navigateur, documentation | **après E0 à E6** ; validation seule |
+| ~~E7~~ | ~~Évolution du formulaire : validation intégrée et preuves~~ | **Fusionné dans develop le 2026-12-16 (PR #478), non déployé en production** ; [`e7-preuves-evolution-formulaire.md`](e7-preuves-evolution-formulaire.md). Restent ouverts : critère 7 (migration sémantique explicite non implémentée) ; critère 13 prouvé au navigateur en local le 2026-12-17, critère 16 complété le 2026-12-22 (le serveur exige désormais le code) ; tests DB/web, fixture 216/21/26, navigateur, documentation | **après E0 à E6** ; validation seule |
 | ~~PAP-0~~ | ~~Formulaire papier : mesurer pages, espaces inutilisés et lisibilité~~ | **Mesuré le 2026-09-18** ([baseline](pap-0-baseline-formulaire-papier.md)) ; cas fictifs `src/test/fixtures/paperForms.ts`, banc et script de mesure, hors produit | — |
 | ~~PAP-1~~ | ~~Formulaire papier : modèle A4 et placement déterministe par hiérarchie/type~~ | **Fusionné dans develop le 2026-12-16 (PR #476), non déployé en production** ; module de layout pur, tests, `src/data/types.ts` après inspection | **après PAP-0 (mesuré)** ; réutiliser `PAPER_FORM_CASES` et vérifier les contrats partagés |
 | ~~PAP-2~~ | ~~Formulaire papier : prévisualisation paginée et impression navigateur/PDF~~ | **Fusionné dans develop le 2026-12-16 (PR #493), non déployé en production** ; `FormPreview.tsx`, écran d'impression, CSS print, tests navigateur | **après PAP-1** ; jamais avec E4, UX-16, L59, L60 ou L67 sur les mêmes surfaces |
@@ -1043,6 +1043,22 @@ agressivement (à la sortie de l'écran réussie, pas seulement au logout).
 seul) et quel nouveau TTL. Fichiers principaux : `src/data/drafts.ts`, `src/data/drafts.test.tsx`,
 `src/screens/member/EncounterForm.tsx`. Aucune surface base.
 
+**Constaté couvert le 2026-12-22, sans nouveau code.** Le durcissement UX-8 (`b605137`) a déjà
+tranché et appliqué les pistes de repli de l'audit ; le transfert vers le serveur reste écarté
+(hors-ligne d'abord), et le chiffrement local aussi, par la politique
+[`securite-mode-hors-ligne.md`](securite-mode-hors-ligne.md) rappelée en tête de `drafts.ts` :
+
+| Point de l'audit | État sur `develop` | Preuve |
+|---|---|---|
+| 72 h, c'est long pour une anti-perte | Durée ramenée à **24 h** (`DRAFT_TTL_MS`), comptée depuis la création : une nouvelle sauvegarde ne la prolonge pas | `drafts.test.tsx` « the 24 hour lifetime is not extended… » |
+| Purger plus agressivement | Effacement à l'enregistrement réussi de la rencontre (`EncounterForm.tsx`), au démarrage, à chaque retour sur l'onglet, à la déconnexion, et effacement des brouillons d'un autre compte à la connexion (`AuthProvider.tsx`) ; un enregistrement illisible n'arrête plus le balayage | `drafts.test.tsx` (purge, compte courant, enregistrement corrompu, autre compte) |
+| Pas d'identité dans le brouillon | Matrice exécutable des données autorisées : un nom ou une date de naissance est refusé sans rien écrire | `drafts.test.tsx` « UX-8 : un compartiment non declare… » |
+| Valeurs analytiques lisibles en clair dans le profil | **Assumé** : pas de chiffrement local, qui ne protégerait ni DevTools, ni une XSS, ni une session active ; une exception demanderait clé de session, revue RSSI/DPO et MDM | Politique hors-ligne |
+
+`npx vitest run --project web src/data/drafts.test.tsx src/auth/AuthProvider.test.tsx` : 32 tests
+réussis. La ligne L39 du tableau de suivi sera barrée après la fermeture de #459, qui modifie la
+ligne voisine.
+
 ### L40 — Limites de dimensions/mégapixels sur les images
 
 Priorité 3 de l'audit (sévérité moyenne). `src/domain/imageUpload.ts` borne déjà
@@ -1393,11 +1409,11 @@ papier temporaires, #495).
 | Lot | Ce qui manque |
 |---|---|
 | **L38** | Préparé (PR #459), à fusionner seulement avant la première donnée réelle |
-| **L39** | Couvert par la persistance actuelle des brouillons (durée de 24 h, purge après enregistrement, au démarrage et au changement de compte) ; reste à le constater dans sa fiche |
+| **L39** | Constaté couvert dans sa fiche le 2026-12-22 (24 h, purges, matrice sans identité) ; ligne du tableau à barrer après #459 |
 | **L50** | Différé : attend un référentiel diagnostique gouverné |
 | **L57** | Différé : attend les observations du pilote L56 |
 | **L61** | Socle et parcours navigateur prouvés localement (2026-12-17) ; staging non joué |
-| **E7** | Critère 7 (migration sémantique explicite, non implémentée), une partie du critère 16 ; critère 13 prouvé au navigateur en local le 2026-12-17 |
+| **E7** | Critère 7 (migration sémantique explicite, non implémentée) ; critère 13 prouvé au navigateur en local le 2026-12-17, critère 16 complété le 2026-12-22 |
 | **PAP-4** | Réglages dans l'éditeur et validation avec les étudiants, sur le terrain |
 | **O6** | Preuve locale faite ; preuve sur staging encore due |
 | **O7** | Activation du mode *intake-only* : décision du porteur |

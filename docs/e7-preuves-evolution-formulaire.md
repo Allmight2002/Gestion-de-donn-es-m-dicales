@@ -72,7 +72,7 @@ bases) est comparée avant et après chaque étape qui ne doit rien écrire.
 | 13 | Bouton d’application atteignable sur mobile et bureau | `FormPreparationEditor.test.tsx` (présence et ordre des actions) ; `e2e/form-preparation.spec.ts` (2 tests, 1280 × 900 et 360 × 780) | **Validé localement au navigateur le 2026-12-17** : « Appliquer les modifications » visible en entier, non recouvert, sans débordement, atteint à la souris et au seul clavier (Tab), confirmation ouverte par Entrée et refermée par Échap avec retour du focus | Pile locale, pas staging ; l’application elle-même n’est pas confirmée par le test, qui abandonne la préparation pour ne rien écrire |
 | 14 | Anciens clients : refus explicite ou lecture compatible | Campagne E7 (test 4) ; `form-compatible-records` « refuse champ inconnu… », « un ancien payload complet conserve les ajouts… » ; `form-preparation-apply` (préparation sans attributs de groupe) | Validé localement : champ inconnu refusé sans écriture | — |
 | 15 | Propriétaire dispensé de motif, audit complet, pas de forge | `form-preparations` « le propriétaire peut omettre le motif… » ; `OptionalJustification.test.tsx` | Validé localement | — |
-| 16 | Purge par code aléatoire de cinq caractères | `form-preparations` « le challenge purge est aléatoire… », « accepte un code client… » ; `Trash.test.tsx` (code erroné, casse, Échap et réouverture, double clic, rejeu) | Validé localement pour le code, la casse, la stabilité, l’annulation, le double clic et le rejeu | **Ouvert** : changement de base pendant la saisie, droits révoqués et parcours complet au clavier n’ont pas de test dédié ; Échap est vérifié sous jsdom |
+| 16 | Purge par code aléatoire de cinq caractères | `form-preparations` « le challenge purge est aléatoire… », « accepte un code client… » ; `Trash.test.tsx` (code erroné, casse, Échap et réouverture, double clic, rejeu, clavier seul, changement de base, droits retirés, base restaurée ailleurs) ; `purge-challenge-proofs.test.ts` (7) ; `base-purge.test.ts` ; Edge `purge-deleted-base` | **Validé localement le 2026-12-22.** Le serveur refuse désormais de commencer une purge sans code confirmé par le même compte pour la même base dans les dix dernières minutes (`PURGE_CONFIRMATION_REQUIRED`, migration `20261222110000`) ; la reprise d’une purge en cours ne redemande pas de code | Jusqu’au 2026-12-22, seul l’écran exigeait le code : un appel direct à l’Edge purgeait sans lui (constat 4). Clavier seul vérifié sous jsdom, pas au navigateur |
 
 ## Parcours navigateur
 
@@ -115,5 +115,12 @@ antérieures d’E5 (banc de complétion, bureau et mobile) restent celles décr
    aux statuts.
 2. **Nom de fichier périmé.** Le tableau d’E5 citait `OwnerJustification.test.tsx (6/6)` ; ce
    fichier a été renommé `OptionalJustification.test.tsx` (5 tests). La référence est corrigée.
+4. **Purge sans code possible côté serveur (corrigé le 2026-12-22).** `prepare_base_purge`,
+   appelée par l’Edge `purge-deleted-base`, ne vérifiait pas qu’un challenge avait été confirmé :
+   le code n’était exigé que par l’écran Corbeille. La migration additive
+   `20261222110000_purge_requires_confirmed_code.sql` garde la fonction d’origine sous un nom
+   interne fermé aux clients et refuse le début d’une nouvelle purge sans confirmation récente du
+   même compte. Les autres refus (propriétaire, base active, conflit) et la reprise d’une purge en
+   attente sont inchangés.
 3. **Validation distante.** Rien de ce dossier ne vaut preuve de fonctionnement déployé : les
    migrations E1 à E6 n’ont pas été appliquées à une base distante dans ce lot.
