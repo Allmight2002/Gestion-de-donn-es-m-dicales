@@ -22,7 +22,7 @@ export function WorkflowSteps({ steps, current, compact = false }: { steps: Work
           <span className="font-semibold text-teal-900 dark:text-teal-200">{currentStep.label}</span>
         </p>
       )}
-      <ol className={`grid gap-2 sm:grid-cols-3${compact ? ' max-sm:hidden' : ''}`} aria-label="Progression">
+      <ol className={`grid gap-2 sm:grid-cols-3${compact ? ' max-sm:hidden' : ''}`} aria-label={t('workflow.progress_label')}>
         {steps.map((step, index) => {
           const number = index + 1;
           const active = number === current;

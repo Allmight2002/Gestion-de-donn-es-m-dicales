@@ -101,17 +101,17 @@ describe('TemplateVersionEditor — réactivité mesurée sur 216/24 (UX-14(d))'
 
     // L'écran s'ouvre sur UNE section, pas sur 216 lignes : le premier rendu ne paie que le
     // sommaire et le premier bloc, et c'est ce que cette mesure doit montrer.
-    expect(screen.getByText('36 variables affichées sur 216')).toBeInTheDocument();
+    expect(screen.getByText('Variables affichées : 36 sur 216')).toBeInTheDocument();
 
     const sommaire = within(screen.getByRole('navigation', { name: 'Sommaire du formulaire' }));
     await mesure('ouverture d’un bloc (36 variables)', releve, () => {
-      fireEvent.click(sommaire.getByRole('button', { name: 'Biologie · 36 variable(s)' }));
+      fireEvent.click(sommaire.getByRole('button', { name: 'Biologie · 36 variables' }));
     });
     // La sous-vue « Toutes les variables » est le pire cas de rendu : 216 lignes d'un coup.
     await mesure('sous-vue « Toutes les variables » (216 lignes)', releve, () => {
       fireEvent.click(sommaire.getByRole('button', { name: /^Toutes les variables/ }));
     });
-    expect(screen.getByText('216 variables affichées sur 216')).toBeInTheDocument();
+    expect(screen.getByText('Variables affichées : 216 sur 216')).toBeInTheDocument();
 
     const recherche = screen.getByRole('searchbox', { name: 'Rechercher une variable' });
     recherche.focus(); // comme une frappe réelle : le champ a le focus avant de recevoir le texte
@@ -129,7 +129,7 @@ describe('TemplateVersionEditor — réactivité mesurée sur 216/24 (UX-14(d))'
       fireEvent.change(recherche, { target: { value: '' } });
       fireEvent.change(screen.getByLabelText('Filtrer par section'), { target: { value: 'biologie' } });
     });
-    expect(screen.getByText('36 variables affichées sur 216')).toBeInTheDocument();
+    expect(screen.getByText('Variables affichées : 36 sur 216')).toBeInTheDocument();
 
     await mesure('ouverture du panneau de variable', releve, () => {
       fireEvent.click(screen.getAllByRole('button', { name: /^Modifier la variable · / })[0]);
@@ -159,7 +159,7 @@ describe('TemplateVersionEditor — réactivité mesurée sur 216/24 (UX-14(d))'
     // le squelette. C'est une garantie structurelle : elle ne dépend d'aucune machine.
     expect(screen.queryByText('Chargement…')).not.toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'Rechercher une variable' })).toBeInTheDocument();
-    expect(screen.getByText('36 variables affichées sur 216')).toBeInTheDocument();
+    expect(screen.getByText('Variables affichées : 36 sur 216')).toBeInTheDocument();
 
     // Relevé imprimé pour être reporté au journal, avec sa limite : jsdom, pas un navigateur.
     console.log('UX-14(d) — relevé jsdom sur 216 variables / 24 règles (ms) :', releve);

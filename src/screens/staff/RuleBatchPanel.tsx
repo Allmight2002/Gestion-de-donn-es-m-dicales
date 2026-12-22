@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useI18n, useStableTranslator } from '../../i18n/useI18n';
+import { countKey } from '../../i18n/plural';
 import { errorMessage, structuredErrorCode } from '../../lib/errorMessage';
 import { sectionLabel } from '../../domain/templateSections';
 import { fieldTypeLabel } from '../../domain/templateLabels';
@@ -40,7 +41,7 @@ export function RuleBatchPanel({ versionId, source, fields, sections, repo, onCl
   /** Ouvre une règle créée dans la liste : le lot ne se termine pas sur un cul-de-sac. */
   onOpenRule?: (ruleId: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const tr = useStableTranslator();
   const rule = source.rule as ConditionalRule;
   const condition = (rule.if ?? {}) as Record<string, unknown>;
@@ -212,7 +213,7 @@ export function RuleBatchPanel({ versionId, source, fields, sections, repo, onCl
                     une sélection implicite de variables masquées par la recherche. */}
                 <button type="button" className="btn-ghost min-h-11 px-2 text-xs"
                   onClick={() => setSelected((current) => [...new Set([...current, ...shown.map((field) => field.fieldKey)])])}>
-                  {t('rulebatch.select_shown').replace('{n}', String(shown.length))}
+                  {t(countKey('rulebatch.select_shown', shown.length, lang)).replace('{n}', String(shown.length))}
                 </button>
                 <div className="max-h-64 space-y-2 overflow-y-auto rounded-xl border border-slate-200 p-2">
                   {groups.map((group) => (
@@ -305,7 +306,7 @@ export function RuleBatchPanel({ versionId, source, fields, sections, repo, onCl
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={`btn-primary${busy ? ' btn-pending' : ''}`}
                   disabled={!ready || busy} aria-busy={busy || undefined} onClick={() => void confirm()}>
-                  {t('rulebatch.confirm').replace('{n}', String(toCreate.length))}
+                  {t(countKey('rulebatch.confirm', toCreate.length, lang)).replace('{n}', String(toCreate.length))}
                 </button>
                 <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
               </div>

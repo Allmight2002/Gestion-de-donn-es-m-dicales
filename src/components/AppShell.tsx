@@ -262,7 +262,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <kbd className="keyboard-hint rounded bg-slate-100 px-1 font-mono text-[10px] text-slate-700">Ctrl K</kbd>
         </button>
 
-        <nav className="flex flex-col gap-0.5" aria-label="Navigation principale">
+        <nav className="flex flex-col gap-0.5" aria-label={t('nav.main_label')}>
           {nav.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass} onClick={() => setDrawerOpen(false)}>
               <item.Icon size={16} aria-hidden />
@@ -321,7 +321,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         href="#main-content"
         className="sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:not-sr-only focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-teal-800 focus:shadow-lg"
       >
-        Aller au contenu principal
+        {t('nav.skip_to_content')}
       </a>
       {/* Barre laterale fixe (>= lg). */}
       <aside

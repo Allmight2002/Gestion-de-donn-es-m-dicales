@@ -5,6 +5,7 @@ import type { TemplateCommonLayout, TemplateField, TemplateSection, ValidationRu
 import { groupFieldsBySection, maskedRepeatableSectionKeys, sectionLabel, withRepeatableSteps, type SectionGroup } from '../../domain/templateSections';
 import { calculateFormProgress } from '../../domain/formProgress';
 import { useI18n } from '../../i18n/useI18n';
+import { countKey } from '../../i18n/plural';
 import { ValidationSummary } from '../../components/ValidationSummary';
 import { BottomSheet } from '../../components/BottomSheet';
 import { findProposalField, isProposalSource, proposalKeysOf } from '../../domain/proposalField';
@@ -90,7 +91,7 @@ export function SectionedFields({ fields, renderField, sections, values, allFiel
    */
   focusFieldKey?: string | null;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const id = useId();
   const host = useRef<HTMLDivElement>(null);
   const groups = useMemo(() => groupFieldsBySection(fields, sections, commonLayout), [fields, sections, commonLayout]);
@@ -285,12 +286,12 @@ export function SectionedFields({ fields, renderField, sections, values, allFiel
     const errors = visibleIssues.filter((issue) => keys.has(issue.fieldKey)).length;
     const toFill = toFillSteps.filter((key) => keys.has(key)).length;
     if (missing === 0 && errors === 0 && toFill === 0) return null;
-    return `${t('form.required_remaining').replace('{n}', String(missing))}${errors > 0 ? ` · ${t('form.section_errors').replace('{n}', String(errors))}` : ''}${toFill > 0 ? ` · ${t('form.to_fill_remaining').replace('{n}', String(toFill))}` : ''}`;
+    return `${t(countKey('form.required_remaining', missing, lang)).replace('{n}', String(missing))}${errors > 0 ? ` · ${t('form.section_errors').replace('{n}', String(errors))}` : ''}${toFill > 0 ? ` · ${t('form.to_fill_remaining').replace('{n}', String(toFill))}` : ''}`;
   };
   const showProgress = values !== undefined && (progress.requiredKeys.size > 0 || visibleIssues.length > 0 || toFillSteps.length > 0);
   // Le compte complet reste la phrase lue (spec UX §5.1) ; l'ecran en montre la forme courte.
   const progressFull = `${progress.requiredKeys.size === 0 ? t('form.section_required_none')
-    : t('form.section_required_count').replace('{done}', String(progress.filledRequired)).replace('{total}', String(progress.requiredKeys.size))}${
+    : t(countKey('form.section_required_count', progress.filledRequired, lang)).replace('{done}', String(progress.filledRequired)).replace('{total}', String(progress.requiredKeys.size))}${
     visibleIssues.length > 0 ? ` — ${t('form.section_errors').replace('{n}', String(visibleIssues.length))}` : ''}${
     toFillSteps.length > 0 ? ` — ${t('form.to_fill_count').replace('{n}', String(toFillSteps.length))}` : ''}`;
   const progressShort = [

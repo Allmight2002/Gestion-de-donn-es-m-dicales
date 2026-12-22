@@ -102,7 +102,7 @@ describe('Éditeur de registre — structure du formulaire', () => {
     expect(panneau('structure').queryByRole('heading', { name: 'Contexte commun' })).not.toBeInTheDocument();
     expect(panneau('structure').queryByText('Bloc 08 · Sous-section B · Variable 01')).not.toBeInTheDocument();
 
-    const cible = sommaire().getByRole('button', { name: 'Bloc 08 · Sous-section B · 9 variable(s)' });
+    const cible = sommaire().getByRole('button', { name: 'Bloc 08 · Sous-section B · 9 variables' });
     fireEvent.click(cible);
 
     expect(cible).toHaveAttribute('aria-current', 'page');
@@ -118,7 +118,7 @@ describe('Éditeur de registre — structure du formulaire', () => {
     await renderEditor();
 
     fireEvent.change(rechercheVariable(), { target: { value: 'bloc_07_a_variable_05' } });
-    expect(screen.getByText('1 variables affichées sur 216')).toBeInTheDocument();
+    expect(screen.getByText('Variables affichées : 1 sur 216')).toBeInTheDocument();
 
     const ligne = panneau('structure').getByText('Bloc 07 · Sous-section A · Variable 05')
       .closest('[role="row"]') as HTMLElement;
@@ -133,7 +133,7 @@ describe('Éditeur de registre — structure du formulaire', () => {
     // Le filtre et son résultat sont intacts au retour.
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Modifier la variable' })).toBeNull());
     expect(rechercheVariable()).toHaveValue('bloc_07_a_variable_05');
-    expect(screen.getByText('1 variables affichées sur 216')).toBeInTheDocument();
+    expect(screen.getByText('Variables affichées : 1 sur 216')).toBeInTheDocument();
     expect(panneau('structure').getByText('Bloc 07 · Sous-section A · Variable 05')).toBeInTheDocument();
   });
 
@@ -143,7 +143,7 @@ describe('Éditeur de registre — structure du formulaire', () => {
     const updateField = vi.spyOn(repo, 'updateField');
     await renderEditor(repo);
 
-    fireEvent.click(sommaire().getByRole('button', { name: 'Bloc 02 · 26 variable(s)' }));
+    fireEvent.click(sommaire().getByRole('button', { name: 'Bloc 02 · 26 variables' }));
     const ligne = panneau('structure').getByText('Bloc 02 · Variable directe 01')
       .closest('[role="row"]') as HTMLElement;
     fireEvent.click(within(ligne).getByRole('button', { name: /^Modifier la variable · / }));
@@ -168,7 +168,7 @@ describe('Éditeur de registre — structure du formulaire', () => {
     vi.spyOn(repo, 'updateField').mockRejectedValue(new Error('Version utilisée : modification refusée'));
     await renderEditor(repo);
 
-    fireEvent.click(sommaire().getByRole('button', { name: 'Bloc 03 · 26 variable(s)' }));
+    fireEvent.click(sommaire().getByRole('button', { name: 'Bloc 03 · 26 variables' }));
     const ligne = panneau('structure').getByText('Bloc 03 · Variable directe 02')
       .closest('[role="row"]') as HTMLElement;
     fireEvent.click(within(ligne).getByRole('button', { name: /^Modifier la variable · / }));
@@ -188,7 +188,7 @@ describe('Éditeur de registre — règles', () => {
   test('depuis une section, retrouve sa condition de bloc et ses règles, puis revient à la section', async () => {
     await renderEditor();
 
-    fireEvent.click(sommaire().getByRole('button', { name: 'Bloc 01 · 26 variable(s)' }));
+    fireEvent.click(sommaire().getByRole('button', { name: 'Bloc 01 · 26 variables' }));
     // La condition du bloc est résumée par le MOTEUR RÉEL, pas par un texte recopié.
     expect(panneau('structure').getByText(/Si Diagnostics contient au moins un de ces codes/))
       .toBeInTheDocument();
@@ -311,7 +311,7 @@ describe('Éditeur de registre — permissions et restrictions de version', () =
     expect(screen.getByText(/Version publiée/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ajouter une variable' })).toBeNull();
 
-    fireEvent.click(sommaire().getByRole('button', { name: 'Bloc 05 · 26 variable(s)' }));
+    fireEvent.click(sommaire().getByRole('button', { name: 'Bloc 05 · 26 variables' }));
     const ligne = panneau('structure').getByText('Bloc 05 · Variable directe 01')
       .closest('[role="row"]') as HTMLElement;
     // La variable reste consultable…

@@ -256,7 +256,7 @@ describe('L74f — fiche puis occurrence, en une seule action', () => {
     await checkTraumaThenFillLesion(user);
     await user.click(screen.getByRole('button', { name: CHAINED }));
 
-    expect(await screen.findByText(/modifie par une autre personne/)).toBeInTheDocument();
+    expect(await screen.findByText(/modifié par une autre personne/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Recharger les données' })).toBeInTheDocument();
     expect(repo.createEncounter).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/Gradation AO/)).toHaveValue('B');
