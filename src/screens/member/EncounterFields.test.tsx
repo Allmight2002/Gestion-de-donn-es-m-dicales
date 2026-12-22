@@ -418,3 +418,35 @@ describe('EncounterFields — variable calculee (L35)', () => {
       .toHaveTextContent('en attente des éléments du calcul');
   });
 });
+
+describe('EncounterFields — case Oui/Non rendue obligatoire par une regle', () => {
+  // Donnees fictives : « Transfusion » devient obligatoire quand « Hemorragie » vaut oui.
+  const base = {
+    scope: 'encounter' as const, section: 'clinique' as const, type: 'boolean' as const, unit: null,
+    allowedValues: null, required: false, minValue: null, maxValue: null, allowMissingCodes: false,
+  };
+  const champs: TemplateField[] = [
+    { ...base, id: 'hemorragie', fieldKey: 'hemorragie', label: 'Hémorragie', displayOrder: 0 },
+    { ...base, id: 'transfusion', fieldKey: 'transfusion', label: 'Transfusion', displayOrder: 1 },
+  ];
+  const regles = [{
+    id: 'r1', message: null, severity: 'block' as const,
+    rule: { if: { field: 'hemorragie', operator: 'equals', value: true }, then: { field: 'transfusion', operator: 'required' } },
+  }];
+  const rendre = (values: Record<string, unknown>) => render(
+    <I18nProvider>
+      <EncounterFields fields={champs} values={values} rules={regles} onChange={() => undefined} onRemove={() => undefined} />
+    </I18nProvider>,
+  );
+
+  test('sans la condition, la case a cocher reste', () => {
+    rendre({});
+    expect(screen.getByRole('checkbox', { name: 'Transfusion' })).toBeInTheDocument();
+  });
+
+  test('quand la regle la rend obligatoire, elle propose Oui et Non', () => {
+    rendre({ hemorragie: true });
+    expect(screen.queryByRole('checkbox', { name: 'Transfusion' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Transfusion' })).toBeInTheDocument();
+  });
+});
