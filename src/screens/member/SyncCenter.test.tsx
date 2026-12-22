@@ -174,4 +174,27 @@ describe('SyncCenter — issue « garder les deux » (L25)', () => {
     await purgeAllOfflineData();
     setOfflineUser(null);
   });
+
+  // Une valeur manquante codee ou un booleen ne s'affichent plus en objet brut ou « true ».
+  test('les valeurs du conflit et de la file se lisent comme sur la fiche', async () => {
+    await purgeAllOfflineData();
+    setOfflineUser('sync-ui-user');
+    await outbox.put(conflit({ tabac: true, glasgow_score: { __missing__: 'non_fait' } }, { tabac: false, glasgow_score: 14 }));
+    await outbox.put({ ...conflit({ tabac: false, poids: { __missing__: 'refus' } }, {}), id: 'ui-pending-values', state: 'pending' });
+
+    renderSync();
+
+    const tabac = (await screen.findByRole('rowheader', { name: 'tabac' })).closest('tr')!;
+    expect(within(tabac).getAllByRole('cell').slice(0, 2).map((cell) => cell.textContent)).toEqual(['✓', '✗']);
+    const glasgow = screen.getByRole('rowheader', { name: 'glasgow_score' }).closest('tr')!;
+    expect(within(glasgow).getAllByRole('cell')[0]).toHaveTextContent('Non fait');
+    expect(glasgow.textContent).not.toMatch(/__missing__/);
+
+    const enAttente = screen.getByLabelText('Valeurs en attente');
+    expect(within(enAttente).getByText('Refus du patient')).toBeInTheDocument();
+    expect(within(enAttente).getByText('✗')).toBeInTheDocument();
+    expect(enAttente.textContent).not.toMatch(/__missing__|false|\{/);
+    await purgeAllOfflineData();
+    setOfflineUser(null);
+  });
 });

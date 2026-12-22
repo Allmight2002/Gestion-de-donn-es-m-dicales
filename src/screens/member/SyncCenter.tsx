@@ -3,7 +3,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useNavigate } from 'react-router';
 import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import { usePatientRepository } from '../../data/RepositoryProvider';
-import { displayFieldValue, terminologyMarks, type TemplateField, type TerminologyMarks } from '../../data/types';
+import type { TemplateField } from '../../data/types';
+import { isMissing } from '../../domain/validation';
+import { readableValue } from '../../lib/readableValue';
 import {
   discardOutboxEntry, flushOutbox, offlineCache, resolveKeepBoth, resolveKeepMine, resolveKeepServer,
   retryOutboxEntry, useOnline, useOutbox, outboxEntryRequiresOnline,
@@ -17,7 +19,7 @@ import { mergeKeepBoth } from '../../domain/conflictMerge';
 import { recentClientErrors } from '../../lib/reportError';
 import { HelpDetails } from '../../components/HelpTip';
 import { formatDate, formatDateTime } from '../../lib/formatDate';
-import type { MessageKey } from '../../i18n/messages';
+import type { Language, MessageKey } from '../../i18n/messages';
 
 /** Code d'erreur conservé -> message lisible ; un ancien texte libre devient un message générique. */
 function intakeErrorKey(code: string): MessageKey {
@@ -25,10 +27,15 @@ function intakeErrorKey(code: string): MessageKey {
   return `intake.error.${known}` as MessageKey;
 }
 
-function conflictValue(value: unknown, field: TemplateField | undefined, unreadable: string, marks: TerminologyMarks): string {
+function conflictValue(
+  value: unknown, field: TemplateField | undefined, unreadable: string, lang: Language, t: (key: MessageKey) => string,
+): string {
   if (value === null || value === undefined || value === '') return '—';
-  // Un diagnostic « a confirmer » d'un cote et confirme de l'autre ne doit pas sembler identique.
-  if (field) return displayFieldValue(value, '—', field, undefined, marks);
+  // Une valeur manquante codee ou un booleen se lisent comme sur la fiche, jamais comme un objet
+  // brut ou « true ». Un diagnostic sans sa variable garde son code, seul a departager deux listes.
+  if (field || isMissing(value) || typeof value === 'boolean') {
+    return readableValue(value, field, lang, t);
+  }
   if (Array.isArray(value)) return value.map((item) => typeof item === 'string' ? item : JSON.stringify(item)).join(', ');
   if (typeof value === 'object') {
     try { return JSON.stringify(value); } catch { return unreadable; }
@@ -322,7 +329,7 @@ function EntryCard({
   onRetry: () => Promise<void>;
   onError: (message: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [busy, setBusy] = useState(false);
   const scopeUnknown = outboxEntryRequiresOnline(entry);
   const run = async (action: () => Promise<void>, successMessage = '') => {
@@ -338,7 +345,17 @@ function EntryCard({
         <button type="button" onClick={onView} className="text-xs text-teal-700 hover:underline">{t('sync.view_patient')}</button>
       </div>
       <EntryDetails entry={entry} />
-      {!scopeUnknown && <pre className="overflow-x-auto rounded bg-slate-50 p-2 text-xs text-slate-600">{JSON.stringify(entry.data, null, 2)}</pre>}
+      {/* Les valeurs en attente se lisent comme sur la fiche ; le JSON brut reste dans « Copier ». */}
+      {!scopeUnknown && Object.keys(entry.data).length > 0 && (
+        <dl className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1 rounded bg-slate-50 p-2 text-xs dark:bg-slate-800/60" aria-label={t('sync.pending_values')}>
+          {Object.entries(entry.data).map(([key, value]) => (
+            <div key={key} className="contents">
+              <dt className="break-words font-mono text-slate-500">{key}</dt>
+              <dd className="break-words text-slate-700">{conflictValue(value, undefined, t('sync.unreadable_value'), lang, t)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {entry.reason && <p className="mt-1 text-xs italic text-slate-400">« {entry.reason} »</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {(entry.state === 'pending' || entry.state === 'rejected') && !scopeUnknown && (
@@ -354,7 +371,7 @@ function EntryCard({
 }
 
 function ConflictCard({ entry, deps, onError }: { entry: OutboxEntry; deps: FlushDeps; onError: (m: string) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -369,7 +386,6 @@ function ConflictCard({ entry, deps, onError }: { entry: OutboxEntry; deps: Flus
   const scopeUnknown = outboxEntryRequiresOnline(entry);
   const rows = conflictRows(entry, undefined, mergeable ? merge.data : null);
   const unreadable = t('sync.unreadable_value');
-  const marks = terminologyMarks(t);
 
   return (
     <div className="card border-red-200 p-4 text-sm">
@@ -395,10 +411,10 @@ function ConflictCard({ entry, deps, onError }: { entry: OutboxEntry; deps: Flus
             ) : rows.map((row) => (
               <tr key={row.key}>
                 <th scope="row" className="max-w-48 break-words px-3 py-2 font-medium text-slate-700" title={row.key}>{row.label}</th>
-                <td className="max-w-64 break-words px-3 py-2 text-teal-800">{conflictValue(row.local, row.field, unreadable, marks)}</td>
-                <td className="max-w-64 break-words px-3 py-2 text-slate-700">{conflictValue(row.server, row.field, unreadable, marks)}</td>
+                <td className="max-w-64 break-words px-3 py-2 text-teal-800">{conflictValue(row.local, row.field, unreadable, lang, t)}</td>
+                <td className="max-w-64 break-words px-3 py-2 text-slate-700">{conflictValue(row.server, row.field, unreadable, lang, t)}</td>
                 <td className="max-w-64 break-words px-3 py-2 text-amber-900">
-                  {row.proposed === undefined ? '—' : conflictValue(row.proposed, row.field, unreadable, marks)}
+                  {row.proposed === undefined ? '—' : conflictValue(row.proposed, row.field, unreadable, lang, t)}
                 </td>
               </tr>
             ))}

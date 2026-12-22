@@ -1650,6 +1650,7 @@ export const messages = {
     'missing.value_label': '{label} — valeur manquante',
     'form.patient_changed_elsewhere': 'Ce patient a été modifié par une autre personne. Rechargez les données : vos changements ne sont pas enregistrés.',
     'sync.resource': 'Ressource',
+    'sync.pending_values': 'Valeurs en attente',
     'sync.delete': 'Supprimer',
     'sync.copy': 'Copier les données',
     'sync.export': 'Exporter',

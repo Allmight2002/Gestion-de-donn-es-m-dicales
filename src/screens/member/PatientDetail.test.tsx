@@ -643,6 +643,37 @@ describe('EditEncounter (correction)', () => {
     expect(within(ligne).getByText('Paludisme', { selector: 'strong' })).toBeInTheDocument();
   });
 
+  // L'historique retrouve la variable : libelle d'option, date lisible, ✓ et valeur manquante,
+  // au lieu du code, de l'ISO, de « true » et d'un objet brut.
+  test('l historique lit les valeurs comme la fiche', async () => {
+    const getVersion = vi.fn(async () => ({
+      version: { id: 'v1', templateId: 't1', versionNumber: 1, status: 'published' as const },
+      fields: [
+        field({ fieldKey: 'glasgow_score', label: 'Glasgow', scope: 'encounter', type: 'integer' }),
+        field({ fieldKey: 'lesion', label: 'Lésion', scope: 'encounter', type: 'select', allowedOptions: [{ valueKey: 'opt_1', label: 'Fracture ouverte', isActive: true }] } as Partial<TemplateField> as TemplateField),
+        field({ fieldKey: 'tabac', label: 'Tabac', scope: 'encounter', type: 'boolean' }),
+        field({ fieldKey: 'date_op', label: 'Date opératoire', scope: 'encounter', type: 'date' }),
+      ],
+      rules: [],
+    }));
+    renderAt('/bases/b1/patients/p1/encounters/e1/edit', makePatients({
+      listFieldChanges: async () => [
+        { fieldKey: 'lesion', oldValue: null, newValue: 'opt_1', reason: 'motif-option', changedAt: '2024-06-02' },
+        { fieldKey: 'tabac', oldValue: false, newValue: true, reason: 'motif-booleen', changedAt: '2024-06-02' },
+        { fieldKey: 'date_op', oldValue: { __missing__: 'inconnu' }, newValue: '2024-06-02', reason: 'motif-date', changedAt: '2024-06-02' },
+      ],
+    }), undefined, { getVersion } as unknown as TemplateRepository);
+
+    const option = (await screen.findByText(/motif-option/)).closest('li')!;
+    expect(within(option).getByText('Fracture ouverte', { selector: 'strong' })).toBeInTheDocument();
+    const booleen = screen.getByText(/motif-booleen/).closest('li')!;
+    expect(within(booleen).getByText('✓', { selector: 'strong' })).toBeInTheDocument();
+    expect(booleen.textContent).not.toMatch(/true|false/);
+    const date = screen.getByText(/motif-date/).closest('li')!;
+    expect(within(date).getByText('Inconnu')).toHaveClass('line-through');
+    expect(date.textContent).not.toMatch(/2024-06-02|__missing__/);
+  });
+
   test('un ancien draft incomplet reste editable et enregistrable', async () => {
     const updateEncounter = vi.fn(
       async (_id: string, _data: Record<string, unknown>, _status: string, _reason: string) => ({ id: 'e1' }),

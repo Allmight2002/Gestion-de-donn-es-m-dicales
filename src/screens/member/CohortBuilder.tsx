@@ -593,7 +593,7 @@ export function CohortBuilder() {
             {list.map((cohort) => (
               <li key={cohort.id} className="card flex min-w-0 items-start gap-2 py-3 pl-4 pr-2 sm:pl-5">
                 <div className="min-w-0 flex-1 py-0.5">
-                  <h3 className="truncate font-semibold text-slate-900">{cohort.name}</h3>
+                  <h3 className="truncate font-semibold text-slate-900" title={cohort.name}>{cohort.name}</h3>
                   {cohort.cohortType === 'snapshot' ? (
                     <p className="mt-0.5 text-sm text-slate-500">
                       {t('cohort.created_on').replace('{date}', cohort.snapshotAt ? formatDate(cohort.snapshotAt, lang) : '—')}
