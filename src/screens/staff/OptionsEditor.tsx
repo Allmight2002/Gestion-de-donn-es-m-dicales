@@ -209,7 +209,7 @@ export function OptionsEditor({
       {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
       <p className="text-xs text-slate-500">{options.length} {t('admin.values_count')}</p>
       <p className="helper-text">{t('admin.option_inactive_hint')}</p>
-      {locked && <p className="text-xs text-amber-700">{t('admin.options_locked_hint')}</p>}
+      {locked && <p className="text-xs text-amber-700 dark:text-amber-300">{t('admin.options_locked_hint')}</p>}
     </div>
   );
 }

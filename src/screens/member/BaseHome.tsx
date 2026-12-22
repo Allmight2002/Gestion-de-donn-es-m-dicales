@@ -794,10 +794,10 @@ export function BaseHome() {
               .replace('{direction}', t(sort.direction === 'asc' ? 'patient.sort_asc' : 'patient.sort_desc').toLocaleLowerCase())}`}
           </p>
           {sortUnavailable && (
-            <p role="status" className="text-xs text-amber-700">{t('patient.sort_unavailable')}</p>
+            <p role="status" className="text-xs text-amber-700 dark:text-amber-300">{t('patient.sort_unavailable')}</p>
           )}
           {columnsSyncError && (
-            <p role="status" className="text-xs text-amber-700">{t('patient.columns_sync_error')}</p>
+            <p role="status" className="text-xs text-amber-700 dark:text-amber-300">{t('patient.columns_sync_error')}</p>
           )}
           {!offlineView && total > PAGE_SIZE && pager('top')}
           {rows.length === 0 ? (

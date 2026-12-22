@@ -329,7 +329,7 @@ export function CurationTask() {
         )}
         {canAddDocs && (
           <div className="mt-4 space-y-3 border-t border-amber-200 pt-4">
-            <p className="text-xs text-amber-700">{t('curation.deident_note')}</p>
+            <p className="text-xs text-amber-700 dark:text-amber-300">{t('curation.deident_note')}</p>
             <label className="block text-xs text-slate-600">
               {t('curation.document_label')}
               <input className="input mt-1" value={docLabel} onChange={(e) => setDocLabel(e.target.value)} />
@@ -405,7 +405,7 @@ export function CurationTask() {
                 {c.answer ? (
                   <p className="mt-1 text-teal-800">↳ {c.answer}</p>
                 ) : (
-                  <p className="mt-1 text-xs italic text-amber-600">{t('curation.clar_pending')}</p>
+                  <p className="mt-1 text-xs italic text-amber-600 dark:text-amber-400">{t('curation.clar_pending')}</p>
                 )}
                 {/* Le medecin proprietaire repond a la clarification ouverte. */}
                 {canAnswerClarification && c.status === 'open' && (

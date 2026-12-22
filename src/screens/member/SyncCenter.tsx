@@ -217,7 +217,7 @@ export function SyncCenter() {
         </details>
       </div>
 
-      {!online && <p className="text-sm text-amber-700">{t('sync.offline_hint')}</p>}
+      {!online && <p className="text-sm text-amber-700 dark:text-amber-300">{t('sync.offline_hint')}</p>}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {report && (
         <p className="text-sm text-slate-600">
@@ -389,7 +389,7 @@ function ConflictCard({ entry, deps, onError }: { entry: OutboxEntry; deps: Flus
               <th scope="col" className="px-3 py-2 font-semibold">{t('sync.col_proposed')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {rows.length === 0 ? (
               <tr><td colSpan={4} className="px-3 py-3 text-slate-500">{t('sync.no_diff')}</td></tr>
             ) : rows.map((row) => (

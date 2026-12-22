@@ -182,7 +182,7 @@ export function RuleBatchPanel({ versionId, source, fields, sections, repo, onCl
 
           {receipt ? (
             <div className="space-y-3">
-              <p role="status" className="rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-teal-900">
+              <p role="status" className="rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50 px-3 py-2 text-teal-900">
                 {t('rulebatch.done')
                   .replace('{created}', String(receipt.created.length))
                   .replace('{duplicates}', String(receipt.duplicates.length))}
@@ -248,7 +248,7 @@ export function RuleBatchPanel({ versionId, source, fields, sections, repo, onCl
                 </p>
                 <ul className="flex flex-wrap gap-2">
                   {selected.map((key) => (
-                    <li key={key} className="flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 px-2 py-1 text-xs text-teal-900">
+                    <li key={key} className="flex items-center gap-1 rounded-lg border border-teal-200 dark:border-teal-800 bg-teal-50 px-2 py-1 text-xs text-teal-900">
                       <span className="break-words">{labelOf(key)}</span>
                       <button type="button" className="min-h-11 min-w-11 px-1 font-medium"
                         aria-label={t('rulebatch.remove').replace('{label}', labelOf(key))}

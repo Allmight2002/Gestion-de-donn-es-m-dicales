@@ -416,7 +416,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {!online && (
           <div role="status" className="border-b border-amber-200 bg-amber-50 text-amber-900">
             <div className="mx-auto flex max-w-6xl items-center gap-2 px-6 py-2 text-sm">
-              <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-amber-200 text-xs">⚠</span>
+              <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-amber-200 dark:bg-amber-700/60 text-xs">⚠</span>
               <span>{isOfflineEnabled() ? t('offline.banner') : t('offline.banner_disabled')}</span>
             </div>
           </div>
