@@ -190,7 +190,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `meddata-modifications-non-synchronisees-${new Date().toISOString().slice(0, 10)}.json`;
+    // Jour LOCAL : en UTC, une copie faite apres minuit heure locale portait la date de la veille.
+    const now = new Date();
+    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    link.download = `meddata-modifications-non-synchronisees-${day}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };

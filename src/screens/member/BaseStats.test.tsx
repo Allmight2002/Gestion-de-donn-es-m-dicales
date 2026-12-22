@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { RepositoryProvider } from '../../data/RepositoryProvider';
-import { BaseStats } from './BaseStats';
+import { BaseStats, continuousMonths } from './BaseStats';
 import type { BaseRepository, BaseListing, CompletenessRow, InclusionStats } from '../../data/bases';
 import type { TemplateRepository } from '../../data/templates';
 import type { TemplateField } from '../../data/types';
@@ -242,5 +242,21 @@ describe('BaseStats (D2)', () => {
     expect(await screen.findByText('v1')).toBeInTheDocument();
     expect(screen.getByText('v2')).toBeInTheDocument();
     expect(screen.queryByText('Patient (permanent)')).not.toBeInTheDocument();
+  });
+});
+
+describe('Courbe des inclusions', () => {
+  test('les mois sans inclusion sont recrees a zero, y compris au passage d annee', () => {
+    // Donnees fictives : la base ne rend que les mois avec des inclusions.
+    expect(continuousMonths([{ month: '2026-12', count: 2 }, { month: '2026-10', count: 5 }, { month: '2027-02', count: 1 }]))
+      .toEqual([
+        { month: '2026-10', count: 5 },
+        { month: '2026-11', count: 0 },
+        { month: '2026-12', count: 2 },
+        { month: '2027-01', count: 0 },
+        { month: '2027-02', count: 1 },
+      ]);
+    expect(continuousMonths([])).toEqual([]);
+    expect(continuousMonths([{ month: '2026-05', count: 3 }])).toEqual([{ month: '2026-05', count: 3 }]);
   });
 });

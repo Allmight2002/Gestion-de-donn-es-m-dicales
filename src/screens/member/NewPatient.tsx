@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Send } from 'lucide-react';
+import { formatDate } from '../../lib/formatDate';
 import { useI18n, useErrorMessage, useStableTranslator } from '../../i18n/useI18n';
 import { useAuth } from '../../auth/useAuth';
 import { isMissionAccount } from '../../auth/logic';
@@ -60,7 +61,7 @@ export function NewPatient({ mode = 'manual' }: { mode?: 'manual' | 'submit' }) 
 function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
   const { id: baseId } = useParams();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const tr = useStableTranslator();
   const online = useOnline();
   const [useLocalSupport] = useState(() => !online && isOfflineIntakeEnabled() && mode === 'manual');
@@ -639,7 +640,7 @@ function NewPatientForm({ mode }: { mode: 'manual' | 'submit' }) {
               {matches.map((m) => (
                 <li key={m.patientId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="font-mono text-xs">{m.code}</span>
-                  <span>{m.fullName ?? '—'}{m.dateOfBirth ? ` · ${m.dateOfBirth}` : ''}</span>
+                  <span>{m.fullName ?? '—'}{m.dateOfBirth ? ` · ${formatDate(m.dateOfBirth, lang)}` : ''}</span>
                   <button type="button" onClick={() => navigate(`/bases/${baseId}/patients/${m.patientId}`)} className="font-medium text-teal-700 hover:text-teal-800 hover:underline">{t('patient.duplicate_open')}</button>
                   {!isCrossSectional && <button type="button" onClick={() => navigate(`/bases/${baseId}/patients/${m.patientId}/encounters/new`)} className="font-medium text-teal-700 hover:text-teal-800 hover:underline">{t('patient.duplicate_add_encounter')}</button>}
                 </li>

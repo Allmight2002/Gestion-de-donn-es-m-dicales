@@ -11,7 +11,7 @@
 // =============================================================================
 import 'fake-indexeddb/auto';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { I18nProvider } from '../../i18n/I18nProvider';
@@ -20,9 +20,10 @@ import { BaseHome } from './BaseHome';
 import { NewPatient } from './NewPatient';
 import { EncounterForm } from './EncounterForm';
 import { PatientDetail } from './PatientDetail';
+import { SyncCenter } from './SyncCenter';
 import { buildSnapshot, offlineCache, setOfflineUser } from '../../data/offline';
 import {
-  discardIntake, enqueuePatientCreate, INTAKE_CONTEXT_TTL_MS, intakeContextCache, intakeQueue,
+  discardIntake, enqueueEncounterCreate, enqueuePatientCreate, INTAKE_CONTEXT_TTL_MS, intakeContextCache, intakeQueue,
   type OfflineIntakeContext,
 } from '../../data/offlineIntake';import type { BaseRepository } from '../../data/bases';
 import type { TemplateRepository } from '../../data/templates';
@@ -208,7 +209,7 @@ describe('PatientDetail hors-ligne (intake-only)', () => {
     expect(await screen.findByText(/Nouveau patient/i)).toBeInTheDocument();
     expect(screen.getByText('H-DETAIL01')).toBeInTheDocument();
     expect(screen.getByText('Paul Local')).toBeInTheDocument();
-    expect(screen.getByText('1980-10-10')).toBeInTheDocument();
+    expect(screen.getByText('10 oct. 1980')).toBeInTheDocument();
 
     await discardIntake(parent.id);
   });
@@ -218,3 +219,33 @@ describe('PatientDetail hors-ligne (intake-only)', () => {
     expect(await screen.findByText(/seules les rencontres des dossiers encore locaux/i)).toBeInTheDocument();
   });
 });
+
+describe('Centre de synchronisation : saisies hors-ligne en attente', () => {
+  test('dates lisibles, type de rencontre traduit, et une suppression qui dit ce qu elle supprime', async () => {
+    // Donnees fictives.
+    const user = userEvent.setup();
+    const parent = await enqueuePatientCreate({
+      baseId: 'b-intake',
+      operationKey: 'op-sync-parent',
+      payload: { code: 'H-SYNC0001', fullName: 'Paul Synchro', dateOfBirth: '1980-10-10', phone: null, address: null, externalIdentifier: null, permanentData: {} },
+    });
+    await enqueueEncounterCreate({
+      baseId: 'b-intake',
+      operationKey: 'op-sync-enc',
+      parentOperationKey: parent.id,
+      payload: { encounterType: 'consultation', encounterDate: '2026-08-21', data: {} } as never,
+    });
+    renderAt('/sync', <SyncCenter />, '/sync');
+    expect(await screen.findByText(/H-SYNC0001 · Paul Synchro · 10 oct\. 1980/)).toBeInTheDocument();
+    expect(screen.getByText('Consultation · 21 août 2026')).toBeInTheDocument();
+    expect(screen.queryByText(/2026-08-21/)).toBeNull();
+
+    const card = screen.getByText('Nouveau patient').closest('.card') as HTMLElement;
+    await user.click(within(card).getByRole('button', { name: 'Supprimer' }));
+    expect(within(card).getByRole('button', { name: 'Supprimer le patient et ses rencontres' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /se déconnecter/ })).toBeNull();
+
+    await discardIntake(parent.id);
+  });
+});
+

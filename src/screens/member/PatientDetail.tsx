@@ -685,7 +685,7 @@ export function PatientDetail() {
             {shownIdentity && (
               <>
                 <div><span className="text-slate-500">{t('patient.full_name')} :</span> {shownIdentity.fullName ?? '—'}</div>
-                <div><span className="text-slate-500">{t('patient.dob')} :</span> {shownIdentity.dateOfBirth ?? '—'}</div>
+                <div><span className="text-slate-500">{t('patient.dob')} :</span> {shownIdentity.dateOfBirth ? formatDate(shownIdentity.dateOfBirth, lang) : '—'}</div>
                 <div><span className="text-slate-500">{t('patient.phone')} :</span> {shownIdentity.phone ?? '—'}</div>
                 <div><span className="text-slate-500">{t('patient.address')} :</span> {shownIdentity.address ?? '—'}</div>
                 <div><span className="text-slate-500">{t('patient.external_id')} :</span> {shownIdentity.externalIdentifier ?? '—'}</div>
@@ -1119,7 +1119,7 @@ function LocalPendingDetail({ baseId, entry }: { baseId: string; entry: PatientC
         <fieldset className="space-y-1 rounded-2xl border border-amber-200 bg-amber-50/50 p-4 text-sm shadow-sm">
           <legend className="px-1 text-sm font-semibold text-amber-800">{t('patient.identity_section')}</legend>
           <div><span className="text-slate-500">{t('patient.full_name')} :</span> {entry.payload.fullName ?? '—'}</div>
-          <div><span className="text-slate-500">{t('patient.dob')} :</span> {entry.payload.dateOfBirth ?? '—'}</div>
+          <div><span className="text-slate-500">{t('patient.dob')} :</span> {entry.payload.dateOfBirth ? formatDate(entry.payload.dateOfBirth, lang) : '—'}</div>
           {entry.payload.phone && <div><span className="text-slate-500">{t('patient.phone')} :</span> {entry.payload.phone}</div>}
           {entry.payload.address && <div><span className="text-slate-500">{t('patient.address')} :</span> {entry.payload.address}</div>}
           {entry.payload.externalIdentifier && <div><span className="text-slate-500">{t('patient.external_id')} :</span> {entry.payload.externalIdentifier}</div>}
