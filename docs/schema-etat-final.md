@@ -4,8 +4,8 @@
 > migrations (forward-only) sans avoir à les rejouer de tête. À régénérer après chaque
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
-- Dernière migration incluse : `20261220120000_paper_entry_reading.sql`
-- Tables : 65 · Policies RLS : 80 · Triggers : 154 · Fonctions : 470
+- Dernière migration incluse : `20261222100000_form_context_shared_work.sql`
+- Tables : 65 · Policies RLS : 80 · Triggers : 154 · Fonctions : 471
 
 ## Tables (colonnes, RLS, policies, triggers)
 
@@ -1632,6 +1632,7 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | form_record_context_fingerprint | p_record_kind text, p_record_id uuid, p_record_revision bigint, p_base_id uuid, p_active_revision bigint, p_definition_revision uuid, p_data jsonb | DEFINER | sql |
 | form_record_context_json | p_record_kind text, p_record_id uuid, p_base_id uuid, p_record_revision bigint, p_active_revision bigint, p_historical_version uuid, p_active_version uuid, p_data jsonb, p_validation_status text, p_created_by uuid, p_created_at timestamp with time zone, p_encounter_type text | DEFINER | plpgsql |
 | form_record_context_json_base | p_record_kind text, p_record_id uuid, p_base_id uuid, p_record_revision bigint, p_active_revision bigint, p_historical_version uuid, p_active_version uuid, p_data jsonb, p_validation_status text, p_created_by uuid, p_created_at timestamp with time zone, p_encounter_type text | DEFINER | plpgsql |
+| form_record_context_json_base_prepared | p_record_kind text, p_record_id uuid, p_base_id uuid, p_record_revision bigint, p_active_revision bigint, p_historical_version uuid, p_active_version uuid, p_data jsonb, p_validation_status text, p_created_by uuid, p_created_at timestamp with time zone, p_encounter_type text, p_historical_definition jsonb, p_active_definition jsonb, p_active_hidden text[], p_historical_hidden text[] | DEFINER | plpgsql |
 | form_record_context_json_group_context_base | p_record_kind text, p_record_id uuid, p_base_id uuid, p_record_revision bigint, p_active_revision bigint, p_historical_version uuid, p_active_version uuid, p_data jsonb, p_validation_status text, p_created_by uuid, p_created_at timestamp with time zone, p_encounter_type text | DEFINER | plpgsql |
 | form_record_definition | p_version uuid | DEFINER | sql |
 | form_record_error | p_code text, p_reason text | DEFINER | plpgsql |
