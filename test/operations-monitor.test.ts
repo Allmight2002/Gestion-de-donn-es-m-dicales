@@ -180,4 +180,11 @@ describe('monitoring operationnel', () => {
     expect(workflow).toContain('Remove ephemeral Vercel monitoring state');
     expect(workflow).not.toContain('VERCEL_AUTOMATION_BYPASS_SECRET');
   });
+
+  test('le lancement toutes les 15 minutes est coupe jusqu aux vraies donnees, le lancement manuel reste', () => {
+    const workflow = readFileSync('.github/workflows/operations-monitor.yml', 'utf8');
+    expect(workflow).not.toMatch(/^  schedule:/m);
+    expect(workflow).toContain("#   - cron: '*/15 * * * *'");
+    expect(workflow).toContain('workflow_dispatch:');
+  });
 });
