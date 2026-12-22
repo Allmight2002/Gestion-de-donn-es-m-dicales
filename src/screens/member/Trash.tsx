@@ -175,6 +175,9 @@ export function Trash() {
       // Un code errone est une NOUVELLE tentative de confirmation ; une reponse perdue doit au
       // contraire rejouer la meme cle d'operation pour rester idempotente cote serveur.
       if (code === 'PURGE_CHALLENGE_MISMATCH') setPurgeConfirmOperationId(newOperationId());
+      // Droits retires ou base restauree depuis un autre appareil : reessayer n'y changera rien.
+      // La liste est relue pour montrer l'etat reel de la corbeille derriere le message.
+      if (code === 'PURGE_CHALLENGE_FORBIDDEN' || code === 'BASE_ACTIVE') void reload();
     } finally {
       purgeInFlight.current = false;
       setPurging(false);

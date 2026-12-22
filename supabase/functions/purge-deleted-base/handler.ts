@@ -46,6 +46,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   OWNER_REQUIRED: 'Seul le propriétaire de la base peut la supprimer définitivement.',
   BASE_ACTIVE: 'La base est active et doit d’abord être placée dans la corbeille.',
   BASE_NOT_FOUND: 'Cette base n’est plus présente dans la corbeille.',
+  PURGE_CONFIRMATION_REQUIRED: 'Recopiez le code affiché avant la suppression définitive.',
   PURGE_OPERATION_INVALID: 'La demande de suppression définitive est invalide.',
   PURGE_OPERATION_CONFLICT: 'Cette demande est déjà associée à une autre base.',
   PURGE_OPERATION_NOT_FOUND: 'La demande de suppression définitive est introuvable.',
@@ -67,6 +68,7 @@ function statusForCode(code: string | undefined): number {
     case 'AUTHENTICATION_REQUIRED':
       return 401;
     case 'OWNER_REQUIRED':
+    case 'PURGE_CONFIRMATION_REQUIRED':
       return 403;
     case 'BASE_NOT_FOUND':
     case 'PURGE_OPERATION_NOT_FOUND':
