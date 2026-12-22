@@ -1291,7 +1291,7 @@ export async function handleGenerateExport(req: Request, deps: GenerateExportDep
       assertXlsxOutputSize(bytes);
       contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     } else {
-      bytes = new TextEncoder().encode(toCsv(main));
+      bytes = new TextEncoder().encode(toCsv(main, options.csvDialect ?? 'standard'));
       contentType = 'text/csv;charset=utf-8';
     }
 

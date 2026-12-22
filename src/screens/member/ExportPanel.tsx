@@ -80,7 +80,9 @@ export function ExportPanel() {
   const [tvId, setTvId] = useState<string | null>(null);
   const [history, setHistory] = useState<ExportLogItem[]>([]);
   const [observationModel, setObservationModel] = useState<ObservationModel>('longitudinal');
-  const [format, setFormat] = useState<'csv' | 'xlsx'>('csv');
+  // « CSV pour Excel » reste un CSV : seule sa forme change (BOM, point-virgule, virgule decimale).
+  const [formatChoice, setFormatChoice] = useState<'csv' | 'csv_excel' | 'xlsx'>('csv');
+  const format: 'csv' | 'xlsx' = formatChoice === 'xlsx' ? 'xlsx' : 'csv';
   const [profile, setProfile] = useState<ExportProfile>('analysis');
   // L53 : projection de COLONNES par bloc. Les blocs proposes sont les sections RACINES de la
   // version courante ; les sous-sections ne se choisissent pas, elles suivent leur bloc.
@@ -229,6 +231,7 @@ export function ExportPanel() {
           sectionProjection: projectionMode === 'selected'
             ? { mode: 'selected', blockKeys: exportedBlocks }
             : { mode: 'all' },
+          ...(formatChoice === 'csv_excel' ? { csvDialect: 'excel_fr' } : {}),
         },
       });
       // Le fichier est deja conserve cote serveur : un echec de signature ou de navigation
@@ -338,8 +341,10 @@ export function ExportPanel() {
         </div>
         <label className="flex flex-col">
           <span className="text-slate-700">{t('export.format')}</span>
-          <select className="input mt-1" value={format} onChange={(e) => setFormat(e.target.value as 'csv' | 'xlsx')}>
+          <select className="input mt-1" value={formatChoice}
+            onChange={(e) => setFormatChoice(e.target.value as 'csv' | 'csv_excel' | 'xlsx')}>
             <option value="csv">CSV</option>
+            <option value="csv_excel">{t('export.format_csv_excel')}</option>
             <option value="xlsx">XLSX</option>
           </select>
         </label>

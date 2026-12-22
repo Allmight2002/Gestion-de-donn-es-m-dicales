@@ -1907,3 +1907,35 @@ Deno.test('provenance : la feuille d une liste la porte entree par entree', () =
   assertEquals(ancien.columns, ['patient_code', 'encounter_id', 'rang', 'code', 'label']);
   assertEquals(Object.keys(ancien.rows[0]), ['patient_code', 'encounter_id', 'rang', 'code', 'label']);
 });
+
+Deno.test('CSV Excel en francais : BOM, point-virgule et virgule decimale ; le CSV standard ne change pas', () => {
+  // Donnees fictives.
+  const poids = champ({ fieldKey: 'poids', type: 'number' });
+  const note = champ({ fieldKey: 'note', type: 'text' });
+  const table = buildEncounterExport([rencontre({ poids: 72.5, note: 'élevé; à revoir' })], [poids, note]);
+  const standard = toCsv(table);
+  assertEquals(standard.startsWith('\uFEFF'), false);
+  assertStringIncludes(standard, ',72.5');
+  assertEquals(toCsv(table, 'standard'), standard);
+
+  const excel = toCsv(table, 'excel_fr');
+  assertEquals(excel.startsWith('\uFEFF'), true);
+  const [header, row] = excel.slice(1).split('\n');
+  assertEquals(header, table.columns.join(';'));
+  // Derniere colonne : le poids, avec sa virgule decimale.
+  assertEquals(table.columns.at(-1), columnId(poids));
+  assertEquals(row.endsWith(';72,5'), true);
+  // Un point-virgule dans un texte reste dans sa cellule, entre guillemets.
+  assertStringIncludes(row, '"élevé; à revoir"');
+  // Les octets ecrits commencent par le BOM UTF-8.
+  assertEquals([...new TextEncoder().encode(excel).slice(0, 3)], [0xef, 0xbb, 0xbf]);
+});
+
+Deno.test('CSV Excel en francais : une formule reste neutralisee, un nombre negatif reste un nombre', () => {
+  const valeur = champ({ fieldKey: 'valeur', type: 'number' });
+  const texte = champ({ fieldKey: 'texte', type: 'text' });
+  const table = buildEncounterExport([rencontre({ valeur: -3.25, texte: '=HYPERLINK("x")' })], [valeur, texte]);
+  const row = toCsv(table, 'excel_fr').split('\n')[1].split(';');
+  assertEquals(row[table.columns.indexOf(columnId(valeur))], '-3,25');
+  assertEquals(row[table.columns.indexOf(columnId(texte))].startsWith(`"'=HYPERLINK`), true);
+});
