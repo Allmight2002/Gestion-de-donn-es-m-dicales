@@ -214,6 +214,9 @@ async function run() {
       const printCalls = await page.evaluate(() => window.__printCalls);
       if (printCalls !== 1) fail(`${caseKey} : le bouton Imprimer n'appelle pas window.print (${printCalls}).`);
 
+      // Les reglages sont replies par defaut.
+      await page.getByRole('button', { name: 'Réglages' }).click();
+
       const runs = caseKey === 'repetable' ? OCCURRENCE_RUNS : [null];
       for (const occurrences of runs) for (const setting of SETTINGS) {
         for (const [sectionKey, count] of Object.entries(occurrences ?? {})) {
