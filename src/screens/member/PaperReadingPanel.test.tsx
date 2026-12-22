@@ -97,18 +97,20 @@ function fakeRepository(overrides: Partial<PaperReadingRepository> = {}) {
 }
 
 /** Ecran de saisie d'une fiche patient : seuls ses champs sont remplissables. */
-function EntryHarness({ repository, online = true, fillable = ['poids', 'fumeur'], prepare, onReading }: {
+function EntryHarness({ repository, online = true, fillable = ['poids', 'fumeur'], prepare, onReading, initialPhotos, onPhotosUsed }: {
   repository: PaperReadingRepository;
   online?: boolean;
   fillable?: string[];
   prepare?: Parameters<typeof PaperReadingPanel>[0]['preparePhoto'];
   onReading?: (id: string) => void;
+  initialPhotos?: Blob[];
+  onPhotosUsed?: (count: number) => void;
 }) {
   const [values, setValues] = useState<Record<string, unknown>>({});
   return (
     <RepositoryProvider paperReading={repository}>
       <PaperReadingPanel
-        entry={{ baseId: 'base-1', templateVersionId: 'version-1', scope: 'patient', online, fillableKeys: new Set(fillable), onReading }}
+        entry={{ baseId: 'base-1', templateVersionId: 'version-1', scope: 'patient', online, fillableKeys: new Set(fillable), onReading, initialPhotos, onPhotosUsed }}
         fields={FIELDS}
         sections={[]}
         rules={[]}
@@ -340,10 +342,10 @@ describe('PaperReadingPanel dans la saisie (sans curateur)', () => {
     const prepare = vi.fn(async (_photo: Blob) => ({ ok: true as const, page: PAGE }));
     const onReading = vi.fn();
     render(<I18nProvider><EntryHarness repository={repository} prepare={prepare} onReading={onReading} /></I18nProvider>);
-    expect(screen.getByText('Remplir depuis la feuille papier')).toBeInTheDocument();
+    expect(screen.getByText('Sélectionner une photo')).toBeInTheDocument();
     const file = photo();
-    await userEvent.upload(screen.getByTestId('paper-photo-camera'), file);
-    await screen.findByText(/Page 1 sur 2 : 2 valeur/);
+    await userEvent.upload(screen.getByTestId('paper-photo-file'), file);
+    await screen.findByText(/1 page\(s\) lue\(s\) sur 2 : 2 valeur/);
     expect(prepare.mock.calls[0][0]).toBe(file);
     // Aucune photo stockee ni telechargee : rien ne passe par le stockage.
     expect(fetch).not.toHaveBeenCalled();
@@ -360,7 +362,7 @@ describe('PaperReadingPanel dans la saisie (sans curateur)', () => {
     const { repository, entryReviews } = fakeRepository();
     render(<I18nProvider><EntryHarness repository={repository} /></I18nProvider>);
     await userEvent.upload(screen.getByTestId('paper-photo-file'), photo());
-    await screen.findByText(/Page 1 sur 2/);
+    await screen.findByText(/1 page\(s\) lue\(s\)/);
     await userEvent.click(within(row('poids')).getByRole('button', { name: 'Confirmer' }));
     await userEvent.click(within(row('fumeur')).getByRole('button', { name: 'Écarter' }));
     expect(JSON.parse(screen.getByTestId('values').textContent ?? '{}')).toEqual({ poids: 72.5 });
@@ -382,17 +384,17 @@ describe('PaperReadingPanel dans la saisie (sans curateur)', () => {
     let n = 0;
     render(<I18nProvider><EntryHarness repository={repository} prepare={async () => ({ ok: true as const, page: pages[n++] })} /></I18nProvider>);
     await userEvent.upload(screen.getByTestId('paper-photo-file'), photo());
-    await screen.findByText(/Page 1 sur 2/);
+    await screen.findByText(/1 page\(s\) lue\(s\)/);
+    expect(screen.getByText('Ajouter une page')).toBeInTheDocument();
     await userEvent.upload(screen.getByTestId('paper-photo-file'), photo());
-    await screen.findByText(/Page 2 sur 2/);
+    await screen.findByText(/2 page\(s\) lue\(s\) sur 2/);
     expect([...document.querySelectorAll<HTMLElement>('[data-paper-proposal]')].map((el) => el.dataset.paperProposal)).toEqual(['poids', 'fumeur']);
   });
 
-  test('hors ligne : rien a photographier, la saisie a la main reste', async () => {
+  test('hors ligne : rien ne s affiche, la saisie a la main reste', async () => {
     const { repository } = fakeRepository();
     render(<I18nProvider><EntryHarness repository={repository} online={false} /></I18nProvider>);
-    expect(screen.getByText(/La lecture d’une photo demande une connexion/)).toBeInTheDocument();
-    expect(screen.queryByTestId('paper-photo-camera')).toBeNull();
+    expect(screen.queryByTestId('paper-photo-file')).toBeNull();
   });
 
   test('messages clairs : aucun champ de l ecran sur la page, formulaire change, feuille d une autre base', async () => {
@@ -414,5 +416,58 @@ describe('PaperReadingPanel dans la saisie (sans curateur)', () => {
     render(<I18nProvider><EntryHarness repository={repository} prepare={async () => ({ ok: false as const, reason: 'unknown_layout' as const })} /></I18nProvider>);
     await userEvent.upload(screen.getByTestId('paper-photo-file'), photo());
     expect(await screen.findByRole('alert')).toHaveTextContent('ne correspond pas au formulaire de cette base');
+  });
+});
+
+describe('PaperReadingPanel : photos choisies depuis la base', () => {
+  const pageOf = (n: number, total: number, keys: string[]): PreparedPage => ({
+    ...PAGE, page: n, totalPages: total, zones: PAGE.zones.filter((z) => keys.includes(z.fieldKey)),
+  });
+  const photos = (n: number) => Array.from({ length: n }, (_, i) => new File([`p${i}`], `p${i}.jpg`, { type: 'image/jpeg' }));
+
+  test('formulaire d une page : seule la premiere photo fait cette fiche', async () => {
+    const { repository, entryReads } = fakeRepository();
+    const onPhotosUsed = vi.fn();
+    const prepare = vi.fn(async () => ({ ok: true as const, page: pageOf(1, 1, ['poids', 'fumeur']) }));
+    render(<I18nProvider><EntryHarness repository={repository} prepare={prepare} initialPhotos={photos(3)} onPhotosUsed={onPhotosUsed} /></I18nProvider>);
+    await screen.findByText(/1 page\(s\) lue\(s\) sur 1/);
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(entryReads).toHaveLength(1);
+    await waitFor(() => expect(onPhotosUsed).toHaveBeenCalledWith(1));
+  });
+
+  test('formulaire de plusieurs pages : les photos sont les pages d une fiche, un manque est signale', async () => {
+    const { repository, entryReads } = fakeRepository();
+    const onPhotosUsed = vi.fn();
+    const pages = [pageOf(3, 3, ['fumeur']), pageOf(1, 3, ['poids'])];
+    let n = 0;
+    render(<I18nProvider><EntryHarness repository={repository} prepare={async () => ({ ok: true as const, page: pages[n++] })}
+      initialPhotos={photos(2)} onPhotosUsed={onPhotosUsed} /></I18nProvider>);
+    await screen.findByText(/2 page\(s\) lue\(s\) sur 3/);
+    expect(screen.getByText('Pages manquantes : 2.')).toBeInTheDocument();
+    // Lues dans l'ordre des pages, la liste dans l'ordre du formulaire.
+    expect(entryReads.map((r) => r.page)).toEqual([1, 3]);
+    expect([...document.querySelectorAll<HTMLElement>('[data-paper-proposal]')].map((el) => el.dataset.paperProposal)).toEqual(['poids', 'fumeur']);
+    await waitFor(() => expect(onPhotosUsed).toHaveBeenCalledWith(2));
+  });
+
+  test('deux photos de la meme page : rien n est lu, pour ne pas melanger deux patients', async () => {
+    const { repository } = fakeRepository();
+    const pages = [pageOf(1, 2, ['poids']), pageOf(2, 2, ['fumeur']), pageOf(1, 2, ['poids'])];
+    let n = 0;
+    render(<I18nProvider><EntryHarness repository={repository} prepare={async () => ({ ok: true as const, page: pages[n++] })}
+      initialPhotos={photos(3)} /></I18nProvider>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Page 1 en double');
+    expect(repository.readEntryPage).not.toHaveBeenCalled();
+  });
+
+  test('une photo d une autre mise en page : rien n est lu', async () => {
+    const { repository } = fakeRepository();
+    const pages = [pageOf(1, 2, ['poids']), { ...pageOf(2, 2, ['fumeur']), layout: { ...PAGE.layout, density: 'comfortable' as const } }];
+    let n = 0;
+    render(<I18nProvider><EntryHarness repository={repository} prepare={async () => ({ ok: true as const, page: pages[n++] })}
+      initialPhotos={photos(2)} /></I18nProvider>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('pas de la même mise en page');
+    expect(repository.readEntryPage).not.toHaveBeenCalled();
   });
 });

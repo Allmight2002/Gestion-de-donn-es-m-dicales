@@ -62,8 +62,8 @@ rencontre). Les valeurs lues remplissent le formulaire **après sa confirmation,
 Le circuit de curation n'est pas nécessaire ; il reste disponible pour qui veut confier le cas.
 
 ```
-Écran de saisie (patient ou rencontre, en ligne)
-   │ « Photographier la feuille » ou « Choisir une photo » (appareil)
+Accueil de la base : « + » → « Nouvelle entrée » ou « Sélectionner des photos » (plusieurs)
+   │ (rencontre : petit bouton « Sélectionner une photo » sur l'écran de saisie)
    ▼
 navigateur : repères → page → redressement → découpe des zones DES CHAMPS DE CET ÉCRAN
    │ (la photo ne quitte pas l'appareil ; aucune image stockée)
@@ -90,8 +90,18 @@ link_paper_entry_reading : la lecture est rattachée à la fiche créée, décis
   (formulaire court choisi, champs masqués par une règle et champs calculés exclus). Les champs
   d'une autre portée (données permanentes depuis la rencontre, ou l'inverse) restent sur
   l'appareil ; l'écran indique combien se saisissent ailleurs.
-- **Plusieurs pages** : chaque photo complète la liste ; une nouvelle lecture d'un champ
-  remplace l'ancienne.
+- **Une photo, une fiche** (2026-12-22) : les photos choisies depuis le « + » de la base sont
+  gardées en mémoire de l'onglet, jamais écrites sur l'appareil. Pour un formulaire d'une page,
+  chaque photo ouvre une fiche neuve, lue aussitôt ; après « Enregistrer » (ou « Passer »), la
+  photo suivante s'ouvre, puis l'écran revient à la base. « Arrêter » vide la file.
+- **Plusieurs pages** (formulaire de plus d'une page) : les photos choisies ensemble sont les
+  pages d'UN patient. Les repères donnent le numéro de chaque page : deux photos de la même page
+  ou des mises en page différentes arrêtent tout avant la lecture (risque de mélanger deux
+  patients) ; une page manquante est signalée. « Ajouter une page » complète une fiche ; une
+  nouvelle lecture d'un champ remplace l'ancienne.
+- **Code patient sur chaque page** (décidé le 2026-12-22, pas encore fait) : un code écrit en haut
+  de chaque page, comparé par l'application, contre le mélange de deux patients. Il demande une
+  case sur la feuille imprimée et sa lecture ; le code ne doit jamais être un nom.
 - **Accès** : tout compte qui peut créer des fiches dans la base (`can_create_structured_data`),
   compte de mission compris. Le serveur refuse si la version du formulaire affichée n'est plus la
   version courante (`VERSION_CHANGED`). Seule la personne qui a lu voit ses propositions.

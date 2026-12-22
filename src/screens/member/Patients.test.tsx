@@ -273,8 +273,10 @@ describe('BaseHome (liste patients)', () => {
       </I18nProvider>,
     );
 
-    expect((await screen.findAllByRole('button', { name: 'Nouveau patient' })).length).toBe(2);
-    expect(screen.getByText('Aucun patient. Cliquez sur « Nouveau patient ».')).toBeInTheDocument();
+    // En-tete : le « + Nouveau patient » ; etat vide : les deux facons de commencer.
+    expect(await screen.findAllByRole('button', { name: 'Nouveau patient' })).toHaveLength(1);
+    expect(screen.getByText('Aucun patient pour l’instant.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nouvelle entrée/ })).toBeInTheDocument();
   });
 
   test('ne promet pas Nouveau patient a un lecteur sans permission de creation', async () => {
@@ -996,7 +998,7 @@ describe('BaseHome — téléphone (audit UI mobile, lot 2)', () => {
     expect(await screen.findByText('P-0001')).toBeInTheDocument();
     const buttons = screen.getAllByRole('button', { name: 'Nouveau patient' });
     expect(buttons).toHaveLength(2);
-    const floating = buttons.find((button) => button.classList.contains('fixed'));
+    const floating = buttons.map((button) => button.closest('.fixed')).find(Boolean);
     expect(floating).toHaveClass('lg:hidden');
   });
 });
