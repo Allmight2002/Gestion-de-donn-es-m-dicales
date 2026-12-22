@@ -530,7 +530,7 @@ export function EncounterForm() {
 
         <div className="rounded-xl border border-teal-100 bg-teal-50 px-3 py-2 text-sm text-teal-800">
           {t('encounter.age')} : <strong>{age ?? '—'}</strong>
-          <span className="ml-2 text-xs text-teal-600">{t('encounter.age_hint')}</span>
+          <span className="ml-2 text-xs text-teal-600 dark:text-teal-400">{t('encounter.age_hint')}</span>
         </div>
 
         <EncounterFields

@@ -177,7 +177,7 @@ export function DiagnosisConfigurationEditor({ version, fields, rules, sections,
           }}><option value="">—</option>{sections.filter((s) => !s.parentSectionKey).map((s) => <option key={s.id} value={s.sectionKey}>{s.label}</option>)}</select>
         </label>
         <label className="block">{t('diagnosis.block_codes')}<textarea className="input" value={codes} onChange={(e) => setCodes(e.target.value)} /></label>
-        {association.foreign && <p className="text-sm text-amber-700">{t('diagnosis.block_taken')}</p>}
+        {association.foreign && <p className="text-sm text-amber-700 dark:text-amber-300">{t('diagnosis.block_taken')}</p>}
         <button type="button" className={associationDirty ? 'btn-primary' : 'btn-secondary'} disabled={!block || association.foreign || !split(codes).length} onClick={() => {
           const rule = {if:{field:saved.diagnosisFieldKey,operator:'contains_any',value:split(codes),
             ...(saved.terminologyReleaseId ? {terminologyReleaseId:saved.terminologyReleaseId} : {})},then:{section:block,operator:'visible'}};

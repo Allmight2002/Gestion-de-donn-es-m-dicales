@@ -74,7 +74,7 @@ export function TemplateLibrary() {
         <p className="mt-1 text-sm text-slate-500">{t('tlib.subtitle')}</p>
         {/* Audit UI mobile, lot 5 (5.12) : publier un modele global est l'affaire d'un
             administrateur ; la note ne concerne que lui. */}
-        {useBuiltin && profile?.globalRole === 'system_admin' && <p className="mt-1 text-xs text-amber-700">{t('tlib.builtin_note')}</p>}
+        {useBuiltin && profile?.globalRole === 'system_admin' && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{t('tlib.builtin_note')}</p>}
       </div>
 
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

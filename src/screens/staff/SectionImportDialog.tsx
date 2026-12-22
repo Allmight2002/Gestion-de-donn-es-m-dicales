@@ -186,7 +186,7 @@ export function SectionImportDialog({
 
           {done ? (
             <>
-              <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">{summary}</p>
+              <p className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-emerald-900 dark:text-emerald-100">{summary}</p>
               {/* Le bloc arrive TOUJOURS visible sans condition : D7 interdit de copier sa
                   regle d'activation. Le passage a L60 est donc propose systematiquement. */}
               <p className="text-slate-700">{t('blockimport.success_activation')}</p>
@@ -312,7 +312,7 @@ export function SectionImportDialog({
                           rendue a l'utilisateur. Un renommage automatique detruirait la
                           comparabilite entre bases, qui est la raison d'etre du produit. */}
                       {blocking.map((conflict, index) => (
-                        <div key={`blocking-${conflict.fieldKey ?? index}`} className="space-y-1 border-l-4 border-red-300 pl-3">
+                        <div key={`blocking-${conflict.fieldKey ?? index}`} className="space-y-1 border-l-4 border-red-300 dark:border-red-800 pl-3">
                           {conflict.fieldKey && <p className="font-mono text-xs text-slate-500">{conflict.fieldKey}</p>}
                           <p className="text-slate-700">{t(IMPORT_REFUSAL_MESSAGE_KEY[conflict.code])}</p>
                           {/* Le lieu n'est annonce que si le rapport le porte vraiment. Pour un

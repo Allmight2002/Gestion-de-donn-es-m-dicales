@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {x.variant === 'warning' ? (
               <AlertTriangle size={16} className="shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />
             ) : (
-              <CheckCircle2 size={16} className="shrink-0 text-teal-600" aria-hidden />
+              <CheckCircle2 size={16} className="shrink-0 text-teal-600 dark:text-teal-400" aria-hidden />
             )}
             {x.message}
           </div>

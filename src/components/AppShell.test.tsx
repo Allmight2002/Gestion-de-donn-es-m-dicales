@@ -276,6 +276,25 @@ describe('AppShell (UI-1, barre laterale)', () => {
     await waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1));
   });
 
+  test('logout juste apres une saisie hors ligne : la file est relue au clic, rien n est detruit sans avertir', async () => {
+    // La liste affichee se met a jour apres une lecture asynchrone ; on la fige ici pour
+    // reproduire un clic qui arrive avant elle.
+    const offlineIntake = await import('../data/offlineIntake');
+    const stale = vi.spyOn(offlineIntake, 'useIntakeQueue').mockReturnValue([]);
+    const visible = vi.spyOn(offlineIntake.intakeQueue, 'visible').mockResolvedValue([
+      { kind: 'patient_create', id: 'intake-race', state: 'pending' } as unknown as Awaited<ReturnType<typeof offlineIntake.intakeQueue.visible>>[number],
+    ]);
+    await purgeAllOfflineData();
+    const signedOut = vi.fn();
+    renderShell({ id: 'logout-race', fullName: 'Dr Course', globalRole: 'medecin', language: 'fr' }, signedOut);
+    await screen.findByText('Dr Course');
+    await userEvent.click(screen.getByRole('button', { name: /Se d.connecter/ }));
+    expect(await screen.findByRole('dialog', { name: 'Modifications locales non synchronisées' })).toBeInTheDocument();
+    expect(signedOut).not.toHaveBeenCalled();
+    stale.mockRestore();
+    visible.mockRestore();
+  });
+
   // D2 : le tiroir mobile est une modale (aria-modal). Sans verrou, la page defilait derriere,
   // la barre d'adresse mobile se repliait et un espace vide apparaissait sous le panneau.
   test('le tiroir mobile verrouille le defilement de la page puis le restaure', async () => {

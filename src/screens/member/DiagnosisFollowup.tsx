@@ -134,7 +134,7 @@ export function DiagnosisFollowup() {
             </span>
           ))}
           {unclassified > 0 && (
-            <span className="rounded-full bg-violet-100 px-2.5 py-1 text-violet-800">
+            <span className="rounded-full bg-violet-100 dark:bg-violet-900/50 px-2.5 py-1 text-violet-800 dark:text-violet-200">
               {t('diagnosis.followup_unclassified')} · {unclassified} {t('diagnosis.followup_records')}
             </span>
           )}
@@ -192,7 +192,7 @@ export function DiagnosisFollowup() {
                   </span>
                 ))}
                 {item.counts.unclassified > 0 && (
-                  <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800">
+                  <span className="rounded-full bg-violet-100 dark:bg-violet-900/50 px-2 py-0.5 text-xs font-medium text-violet-800 dark:text-violet-200">
                     {t('diagnosis.followup_unclassified')}
                   </span>
                 )}

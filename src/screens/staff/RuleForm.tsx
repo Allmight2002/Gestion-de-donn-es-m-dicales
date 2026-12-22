@@ -280,7 +280,7 @@ export function RuleSummary({ rule, fields, sections = [], consequenceOnly = fal
   const space = ruleSpaceVerdict(rule, fields, sections);
 
   if (!parsed.ok || !parsed.value) {
-    return <p className="text-xs text-amber-700">{t('rule.unreadable')}</p>;
+    return <p className="text-xs text-amber-700 dark:text-amber-300">{t('rule.unreadable')}</p>;
   }
 
   return (
@@ -291,12 +291,12 @@ export function RuleSummary({ rule, fields, sections = [], consequenceOnly = fal
           : ruleSentence(t, parsed.value, fields, sections ?? [])}
       </p>
       {conflict && (
-        <p className="mt-1 text-xs text-amber-700">
+        <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
           {t(CALCULATED_PROBLEM_KEYS[conflict.problem])} — {conflict.field.label}
         </p>
       )}
       {!space.usable && (
-        <p className="mt-1 text-xs text-amber-700">
+        <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
           {t(SPACE_PROBLEM_KEYS[space.problem])} <HelpDetails>{t('rule.space_details')}</HelpDetails>
         </p>
       )}

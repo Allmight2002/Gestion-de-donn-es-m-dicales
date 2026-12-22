@@ -549,7 +549,7 @@ export function ImportData() {
                     </p>
                   )}
                   {draft?.col === index && (
-                    <div className="mt-3 space-y-3 rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+                    <div className="mt-3 space-y-3 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/50 p-4">
                       <div>
                         <p className="text-sm font-semibold text-slate-800">{t('import.create_var_title').replace('{col}', header.trim())}</p>
                         <p className="helper-text mt-1">{t('import.create_var_hint')}</p>

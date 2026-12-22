@@ -516,7 +516,7 @@ export function CohortBuilder() {
                   <p className="mt-1 text-3xl font-semibold tracking-tight text-teal-900">{counts.patientCount}</p>
                 </div>
                 <div className="rounded-xl bg-sky-50 p-4 ring-1 ring-inset ring-sky-600/15">
-                  <p className="text-sm font-medium text-sky-800">{t('cohort.encounters')}</p>
+                  <p className="text-sm font-medium text-sky-800 dark:text-sky-300">{t('cohort.encounters')}</p>
                   <p className="mt-1 text-3xl font-semibold tracking-tight text-sky-900">{counts.encounterCount}</p>
                 </div>
               </div>

@@ -578,7 +578,7 @@ export function FieldForm({
                 {t('admin.formula_preview').replace('{formula}', formulaText)}
               </p>
             ) : (
-              <p role="status" className="text-xs text-amber-700">
+              <p role="status" className="text-xs text-amber-700 dark:text-amber-300">
                 {t(formulaProblemKey(formulaCheck.problem ?? 'syntax')).replace('{name}', formulaCheck.detail ?? '')}
               </p>
             )}
@@ -727,7 +727,7 @@ export function FieldForm({
             </div>
             <p className="helper-text mt-2">{t('admin.missing_reasons_hint')} <HelpDetails>{t('admin.missing_reasons_hint_details')}</HelpDetails></p>
             {lockedReasons.length > 0 && (
-              <p className="mt-1 text-xs text-amber-700">{t('admin.missing_reasons_locked')} <HelpDetails>{t('admin.missing_reasons_locked_details')}</HelpDetails></p>
+              <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{t('admin.missing_reasons_locked')} <HelpDetails>{t('admin.missing_reasons_locked_details')}</HelpDetails></p>
             )}
           </fieldset>
         )}
@@ -797,7 +797,7 @@ export function FieldForm({
             <span className="helper-text">{t('admin.field_default_hint')} <HelpDetails>{t('admin.field_default_hint_details')}</HelpDetails></span>
           </label>
           {defaultRisk && (
-            <p role="status" className="text-xs text-amber-700">
+            <p role="status" className="text-xs text-amber-700 dark:text-amber-300">
               ⚠️ {t(defaultRisk === 'clinical' ? 'admin.field_default_warn_clinical' : 'admin.field_default_warn_shape')}
             </p>
           )}
@@ -845,7 +845,7 @@ export function FieldForm({
         )}
       </div>
       {editing && lockStructural && (
-        <p className="text-xs text-amber-700 sm:col-span-2 lg:col-span-3">{t('admin.field_locked_hint')} <HelpDetails>{t('admin.field_locked_hint_details')}</HelpDetails></p>
+        <p className="text-xs text-amber-700 dark:text-amber-300 sm:col-span-2 lg:col-span-3">{t('admin.field_locked_hint')} <HelpDetails>{t('admin.field_locked_hint_details')}</HelpDetails></p>
       )}
     </form>
   );
