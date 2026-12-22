@@ -175,7 +175,7 @@ function DeleteRequestMenu({
           return;
         }
       } catch { /* keep the original actionable failure */ }
-      setError(errorMessage(e, 'La suppression a échoué. Vérifiez votre connexion ou vos autorisations, puis réessayez.'));
+      setError(errorMessage(e, t('delete.failed')));
     } finally {
       setSubmitting(false);
     }

@@ -17,6 +17,21 @@ import { foldForSearch } from '../../lib/searchText';
 // D2 — Courbe d'inclusion : inclusions cumulees par mois vs OBJECTIF date (le graphique de
 // reunion d'etude). Analytique pur (aucune identite). L'objectif est fixe par le proprietaire.
 const W = 620, H = 170, PL = 36, PR = 14, PT = 16, PB = 24;
+
+/** Mois du premier au dernier, ceux sans inclusion a zero (« AAAA-MM », ordre croissant). */
+export function continuousMonths(monthly: readonly { month: string; count: number }[]): { month: string; count: number }[] {
+  const valid = monthly.filter((m) => /^\d{4}-\d{2}$/.test(m.month)).sort((a, b) => a.month.localeCompare(b.month));
+  if (valid.length === 0) return [];
+  const counts = new Map(valid.map((m) => [m.month, m.count]));
+  const [startYear, startMonth] = valid[0].month.split('-').map(Number);
+  const [endYear, endMonth] = valid[valid.length - 1].month.split('-').map(Number);
+  const out: { month: string; count: number }[] = [];
+  for (let y = startYear, m = startMonth; y < endYear || (y === endYear && m <= endMonth); m === 12 ? (y += 1, m = 1) : (m += 1)) {
+    const key = `${y}-${String(m).padStart(2, '0')}`;
+    out.push({ month: key, count: counts.get(key) ?? 0 });
+  }
+  return out;
+}
 // Audit UI mobile, lot 4 (5.8-B) : la completude montre d'abord les variables a reprendre.
 const COMPLETENESS_PREVIEW = 10;
 
@@ -145,7 +160,9 @@ export function BaseStats() {
   const chart = useMemo(() => {
     if (!stats || stats.monthly.length === 0) return null;
     let acc = 0;
-    const cum = stats.monthly.map((m) => { acc += m.count; return { month: m.month, total: acc }; });
+    // La base ne rend que les mois AVEC des inclusions : les mois vides sont recrees a zero, sinon
+    // janvier puis juin s'affichaient cote a cote comme deux mois consecutifs.
+    const cum = continuousMonths(stats.monthly).map((m) => { acc += m.count; return { month: m.month, total: acc }; });
     const maxY = Math.max(acc, stats.target ?? 0, 1);
     const n = cum.length;
     const x = (i: number) => (n === 1 ? (PL + W - PR) / 2 : PL + (i * (W - PL - PR)) / (n - 1));
@@ -285,7 +302,10 @@ export function BaseStats() {
               <polyline points={chart.pts} fill="none" stroke="#0d9488" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
               {/* Dernier point + valeur */}
               <circle cx={chart.x(chart.cum.length - 1)} cy={chart.y(chart.last.total)} r="4" fill="#0d9488" />
-              <text x={Math.min(chart.x(chart.cum.length - 1) + 8, W - PR)} y={chart.y(chart.last.total) + 4} fontSize="12" fontWeight="600" fill="#0d9488">
+              {/* Le dernier point est au bord droit : le total s'ecrit au-dessus, aligne a droite,
+                  sinon un total de trois chiffres sortait du cadre et etait coupe. */}
+              <text x={chart.x(chart.cum.length - 1)} y={chart.y(chart.last.total) - 8}
+                textAnchor={chart.cum.length > 1 ? 'end' : 'middle'} fontSize="12" fontWeight="600" fill="#0d9488">
                 {chart.last.total}
               </text>
               {/* Reperes temporels : premier et dernier mois */}

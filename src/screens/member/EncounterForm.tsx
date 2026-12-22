@@ -259,7 +259,7 @@ export function EncounterForm() {
   function resumeLocalDraft() {
     if (!localCandidate) return;
     if (localCandidate.data.templateVersionId !== versionId) {
-      setError('La version de ce brouillon local est différente ou inconnue. La copie est conservée ; elle ne peut pas remplacer automatiquement ce formulaire.');
+      setError(t('draft.local_version_mismatch'));
       return;
     }
     const data = localCandidate.data;
