@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { useParams } from 'react-router';
 import { ChevronDown, ClipboardCheck, Target, TrendingUp } from 'lucide-react';
 import { useI18n, useStableTranslator } from '../../i18n/useI18n';
+import { countKey } from '../../i18n/plural';
 import { useBaseRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { CompletenessRow, InclusionStats } from '../../data/bases';
 import { getTemplateFields } from '../../data/templates';
@@ -333,10 +334,10 @@ export function BaseStats() {
               {t('stats.completeness_zero').replace('{n}', String(completenessSummary.zero))}
             </span>
             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-              {t('stats.completeness_partial').replace('{n}', String(completenessSummary.partial))}
+              {t(countKey('stats.completeness_partial', completenessSummary.partial, lang)).replace('{n}', String(completenessSummary.partial))}
             </span>
             <span className="rounded-full bg-teal-50 px-2.5 py-1 text-teal-800 dark:bg-teal-950/40 dark:text-teal-200">
-              {t('stats.completeness_full').replace('{n}', String(completenessSummary.complete))}
+              {t(countKey('stats.completeness_full', completenessSummary.complete, lang)).replace('{n}', String(completenessSummary.complete))}
             </span>
           </p>
           {allCompleteness && (

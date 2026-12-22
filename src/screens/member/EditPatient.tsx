@@ -402,7 +402,7 @@ export function EditPatient() {
         setReloadRequired(true);
         // Conserver le libellé historique attendu par les corrections et les tests ; les
         // valeurs locales restent dans `values` et ne sont jamais remplacées par l'erreur.
-        setError('Ce patient a ete modifie par une autre personne. Vos changements ne sont pas enregistres : rechargez les donnees avant de recommencer.');
+        setError(t('form.patient_changed_elsewhere'));
       } else if (isRefreshRequiredError(e)) {
         setReloadRequired(true);
         setError(t('form.refresh_required'));

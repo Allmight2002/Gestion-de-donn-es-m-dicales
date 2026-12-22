@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { FileText, MoreHorizontal, Plus } from 'lucide-react';
 import { useI18n, useErrorMessage } from '../../i18n/useI18n';
+import { countKey } from '../../i18n/plural';
 import { useAuth } from '../../auth/useAuth';
 import { useTemplateRepository } from '../../data/RepositoryProvider';
 import type { Template, TemplateVersion } from '../../data/types';
@@ -25,7 +26,7 @@ export function MyTemplates() {
   const repo = useTemplateRepository();
   const { toast } = useToast();
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [templates, setTemplates] = useState<Tpl[]>([]);
   const [loading, setLoading] = useState(true);
@@ -221,7 +222,7 @@ export function MyTemplates() {
                     {tpl.specialty && <p className="text-sm text-slate-500">{tpl.specialty}</p>}
                     {typeof variableCount === 'number' && (
                       <span className="text-xs text-slate-500">
-                        {t('admin.variable_count').replace('{n}', String(variableCount))}
+                        {t(countKey('admin.variable_count', variableCount, lang)).replace('{n}', String(variableCount))}
                       </span>
                     )}
                   </div>

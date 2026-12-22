@@ -80,7 +80,7 @@ describe('RuleBatchPanel (UX-14(c))', () => {
     expect(screen.queryByRole('checkbox', { name: /Technique opératoire/ })).not.toBeInTheDocument();
     expect(screen.getByText('1 variable(s) sélectionnée(s)')).toBeInTheDocument();
     // « Sélectionner les résultats » annonce exactement combien, sans toucher aux masquées.
-    await user.click(screen.getByRole('button', { name: 'Sélectionner les 1 variables affichées' }));
+    await user.click(screen.getByRole('button', { name: 'Sélectionner la variable affichée' }));
     expect(screen.getByText('2 variable(s) sélectionnée(s)')).toBeInTheDocument();
 
     const confirmer = await screen.findByRole('button', { name: 'Créer les 2 règles' });
@@ -118,12 +118,12 @@ describe('RuleBatchPanel (UX-14(c))', () => {
     const refus = await screen.findByRole('alert');
     expect(refus).toHaveTextContent('Commentaire libre');
     expect(refus).toHaveTextContent(/Champ inconnu/);
-    expect(screen.getByRole('button', { name: /Créer les/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Créer l(a|es)/ })).toBeDisabled();
     expect(createRuleBatch).not.toHaveBeenCalled();
 
     // Retirer la cible refusée débloque la confirmation, sans reprendre la condition.
     await user.click(within(refus).getByRole('button', { name: 'Retirer Commentaire libre' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Créer les 1 règles' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Créer la règle' })).toBeEnabled());
   });
 
   test('T29 : un conflit conserve condition et cibles, et le rejeu garde la même clé', async () => {
@@ -141,13 +141,13 @@ describe('RuleBatchPanel (UX-14(c))', () => {
     renderPanel({ previewRuleBatch, createRuleBatch });
 
     await user.click(screen.getByRole('checkbox', { name: /Technique opératoire/ }));
-    await user.click(await screen.findByRole('button', { name: 'Créer les 1 règles' }));
+    await user.click(await screen.findByRole('button', { name: 'Créer la règle' }));
 
     expect(await screen.findByText(/condition et cibles conservées, aperçu actualisé/)).toBeInTheDocument();
     expect(screen.getByText('1 variable(s) sélectionnée(s)')).toBeInTheDocument();
     await waitFor(() => expect(previewRuleBatch).toHaveBeenCalledTimes(2));
 
-    await user.click(screen.getByRole('button', { name: 'Créer les 1 règles' }));
+    await user.click(screen.getByRole('button', { name: 'Créer la règle' }));
     await waitFor(() => expect(createRuleBatch).toHaveBeenCalledTimes(2));
     // Même charge, donc MÊME clé d'opération : le rejeu ne crée jamais un second lot.
     expect(createRuleBatch.mock.calls[1][1]).toBe(createRuleBatch.mock.calls[0][1]);
@@ -162,7 +162,7 @@ describe('RuleBatchPanel (UX-14(c))', () => {
 
     await user.click(screen.getByRole('checkbox', { name: /Technique opératoire/ }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Créer les/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Créer l(a|es)/ })).toBeDisabled();
   });
 
   test('une version déjà utilisée accepte le lot et précise qu’il ne revalide pas les fiches', async () => {
@@ -172,7 +172,7 @@ describe('RuleBatchPanel (UX-14(c))', () => {
 
     await user.click(screen.getByRole('checkbox', { name: /Technique opératoire/ }));
     expect(await screen.findByText(/prochains enregistrements/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Créer les/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Créer l(a|es)/ })).toBeEnabled();
   });
 
   test('les cibles sont groupées par section et les règles créées restent atteignables', async () => {
@@ -198,7 +198,7 @@ describe('RuleBatchPanel (UX-14(c))', () => {
     expect(screen.getByText('Clinique')).toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: /Technique opératoire/ }));
-    await user.click(await screen.findByRole('button', { name: 'Créer les 1 règles' }));
+    await user.click(await screen.findByRole('button', { name: 'Créer la règle' }));
 
     // Le lot ne se termine pas sur un cul-de-sac : la règle créée s'ouvre dans la liste.
     await user.click(await screen.findByRole('button', { name: 'Technique opératoire' }));

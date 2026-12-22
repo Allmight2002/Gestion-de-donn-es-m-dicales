@@ -122,6 +122,6 @@ describe('EditorStructure — groupe repetable en sous-section (L72b)', () => {
     const subsections = screen.getByLabelText('Sous-sections');
     const chips = within(subsections).getAllByRole('button');
     expect(chips.map((chip) => chip.textContent?.startsWith('Lésions') ? chip.getAttribute('aria-label') : chip.textContent))
-      .toEqual(['Bilan (1)', 'Lésions · Répétable · 1 variable(s)', 'Suites (1)']);
+      .toEqual(['Bilan (1)', 'Lésions · Répétable · 1 variable', 'Suites (1)']);
   });
 });

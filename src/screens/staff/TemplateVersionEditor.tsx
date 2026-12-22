@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Ellipsis, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useI18n, useErrorMessage } from '../../i18n/useI18n';
+import { countKey } from '../../i18n/plural';
 import { useTemplateRepository } from '../../data/RepositoryProvider';
 import type { TemplateRepository } from '../../data/templates';
 import type { MessageKey } from '../../i18n/messages';
@@ -112,7 +113,7 @@ export function TemplateVersionEditor({
 }) {
   const contextRepository = useTemplateRepository();
   const repo = repository ?? contextRepository;
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [data, setData] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -963,7 +964,7 @@ export function TemplateVersionEditor({
               aria-selected={space === item}
               aria-controls={`editor-panel-${item}`}
               /* Sans nom explicite, le compteur colle au libelle : « Regles26 ». */
-              aria-label={item === 'structure' ? `${t(SPACE_LABELS[item])} · ${t('admin.variable_count').replace('{n}', String(fields.length))}`
+              aria-label={item === 'structure' ? `${t(SPACE_LABELS[item])} · ${t(countKey('admin.variable_count', fields.length, lang)).replace('{n}', String(fields.length))}`
                 : item === 'rules' ? `${t(SPACE_LABELS[item])} · ${rules.length}`
                 : undefined}
               tabIndex={space === item ? 0 : -1}
@@ -996,7 +997,7 @@ export function TemplateVersionEditor({
       <div className="space-y-2">
         {/* Les onglets portent deja ces compteurs : sur telephone, la ligne ne les repete pas. */}
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 max-md:hidden">
-          <span>{t('admin.variable_count').replace('{n}', String(fields.length))}</span>
+          <span>{t(countKey('admin.variable_count', fields.length, lang)).replace('{n}', String(fields.length))}</span>
           <span>{sections.length} {t('admin.space_sections')} · {rules.length} {t('admin.rules')}</span>
         </p>
         {space === 'structure' && (narrow ? (

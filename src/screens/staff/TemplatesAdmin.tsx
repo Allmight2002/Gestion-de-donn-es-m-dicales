@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { MoreHorizontal } from 'lucide-react';
 import { useI18n, useErrorMessage } from '../../i18n/useI18n';
+import { countKey } from '../../i18n/plural';
 import { useTemplateRepository } from '../../data/RepositoryProvider';
 import type { Template, TemplateVersion } from '../../data/types';
 import { currentTemplateVersion, preferredTemplateVersion } from '../../domain/templateVersions';
@@ -17,7 +18,7 @@ type TemplateWithVersions = Template & { versions: TemplateVersion[] };
 export function TemplatesAdmin() {
   const repo = useTemplateRepository();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { toast } = useToast();
   const [templates, setTemplates] = useState<TemplateWithVersions[]>([]);
   const [loading, setLoading] = useState(true);
@@ -199,7 +200,7 @@ export function TemplatesAdmin() {
                     </span>
                     {typeof variableCount === 'number' && (
                       <span className="text-xs text-slate-500">
-                        {t('admin.variable_count').replace('{n}', String(variableCount))}
+                        {t(countKey('admin.variable_count', variableCount, lang)).replace('{n}', String(variableCount))}
                       </span>
                     )}
                   </div>

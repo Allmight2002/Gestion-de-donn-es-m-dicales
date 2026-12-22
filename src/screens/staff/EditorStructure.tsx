@@ -4,6 +4,7 @@ import type { TemplateCommonLayout, TemplateField, TemplateSection } from '../..
 import { groupFieldsBySection, sectionLabel } from '../../domain/templateSections';
 import { fieldTypeLabel } from '../../domain/templateLabels';
 import { useI18n } from '../../i18n/useI18n';
+import { countKey } from '../../i18n/plural';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Menu, MenuItem } from '../../components/Menu';
 import { overflowFadeClass, useOverflowEdges } from '../../lib/useOverflowEdges';
@@ -100,7 +101,7 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
    *  journalisees cote serveur, la confirmation annonce le nombre de dossiers concernes. */
   inUseDeletable?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   // A largeur etroite, le sommaire passe AU-DESSUS de la liste : le laisser deroule imposerait
   // de franchir 24 entrees avant d'atteindre la premiere variable. Il s'ouvre donc a la demande
   // sur petit ecran, et reste deroule des qu'il tient dans sa colonne.
@@ -196,7 +197,7 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
           {expanded ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
         </button>}
         <button type="button" aria-current={activeKey === group.key ? 'page' : undefined}
-          aria-label={`${group.label} · ${t('admin.variable_count').replace('{n}', String(count))}${group.repeatable ? ` · ${t('section.repeatable_badge')}` : ''}`}
+          aria-label={`${group.label} · ${t(countKey('admin.variable_count', count, lang)).replace('{n}', String(count))}${group.repeatable ? ` · ${t('section.repeatable_badge')}` : ''}`}
           className={`flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded px-2 text-left text-sm ${activeKey === group.key ? 'bg-teal-100 font-semibold text-teal-900' : 'hover:bg-slate-100'}`}
           onClick={() => select(group.key)}>
           {/* Le marqueur est DANS le nom accessible ci-dessus : un groupe repetable ne se
@@ -226,7 +227,7 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
           </p>
           {commonGroups.map((root) => (
             <button key={root.key} type="button" aria-current={activeKey === root.key ? 'page' : undefined}
-              aria-label={`${t('commonlayout.title')} · ${root.label} · ${t('admin.variable_count').replace('{n}', String(root.fields.length))}`}
+              aria-label={`${t('commonlayout.title')} · ${root.label} · ${t(countKey('admin.variable_count', root.fields.length, lang)).replace('{n}', String(root.fields.length))}`}
               className={`flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded px-2 text-left text-sm ${activeKey === root.key ? 'bg-sky-100 font-semibold text-sky-900 dark:bg-sky-900/40 dark:text-sky-100' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`}
               onClick={() => select(root.key)}>
               <span className="min-w-0 break-words">{root.label}</span><span className="shrink-0 text-xs text-slate-500">{root.fields.length}</span>
@@ -275,7 +276,7 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
           )}
         </div>
         <div className="mt-1 flex items-center justify-between gap-2">
-          <p className="text-sm text-slate-500">{t('admin.variable_count').replace('{n}', String(displayedFields.length))}</p>
+          <p className="text-sm text-slate-500">{t(countKey('admin.variable_count', displayedFields.length, lang)).replace('{n}', String(displayedFields.length))}</p>
           {/* 5.13-A : les fleches ne s'affichent qu'en mode « Réorganiser ». */}
           {narrow && editable && displayedFields.length > 0 && (
             <button type="button" className="btn-ghost -my-1 shrink-0 px-3" aria-pressed={reordering} onClick={() => setReordering((current) => !current)}>
@@ -304,7 +305,7 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
           {/* L72b — un groupe enfant se distingue ici aussi de ses sous-sections voisines,
               et le marqueur fait partie de son nom accessible. */}
           {children.map((child) => <button key={child.key} type="button" className={`btn-secondary${narrow ? ' shrink-0 whitespace-nowrap' : ''}`} onClick={() => onSelect(child.key)}
-            aria-label={child.repeatable ? `${child.label} · ${t('section.repeatable_badge')} · ${t('admin.variable_count').replace('{n}', String(fieldCountByKey.get(child.key) ?? child.fields.length))}` : undefined}>
+            aria-label={child.repeatable ? `${child.label} · ${t('section.repeatable_badge')} · ${t(countKey('admin.variable_count', fieldCountByKey.get(child.key) ?? child.fields.length, lang)).replace('{n}', String(fieldCountByKey.get(child.key) ?? child.fields.length))}` : undefined}>
             {child.label}{child.repeatable && <span aria-hidden className="ml-1 rounded bg-violet-100 px-1 text-[10px] font-semibold uppercase tracking-wide text-violet-800 dark:bg-violet-900/50 dark:text-violet-100">{t('section.repeatable_badge')}</span>} <span className="text-xs">({fieldCountByKey.get(child.key) ?? child.fields.length})</span>
           </button>)}
         </div>}

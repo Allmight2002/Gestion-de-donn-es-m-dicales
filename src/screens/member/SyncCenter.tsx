@@ -301,7 +301,7 @@ function EntryDetails({ entry }: { entry: OutboxEntry }) {
       <dl className="mb-2 grid gap-1 text-xs text-slate-500 sm:grid-cols-2">
         <div><dt className="inline font-semibold">{t('sync.state')} : </dt><dd className="inline">{stateLabel}</dd></div>
         <div><dt className="inline font-semibold">{t('sync.created_at')} : </dt><dd className="inline">{formatDateTime(entry.createdAt, lang)}</dd></div>
-        <div><dt className="inline font-semibold">Ressource : </dt><dd className="inline font-mono">{entry.encounterId}</dd></div>
+        <div><dt className="inline font-semibold">{t('sync.resource')} : </dt><dd className="inline font-mono">{entry.encounterId}</dd></div>
         <div><dt className="inline font-semibold">{t('sync.attempts')} : </dt><dd className="inline">{entry.attemptCount ?? 0}</dd></div>
         <div><dt className="inline font-semibold">{t('offline.expires_at')} : </dt><dd className="inline">{formatDateTime(entry.expiresAt, lang)}</dd></div>
       </dl>

@@ -759,7 +759,7 @@ describe('EditPatient (verrou optimiste)', () => {
       'p1', expect.objectContaining({ sexe: 'F' }), 'curated', 'correction concurrente',
       7,
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent(/modifie par une autre personne/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/modifié par une autre personne/i);
     const reload = screen.getByRole('button', { name: /recharger les données/i });
     await userEvent.click(reload);
     await userEvent.click(screen.getByRole('button', { name: 'Quitter la saisie' }));
