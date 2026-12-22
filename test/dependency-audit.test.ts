@@ -106,6 +106,9 @@ describe('politique npm audit stricte', () => {
       // typescript-eslint et workbox-build les declareront nativement.
       glob: '14.0.9',
       minimatch: '11.0.13',
+      // Correctif GHSA-wp8c-jm64-5g84 (parse5 < 8.1.1, tire par jsdom, outil de test) ; a
+      // retirer quand jsdom passera a parse5 8 sans casser les tests d'ecran (jsdom 27+).
+      parse5: '8.1.1',
     });
     expect(pkg.scripts['audit:dependencies']).toBe('node scripts/validate-dependency-audit.mjs');
     expect(ci).toContain('npm run audit:dependencies -- --scope=staging');
