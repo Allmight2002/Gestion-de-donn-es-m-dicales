@@ -1,6 +1,6 @@
 # Variables calculées conditionnelles — « si… alors… » (extension de L35)
 
-> 📋 **Proposée le 2026-12-22, non implémentée, non arbitrée.**
+> 📋 **Proposée et arbitrée le 2026-12-22, non implémentée.** Décisions au §13.
 > Origine : analyse d'un export réel du registre « HSA par rupture d'anévrisme ». Sur 12 patients, 4 grades WFNS sont incompatibles avec le Glasgow et le déficit moteur saisis dans la même fiche. Le champ « Fisher modifié » mélange l'échelle originale et l'échelle modifiée. Les deux scores étaient saisis à la main alors qu'ils se déduisent d'autres variables.
 
 ## 1. Besoin
@@ -63,7 +63,7 @@ Elles sont vérifiées par le serveur :
 
 ## 4. Stockage
 
-**Recommandation : réutiliser la colonne `template_field.formula`** et y écrire la table sous forme de JSON canonique, discriminé par `kind`. Une formule L35 reste écrite telle quelle (`date_sortie - date_entree`) ; une table de décision commence par `{`.
+**Décision (2026-12-22) : réutiliser la colonne `template_field.formula`** et y écrire la table sous forme de JSON canonique, discriminé par `kind`. Une formule L35 reste écrite telle quelle (`date_sortie - date_entree`) ; une table de décision commence par `{`.
 
 ```json
 {
@@ -75,11 +75,17 @@ Elles sont vérifiées par le serveur :
                 { "field": "deficit_moteur", "operator": "equals", "value": "non" } ],
       "then": "grade_2" }
   ],
-  "else": null
+  "else": null,
+  "examples": [
+    { "values": { "gcs_admission": 14, "deficit_moteur": "non" }, "expect": "grade_2" },
+    { "values": { "gcs_admission": 14 },                          "expect": null }
+  ]
 }
 ```
 
 *(Cet extrait est volontairement partiel ; la table WFNS complète figure au §9.)*
+
+Les **exemples** (§7) font partie de la définition : ils sont versionnés avec elle et comptent dans la limite de 8 Kio. `"expect": null` signifie « résultat absent attendu ».
 
 **Pourquoi la même colonne.** Les migrations reconnaissent une variable calculée par `formula is not null` (ou `is null`) à une cinquantaine d'endroits. C'est ce test qui l'écarte de la complétude, de la file « à compléter », des imports, des cohortes et des opérandes de règles. En gardant ce marqueur unique, toutes ces protections s'appliquent **sans être réécrites**. Une seconde colonne obligerait à revoir chacun de ces endroits, et un oubli rendrait une variable calculée « obligatoire » ou filtrable en silence.
 
@@ -139,15 +145,27 @@ Une table est refusée si :
 | `unknown_result` | Code rendu absent des options de la variable calculée |
 | `mixed_output` | Résultats mêlant codes et nombres |
 | `no_case` | Table sans aucun cas |
+| `invalid_example` | Exemple mal formé : variable hors des opérandes de la table, valeur d'un type incompatible ou code hors options, résultat attendu ni code admis, ni nombre, ni `null` ; plus de 30 exemples |
+| `failing_example` *(client seulement, bloquant)* | Un exemple enregistré ne donne pas le résultat attendu |
 | `unreachable_case` *(avertissement, non bloquant)* | Cas placé après un cas sans condition, donc jamais atteint |
+| `uncovered_case` *(avertissement, non bloquant)* | Cas qu'aucun exemple ne déclenche |
 
-Le client affiche ces refus **avant l'envoi**, avec les libellés sous les yeux (comme `calculatedOperandConflict`). Le serveur reste la référence.
+Le client affiche ces refus **avant l'envoi**, avec les libellés sous les yeux (comme `calculatedOperandConflict`). Le serveur reste la référence pour tout ce qui est **structurel**.
+
+`failing_example` n'existe que côté client : PL/pgSQL n'évalue jamais (invariant L35), il ne peut donc pas rejouer un exemple. Un client contourné pourrait enregistrer une table dont un exemple échoue. Le préjudice reste limité, car l'exemple ne change aucun résultat. Pour que l'écart ne passe pas inaperçu, le constructeur rejoue les exemples à **chaque ouverture** de la variable et signale tout échec.
 
 ## 7. Constructeur (écran de l'auteur)
 
 - **Sélecteurs guidés** comme L35, et non une expression à taper. On choisit la variable, l'opérateur (seuls les admissibles), puis la valeur (liste des options de l'opérande). Un opérande inconnu ne peut donc pas être choisi.
 - Réutiliser l'éditeur de condition de `RuleForm` pour que l'auteur retrouve le même vocabulaire.
-- **Panneau « Essayer »** : l'auteur saisit des valeurs fictives et voit le résultat, ou la raison de son absence. Optionnel en v1 mais recommandé : l'auteur peut **enregistrer des jeux d'essai** (valeurs → résultat attendu) qui sont rejoués à chaque modification de la table.
+- **Panneau « Essayer »** : l'auteur saisit des valeurs fictives et voit le résultat, ou la raison de son absence. Un bouton **« Garder comme exemple »** enregistre la combinaison et son résultat attendu.
+- **Exemples enregistrés (décision du 2026-12-22, inclus en v1)** :
+  - ils sont **rejoués à chaque modification** de la table, à l'enregistrement et à chaque ouverture ;
+  - un exemple qui échoue **bloque l'enregistrement** et affiche l'écart : « attendu : grade II — obtenu : grade III » ;
+  - un cas qu'aucun exemple ne déclenche est **signalé** sans bloquer ;
+  - un exemple peut attendre un **résultat absent**, ce qui documente le comportement face aux valeurs manquantes (§5).
+
+  But : qu'une correction ultérieure de la table (nouvelle version) ne casse pas en silence un cas qui marchait.
 - **Avertissement sans « sinon »** : « Certaines combinaisons ne donneront aucun résultat ». Pas de blocage, car c'est souvent voulu.
 
 ## 8. Saisie, affichage, export
@@ -204,7 +222,7 @@ Le même mécanisme permettrait de calculer aussi le Fisher **original** à part
 
 | Exclu | Raison | Piste |
 |---|---|---|
-| **Score additif** (« +1 si…, +2 si… », Glasgow E + V + M, CHA₂DS₂-VASc) | Autre forme de calcul ; ne doit pas retarder la table de décision | Lot suivant : même grammaire de conditions, `"kind": "points"`, somme des points des conditions vraies, absente si une condition est indéterminée |
+| **Score additif** (« +1 si…, +2 si… », Glasgow E + V + M, CHA₂DS₂-VASc) | Autre forme de calcul ; ne doit pas retarder la table de décision | **Sur demande** (décision du 2026-12-22) : ouvert quand une étude en a besoin. Même grammaire de conditions, `"kind": "points"`, somme des points des conditions vraies, absente si une condition est indéterminée |
 | **Chaînage** (classe d'IMC à partir d'un IMC calculé) | L'interdiction de L35 supprime toute détection de cycle | Autoriser une profondeur 1 plus tard, si le besoin est avéré |
 | Opérandes **date / texte** | Comparer une date à une constante demande de fixer fuseau et précision | À rouvrir avec un cas d'usage |
 | Opérandes d'une **autre portée** (patient ↔ rencontre) | Le formulaire n'a qu'un bloc de données sous la main | Inchangé depuis L35 |
@@ -215,9 +233,9 @@ Le même mécanisme permettrait de calculer aussi le Fisher **original** à part
 
 | Lot | Contenu | Un seul responsable d'écriture |
 |---|---|---|
-| **C1 — Contrat** | Grammaire, validation, évaluateur à trois états et forme lisible dans `exportContract.ts` ; comparateur partagé avec `validation.ts` ; tests unitaires (WFNS et Fisher modifié en fixtures, parité des comparaisons) | Contrat partagé |
+| **C1 — Contrat** | Grammaire (exemples compris), validation, évaluateur à trois états, rejeu des exemples et forme lisible dans `exportContract.ts` ; comparateur partagé avec `validation.ts` ; tests unitaires (WFNS et Fisher modifié en fixtures, parité des comparaisons) | Contrat partagé |
 | **C2 — Base** | Migration additive (contraintes de longueur et de type de sortie, `create or replace` des deux déclencheurs, sortie `select`) ; tests SQL de refus ; `npm run schema`, inspection du snapshot, `npm run schema:check` ; mise à jour de `test/template-formula.test.ts` | Migration + déclencheurs (couplés) |
-| **C3 — Écrans** | Constructeur (`FieldForm`), panneau « Essayer », affichage en saisie et dans la fiche avec explication d'absence, messages FR/EN | Interface |
+| **C3 — Écrans** | Constructeur (`FieldForm`), panneau « Essayer », exemples enregistrés (rejeu, blocage, couverture des cas), affichage en saisie et dans la fiche avec explication d'absence, messages FR/EN | Interface |
 | **C4 — Export et preuve** | Dictionnaire (`formula` lisible, `allowed_values`), `formulaByVersion`, test e2e : création → saisie → export, sur données fictives | Export |
 
 C1 précède C2 et C3, car les codes de refus et la forme canonique doivent être figés avant. C4 vient en dernier.
@@ -230,12 +248,15 @@ C1 précède C2 et C3, car les codes de refus et la forme canonique doivent êtr
 4. Une fiche saisie sous la version 1 garde le résultat de la table v1 après publication d'une v2 corrigée.
 5. Une variable calculée conditionnelle n'apparaît ni dans la complétude, ni dans la file « à compléter », ni comme cible d'import, ni comme critère de cohorte, et cela sans modification de ces fonctions.
 6. Un client hors ligne ancien affiche une valeur absente, jamais une valeur fausse.
+7. Modifier un cas de la table WFNS de sorte qu'un exemple enregistré échoue bloque l'enregistrement et affiche le résultat attendu et le résultat obtenu.
 
-## 13. Points à arbitrer par le porteur
+## 13. Décisions du porteur (2026-12-22)
 
-1. **Stockage dans `formula`** (recommandé, §4) ou dans une nouvelle colonne dédiée.
-2. **Jeux d'essai enregistrés** dans la définition dès la v1, ou seulement le panneau « Essayer ».
-3. **Score additif** (§10) : lot suivant immédiat ou à la demande.
+| Point | Décision | Conséquence |
+|---|---|---|
+| Stockage | **Colonne `formula`** existante, JSON canonique discriminé par `kind` (§4) | Les garde-fous fondés sur `formula is not null` s'appliquent sans réécriture |
+| Vérification de la table | **Exemples enregistrés** dans la définition, inclus en v1 (§7) | Rejeu côté client, blocage si échec ; le serveur ne valide que leur structure |
+| Score additif | **Sur demande** (§10) | La v1 se limite à la table de décision ; les points seront ouverts au premier besoin réel |
 
 ## Annexe — remarque connexe sur l'export
 
