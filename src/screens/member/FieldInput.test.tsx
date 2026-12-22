@@ -141,4 +141,33 @@ describe('FieldInput — nombres decimaux', () => {
     expect(input.value).toBe('0.05');
     expect(onValue).toHaveBeenLastCalledWith(0.05);
   });
+
+  test('case Oui/Non obligatoire : « Non » se choisit directement et reste un booleen', async () => {
+    // Donnees fictives.
+    const FUMEUR = field({ fieldKey: 'fumeur', type: 'boolean', label: 'Fumeur', required: true });
+    function Harness() {
+      const [value, setValue] = useState<unknown>(undefined);
+      return (
+        <>
+          <FieldInput field={FUMEUR} value={value} onChange={setValue} />
+          <output data-testid="valeur">{JSON.stringify(value ?? null)}</output>
+        </>
+      );
+    }
+    render(<I18nProvider><Harness /></I18nProvider>);
+    const groupe = screen.getByRole('group', { name: 'Fumeur' });
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Non' })).not.toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Non' }));
+    expect(screen.getByTestId('valeur').textContent).toBe('false');
+    await userEvent.click(screen.getByRole('radio', { name: 'Oui' }));
+    expect(screen.getByTestId('valeur').textContent).toBe('true');
+    expect(groupe).toBeInTheDocument();
+  });
+
+  test('case Oui/Non facultative : la case a cocher reste', () => {
+    renderInput(field({ fieldKey: 'fievre', type: 'boolean', label: 'Fièvre' }), undefined);
+    expect(screen.getByRole('checkbox', { name: 'Fièvre' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
 });
