@@ -164,6 +164,20 @@ describe('ExportPanel', () => {
     expect(recordExport.mock.calls[0][0]).toMatchObject({ profile: 'complete', format: 'xlsx' });
   });
 
+  test('CSV pour Excel en francais : un CSV dont la forme est demandee au serveur ; le CSV simple ne la demande pas', async () => {
+    const recordExport = await exportWithModel('longitudinal');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /format/i }), 'csv_excel');
+    await userEvent.click(screen.getByRole('button', { name: 'Exporter les données' }));
+    await waitFor(() => expect(recordExport).toHaveBeenCalledTimes(1));
+    expect(recordExport.mock.calls[0][0]).toMatchObject({ format: 'csv', options: { csvDialect: 'excel_fr' } });
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /format/i }), 'csv');
+    await userEvent.click(screen.getByRole('button', { name: 'Exporter les données' }));
+    await waitFor(() => expect(recordExport).toHaveBeenCalledTimes(2));
+    expect(recordExport.mock.calls[1][0].format).toBe('csv');
+    expect('csvDialect' in recordExport.mock.calls[1][0].options).toBe(false);
+  });
+
   // Parcours principal : l'export ne demande plus de constituer une cohorte. Le figeage a
   // toujours lieu -- il cesse d'etre une demarche a la charge du medecin.
   test('sans cohorte : la population est figee a la volee, puis exportee', async () => {
