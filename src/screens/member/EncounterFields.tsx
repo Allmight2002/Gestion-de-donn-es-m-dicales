@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { CircleHelp } from 'lucide-react';
 import { isMultipleTerminology, type TemplateCommonLayout, type TemplateField, type TemplateSection, type ValidationRule } from '../../data/types';
 import { useI18n } from '../../i18n/useI18n';
@@ -10,6 +10,7 @@ import { ChoiceWithProposal } from './ChoiceWithProposal';
 import { ValueInput } from './ValueInput';
 import { SectionedFields } from './SectionedFields';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { calculateFormProgress } from '../../domain/formProgress';
 import { formatCalculatedNumber } from '../../lib/formatValue';
 export { SectionedFields } from './SectionedFields';
 
@@ -269,6 +270,17 @@ export function EncounterFields({
   const visibleFields = fields.filter(
     (field) => !companionKeys.has(field.fieldKey) && !hiddenKeys?.has(field.fieldKey) && !groupKeys.has(field.fieldKey),
   );
+  // Une case Oui/Non rendue obligatoire par une regle conditionnelle se presente comme une
+  // obligatoire (#521) : deux choix Oui / Non, sinon « Non » ne s'enregistre qu'en cochant
+  // puis decochant. Calcule seulement s'il existe une case Oui/Non facultative.
+  const requiredNow = useMemo(
+    () => fields.some((field) => field.type === 'boolean' && !field.required)
+      ? calculateFormProgress(fields, values, rules ?? [], hiddenKeys ?? new Set()).requiredKeys
+      : null,
+    [fields, values, rules, hiddenKeys],
+  );
+  const asEntered = (field: TemplateField): TemplateField =>
+    field.type === 'boolean' && !field.required && requiredNow?.has(field.fieldKey) ? { ...field, required: true } : field;
   return (
     <SectionedFields
       fields={visibleFields}
@@ -305,7 +317,7 @@ export function EncounterFields({
                 />
               ) : (
                 <ValueInput
-                  field={field}
+                  field={asEntered(field)}
                   value={values[field.fieldKey]}
                   // L21 : retirer la DERNIERE valeur d'une liste supprime la CLE, au lieu
                   // d'ecrire `[]` ou de laisser un `null` derriere soi. La base refuse le
