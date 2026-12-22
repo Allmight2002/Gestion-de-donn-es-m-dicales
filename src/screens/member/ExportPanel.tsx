@@ -317,7 +317,7 @@ export function ExportPanel() {
           <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 text-sm">
             <p className="font-medium text-indigo-900">✨ {t('docassist.cta_title')}</p>
             <p className="mt-1 text-indigo-800/90">{t('docassist.cta_body')}</p>
-            <p className="mt-2 text-xs text-indigo-700/70">{t('docassist.cta_note')}</p>
+            <p className="mt-2 text-xs text-indigo-700/70 dark:text-indigo-300/80">{t('docassist.cta_note')}</p>
           </div>
         </div>
       )}
@@ -473,7 +473,7 @@ export function ExportPanel() {
               </ul>
               <p className="text-xs text-slate-500">{t('export.projection_subsections')}</p>
               <p className="text-xs text-slate-500">{t('export.projection_always')}</p>
-              {projectionIncomplete && <p className="text-xs text-amber-700">{t('export.projection_empty')}</p>}
+              {projectionIncomplete && <p className="text-xs text-amber-700 dark:text-amber-300">{t('export.projection_empty')}</p>}
             </fieldset>
           )}
         </div>
@@ -545,7 +545,7 @@ export function ExportPanel() {
                 </p>
                 <p className="text-slate-500">{projectionSummary(h)}</p>
                 {h.excluded && (
-                  <p className="text-amber-700">
+                  <p className="text-amber-700 dark:text-amber-300">
                     {t('export.history_excluded')
                       .replace('{patients}', String(h.excluded.patients))
                       .replace('{encounters}', String(h.excluded.encounters))}

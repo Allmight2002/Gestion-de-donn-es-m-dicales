@@ -143,6 +143,17 @@ Deno.test('purge-deleted-base: le rejeu d une operation deja terminee est un suc
   assert(!setup.calls.some((call) => call.kind === 'storage'));
 });
 
+Deno.test('purge-deleted-base: sans code confirme, refus lisible et aucun appel Storage', async () => {
+  const setup = deps({
+    prepare: { status: 'rejected', code: 'PURGE_CONFIRMATION_REQUIRED', base_id: BASE },
+  });
+  const response = await readResponse(await handlePurgeDeletedBase(makeRequest({ body: body() }), setup.deps));
+  assertEquals(response.status, 403);
+  assertEquals(response.body.code, 'PURGE_CONFIRMATION_REQUIRED');
+  assertStringIncludes(String(response.body.error), 'code');
+  assert(!setup.calls.some((call) => call.kind === 'storage'));
+});
+
 Deno.test('purge-deleted-base: les refus metier sont structures et lisibles', async () => {
   const setup = deps({
     prepare: { status: 'rejected', code: 'OWNER_REQUIRED', operation_id: OPERATION, base_id: BASE },

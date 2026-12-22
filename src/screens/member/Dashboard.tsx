@@ -165,7 +165,7 @@ export function Dashboard() {
           {/* Indication contextuelle : seulement quand on cherche a creer une base, avec les
               alternatives reellement disponibles (un medecin invite sans modele n'est pas gene). */}
           {templatesLoaded && templates.length === 0 && (
-            <p className="text-sm text-amber-700">
+            <p className="text-sm text-amber-700 dark:text-amber-300">
               {t('dashboard.no_templates_hint')}{' '}
               <Link to="/templates" className="font-medium underline hover:text-amber-800">
                 {t('dashboard.no_templates_action')}
@@ -260,13 +260,13 @@ export function Dashboard() {
                     className="card group flex h-full min-h-44 w-full flex-col gap-3 p-5 text-left transition motion-safe:hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md motion-reduce:transition-none"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/15" aria-hidden>⤓</span>
+                      <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/15" aria-hidden>⤓</span>
                       <span className="badge bg-amber-100 text-amber-800">{t('offline.badge')}</span>
                     </div>
                     <div className="font-semibold text-slate-900">{m.baseName}</div>
                     <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-400">
                       <span>{m.patientCount} {t('offline.patients')} · {t('offline.cached_at')} {formatDate(m.cachedAt, lang)}</span>
-                      <span className="text-amber-600 transition motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none">→</span>
+                      <span className="text-amber-600 dark:text-amber-400 transition motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none">→</span>
                     </div>
                   </button>
                 </li>

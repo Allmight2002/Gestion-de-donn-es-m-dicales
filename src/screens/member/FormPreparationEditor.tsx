@@ -498,9 +498,9 @@ function PreparationCanvas({
         )}
         {editorDirty && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t('formprep.editor_pending')}</p>}
         {actionError && <p role="alert" className="text-sm text-red-600">{actionError}</p>}
-        {notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
+        {notice && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{notice}</p>}
         {application && (
-          <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <div role="status" className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-sm text-emerald-900 dark:text-emerald-100">
             <p>{t('formprep.apply_success')}</p>
             <button type="button" className="mt-2 font-medium underline underline-offset-2" onClick={onBackToBase}>
               {t('formprep.back')}
@@ -509,7 +509,7 @@ function PreparationCanvas({
         )}
 
         {impact && (
-          <div data-testid="formprep-impact" className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-950">
+          <div data-testid="formprep-impact" className="rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50 p-3 text-sm text-teal-950 dark:text-teal-100">
             <h3 className="font-semibold">{t('formprep.impact_title')}</h3>
             <p className="mt-1 text-xs">{t('formprep.impact_help')}</p>
             {preparation && (
@@ -542,7 +542,7 @@ function PreparationCanvas({
           preparationMode
           onDirtyChange={setEditorDirty}
         />
-        {busy && <div className="absolute inset-0 z-10 cursor-wait bg-white/30" aria-hidden="true" />}
+        {busy && <div className="absolute inset-0 z-10 cursor-wait bg-white/30 dark:bg-slate-900/40" aria-hidden="true" />}
       </div>
     </>
   );

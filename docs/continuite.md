@@ -50,6 +50,13 @@ Cette alerte couvre les échecs d'un run démarré. Elle ne détecte pas à elle
 la disparition complète d'un run planifié, par exemple si le workflow est
 désactivé. Ce deuxième cas est surveillé par un workflow Pipedream indépendant.
 
+> **Lancement automatique coupé le 2026-12-22**, à la demande du porteur, jusqu'à l'arrivée
+> des vraies données : chaque passage planifié attendait l'approbation manuelle de
+> l'environnement `staging` et n'a jamais démarré. Le lancement manuel reste disponible. Tant
+> que la planification est coupée, le détecteur Pipedream ci-dessous ne voit aucune réussite
+> récente et peut prévenir son propriétaire : le mettre en pause dans Pipedream, ou rétablir le
+> `schedule` de `continuity-backup.yml` avant les vraies données.
+
 ### Détecteur externe d'absence
 
 Le workflow Pipedream `MedData staging - Backup watchdog` (`p_QPCkDbn`) est actif

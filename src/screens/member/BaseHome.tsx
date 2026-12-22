@@ -260,6 +260,15 @@ export function BaseHome() {
       // nominatif, la recherche reste celle du code, avec le tri choisi.
       const globalSearch = appliedSearch !== '' && !!patients.searchPatientIds
         && identityAllowed.current?.baseId === id && identityAllowed.current.allowed;
+      // Colonnes choisies : lues en meme temps que la base et la page, et non apres les champs du
+      // gabarit, pour ne pas ajouter un aller-retour reseau a la premiere ouverture de la base.
+      // Un echec est garde pour la suite, ou il est traite comme avant.
+      const preloadedColumns = columnsKey && sessionColumns.current?.key === columnsKey
+        ? null
+        : viewPreferences.getVisiblePatientFieldKeys(id).then(
+          (keys) => ({ read: true as const, keys }),
+          () => ({ read: false as const, keys: null }),
+        );
       const [baseResult, pageResult] = await Promise.allSettled([
         bases.getBase(id),
         globalSearch
@@ -325,10 +334,14 @@ export function BaseHome() {
         let serverStored: string[] | null = null;
         let serverRead = false;
         if (sessionStored === null) {
-          try {
-            serverStored = await viewPreferences.getVisiblePatientFieldKeys(id);
+          const preloaded = await (preloadedColumns ?? viewPreferences.getVisiblePatientFieldKeys(id).then(
+            (keys) => ({ read: true as const, keys }),
+            () => ({ read: false as const, keys: null }),
+          ));
+          if (preloaded.read) {
+            serverStored = preloaded.keys;
             serverRead = true;
-          } catch {
+          } else {
             // La liste reste utilisable ; le cache local ou le defaut prend le relais.
             setColumnsSyncError(true);
           }
@@ -794,10 +807,10 @@ export function BaseHome() {
               .replace('{direction}', t(sort.direction === 'asc' ? 'patient.sort_asc' : 'patient.sort_desc').toLocaleLowerCase())}`}
           </p>
           {sortUnavailable && (
-            <p role="status" className="text-xs text-amber-700">{t('patient.sort_unavailable')}</p>
+            <p role="status" className="text-xs text-amber-700 dark:text-amber-300">{t('patient.sort_unavailable')}</p>
           )}
           {columnsSyncError && (
-            <p role="status" className="text-xs text-amber-700">{t('patient.columns_sync_error')}</p>
+            <p role="status" className="text-xs text-amber-700 dark:text-amber-300">{t('patient.columns_sync_error')}</p>
           )}
           {!offlineView && total > PAGE_SIZE && pager('top')}
           {rows.length === 0 ? (

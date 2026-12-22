@@ -7,6 +7,7 @@ import { initTheme } from './lib/theme';
 import { registerSW } from 'virtual:pwa-register';
 import { registerAppShell } from './pwa/appShell';
 import { reportClientError } from './lib/reportError';
+import { anonymizeAnalyticsEvent } from './lib/analyticsPrivacy';
 import './index.css';
 
 initTheme(); // theme clair/sombre applique AVANT le rendu (pas d'eclair de mauvais theme)
@@ -23,9 +24,10 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
     {/* Vercel Analytics : pages vues anonymes (routes SPA suivies automatiquement).
-        Inactif en dev ; n'emet que sur le deploiement Vercel. Aucune donnee applicative. */}
-    <Analytics />
+        Inactif en dev ; n'emet que sur le deploiement Vercel. L'adresse est reduite a sa forme
+        (`/bases/:id/patients/:id`), sans identifiant, requete ni fragment. */}
+    <Analytics beforeSend={anonymizeAnalyticsEvent} />
     {/* Vercel Speed Insights : Core Web Vitals collectes uniquement sur deploiement Vercel. */}
-    <SpeedInsights />
+    <SpeedInsights beforeSend={anonymizeAnalyticsEvent} />
   </StrictMode>,
 );

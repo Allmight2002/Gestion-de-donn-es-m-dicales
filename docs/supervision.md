@@ -3,7 +3,7 @@
 ## Portée
 
 Le workflow `.github/workflows/operations-monitor.yml` fournit un contrôle
-synthétique toutes les quinze minutes pour `staging` et `production`. Il vérifie :
+synthétique pour `staging` et `production`. Il vérifie :
 
 - le frontend en HTTPS ;
 - la santé Supabase Auth ;
@@ -17,6 +17,14 @@ synthétique toutes les quinze minutes pour `staging` et `production`. Il vérif
 Le moniteur n'utilise jamais `service_role`, ne charge aucune donnée médicale et
 n'écrit pas dans l'application. Les preuves JSON masquent les URL, les noms
 d'objets, les clés et les réponses brutes.
+
+> **Lancement automatique coupé le 2026-12-22**, à la demande du porteur, jusqu'à l'arrivée
+> des vraies données. Aucune exécution planifiée n'avait abouti : le job `production` était
+> refusé parce que l'environnement n'accepte que `main` alors que le cron part de la branche
+> par défaut `develop`, et le job `staging` attendait une approbation manuelle (une exécution
+> du 30 novembre bloquait toutes les suivantes). Le lancement manuel reste disponible. Avant les
+> vraies données : régler ces deux protections d'environnement, configurer
+> `MONITOR_ALERT_WEBHOOK_URL`, puis décommenter le `schedule` du workflow (toutes les 15 minutes).
 
 ## Configuration GitHub obligatoire
 

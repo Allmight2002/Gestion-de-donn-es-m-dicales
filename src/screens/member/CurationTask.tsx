@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDirtyForm } from '../../lib/useUnsavedChanges';
 import { useNavigate, useParams } from 'react-router';
+import { formatDate } from '../../lib/formatDate';
 import { useI18n, useErrorMessage } from '../../i18n/useI18n';
 import type { MessageKey } from '../../i18n/messages';
 import { useAuth } from '../../auth/useAuth';
@@ -49,7 +50,7 @@ function RawDocumentLink({ label, load, onReveal, readable }: {
 export function CurationTask() {
   const { taskId } = useParams();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user, profile } = useAuth();
   const templates = useTemplateRepository();
   const curation = useCurationRepository();
@@ -266,7 +267,7 @@ export function CurationTask() {
         <fieldset className="space-y-1 rounded-2xl border border-amber-200 bg-amber-50/50 p-4 text-sm shadow-sm">
           <legend className="px-1 text-xs font-semibold text-amber-800">{t('curation.min_identity')}</legend>
           <div><span className="text-slate-500">{t('patient.full_name')} :</span> {patientIdentity.fullName ?? '—'}</div>
-          <div><span className="text-slate-500">{t('patient.dob')} :</span> {patientIdentity.dateOfBirth ?? '—'}</div>
+          <div><span className="text-slate-500">{t('patient.dob')} :</span> {patientIdentity.dateOfBirth ? formatDate(patientIdentity.dateOfBirth, lang) : '—'}</div>
           <div><span className="text-slate-500">{t('patient.code')} :</span> <span className="font-mono">{task.targetPatientCode ?? '—'}</span></div>
         </fieldset>
       ) : task.targetPatientCode ? (
@@ -329,7 +330,7 @@ export function CurationTask() {
         )}
         {canAddDocs && (
           <div className="mt-4 space-y-3 border-t border-amber-200 pt-4">
-            <p className="text-xs text-amber-700">{t('curation.deident_note')}</p>
+            <p className="text-xs text-amber-700 dark:text-amber-300">{t('curation.deident_note')}</p>
             <label className="block text-xs text-slate-600">
               {t('curation.document_label')}
               <input className="input mt-1" value={docLabel} onChange={(e) => setDocLabel(e.target.value)} />
@@ -405,7 +406,7 @@ export function CurationTask() {
                 {c.answer ? (
                   <p className="mt-1 text-teal-800">↳ {c.answer}</p>
                 ) : (
-                  <p className="mt-1 text-xs italic text-amber-600">{t('curation.clar_pending')}</p>
+                  <p className="mt-1 text-xs italic text-amber-600 dark:text-amber-400">{t('curation.clar_pending')}</p>
                 )}
                 {/* Le medecin proprietaire repond a la clarification ouverte. */}
                 {canAnswerClarification && c.status === 'open' && (

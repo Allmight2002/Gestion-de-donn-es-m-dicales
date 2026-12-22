@@ -95,7 +95,7 @@ export function CommandPalette() {
           placeholder={t('search.placeholder')} aria-label={t('search.placeholder')}
           className="w-full border-b border-slate-100 px-4 py-3 text-sm outline-none" />
         {failed && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 dark:border-amber-900/50 bg-amber-50 px-4 py-2 text-sm text-amber-900">
             <span>{t('search.unavailable')}</span>
             <button type="button" className="font-medium underline" onClick={() => setReloadToken((value) => value + 1)}>
               {t('search.retry_action')}

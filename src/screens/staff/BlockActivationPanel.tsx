@@ -68,12 +68,12 @@ export function BlockActivationPanel({
   }
 
   return (
-    <section className="mb-3 space-y-2 rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm">
+    <section className="mb-3 space-y-2 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50 p-3 text-sm">
       <h4 className="font-semibold text-slate-800">{t('blockactivation.title')}</h4>
       <p className="text-slate-700">{t('blockactivation.ready').replace('{field}', driverLabel)}</p>
       {/* La regle est montree en clair AVANT d'etre ecrite : « en un geste » ne veut pas
           dire a l'aveugle. C'est le meme rendu que dans la liste des regles. */}
-      <div className="rounded-lg border border-teal-200 bg-white p-2">
+      <div className="rounded-lg border border-teal-200 dark:border-teal-800 bg-white p-2">
         <RuleSummary rule={proposal.rule} fields={fields} sections={sections} />
       </div>
       <button type="button" className="btn-primary" disabled={busy} onClick={() => onCreate(proposal.rule)}>

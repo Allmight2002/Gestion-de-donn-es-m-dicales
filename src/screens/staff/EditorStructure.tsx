@@ -309,14 +309,14 @@ export function EditorStructure({ groups, activeKey, onSelect, displayedFields, 
           </button>)}
         </div>}
       </div>
-      <div role="table" aria-label={t('admin.variables')} className="divide-y divide-slate-200 border-y border-slate-200">
+      <div role="table" aria-label={t('admin.variables')} className="divide-y divide-slate-200 dark:divide-slate-700 border-y border-slate-200">
         <div role="row" className={`grid ${rowGrid} items-center gap-2 py-2 text-xs text-slate-500${narrow ? ' sr-only' : ''}`}>
           <span role="columnheader">{t('admin.label')}</span>
           {!narrow && <span role="columnheader">{t('admin.type')}</span>}
           {!reorderMode && <span role="columnheader">{t('admin.rules')}</span>}
           <span role="columnheader" className={editable ? undefined : 'sr-only'}>{t('common.actions')}</span>
         </div>
-        <div role="rowgroup" className="divide-y divide-slate-100">
+        <div role="rowgroup" className="divide-y divide-slate-100 dark:divide-slate-800">
           {visibleFields.map((field) => {
             const group = groupOf(field);
             return <div key={field.id} id={`template-field-${field.id}`} role="row"

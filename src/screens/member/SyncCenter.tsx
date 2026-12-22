@@ -16,7 +16,7 @@ import {
 import { mergeKeepBoth } from '../../domain/conflictMerge';
 import { recentClientErrors } from '../../lib/reportError';
 import { HelpDetails } from '../../components/HelpTip';
-import { formatDateTime } from '../../lib/formatDate';
+import { formatDate, formatDateTime } from '../../lib/formatDate';
 import type { MessageKey } from '../../i18n/messages';
 
 /** Code d'erreur conservé -> message lisible ; un ancien texte libre devient un message générique. */
@@ -217,7 +217,7 @@ export function SyncCenter() {
         </details>
       </div>
 
-      {!online && <p className="text-sm text-amber-700">{t('sync.offline_hint')}</p>}
+      {!online && <p className="text-sm text-amber-700 dark:text-amber-300">{t('sync.offline_hint')}</p>}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {report && (
         <p className="text-sm text-slate-600">
@@ -389,7 +389,7 @@ function ConflictCard({ entry, deps, onError }: { entry: OutboxEntry; deps: Flus
               <th scope="col" className="px-3 py-2 font-semibold">{t('sync.col_proposed')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {rows.length === 0 ? (
               <tr><td colSpan={4} className="px-3 py-3 text-slate-500">{t('sync.no_diff')}</td></tr>
             ) : rows.map((row) => (
@@ -460,10 +460,10 @@ function IntakeCard({ entry, onRetry, onDiscard }: {
       {entry.kind === 'patient_create' ? (
         <p className="font-mono text-xs text-slate-500">
           {entry.payload.code}{entry.payload.fullName ? ` · ${entry.payload.fullName}` : ''}
-          {entry.payload.dateOfBirth ? ` · ${entry.payload.dateOfBirth}` : ''}
+          {entry.payload.dateOfBirth ? ` · ${formatDate(entry.payload.dateOfBirth, lang)}` : ''}
         </p>
       ) : (
-        <p className="text-xs text-slate-500">{entry.payload.encounterType} · {entry.payload.encounterDate}</p>
+        <p className="text-xs text-slate-500">{t(`encountertype.${entry.payload.encounterType}` as MessageKey)} · {entry.payload.encounterDate ? formatDate(entry.payload.encounterDate, lang) : '—'}</p>
       )}
       <dl className="mt-2 grid gap-1 text-xs text-slate-500 sm:grid-cols-2">
         <div><dt className="inline font-semibold">{t('sync.attempts')} : </dt><dd className="inline">{entry.attemptCount ?? 0}</dd></div>
@@ -480,7 +480,7 @@ function IntakeCard({ entry, onRetry, onDiscard }: {
         {confirming && (
           <>
             <button disabled={busy} type="button" onClick={() => void run(() => onDiscard(entry.id).then(() => undefined))} className="btn-secondary text-red-700">
-              {t('logout.destroy_and_signout')}
+              {t(entry.kind === 'patient_create' ? 'sync.intake_delete_patient_confirm' : 'sync.intake_delete_confirm')}
             </button>
             <button disabled={busy} type="button" onClick={() => setConfirming(false)} className="btn-secondary">{t('common.cancel')}</button>
           </>

@@ -63,7 +63,7 @@ export function DeleteWithReason({
       } catch {
         // The original error remains the actionable error when reconciliation fails.
       }
-      setError(errorMessage(e, 'La suppression a échoué. Vérifiez votre connexion ou vos autorisations, puis réessayez.'));
+      setError(errorMessage(e, t('delete.failed')));
     } finally {
       setBusy(false);
     }

@@ -28,6 +28,14 @@ Autrement dit, les deux moitiés utiles existent séparément — une **notifica
 
 Le module `reportError.ts` est conçu comme **point de branchement unique** d'un futur puits interne (commentaire du fichier). Cette spécification décrit ce puits.
 
+**Mesure d'audience (2026-12-22).** Vercel Analytics (pages vues) et Speed Insights (vitesse)
+sont actifs sur le déploiement Vercel. Avant tout envoi, `src/lib/analyticsPrivacy.ts` réduit
+l'adresse à sa forme (`/bases/:id/patients/:id`) : seuls les mots fixes des routes sont gardés,
+tout autre segment devient `:id`, et la requête comme le fragment (jetons d'invitation ou de
+réinitialisation, terme cherché) sont retirés. Un test vérifie que chaque mot fixe de
+`AppRoutes.tsx` est connu, pour qu'une nouvelle route ne soit pas comptée comme `:id` sans le
+savoir.
+
 ## 2. Principe directeur : privacy-safe par construction
 
 La règle projet (CLAUDE.md) interdit d'exposer une erreur interne brute ou une donnée médicale au frontend **ou dans les logs**. Un traceur externe classique est donc exclu : le payload d'erreur pourrait contenir des données patient (valeurs de formulaire, contenu de variables). Trois lignes de défense, cumulatives :

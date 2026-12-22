@@ -175,6 +175,9 @@ export function Trash() {
       // Un code errone est une NOUVELLE tentative de confirmation ; une reponse perdue doit au
       // contraire rejouer la meme cle d'operation pour rester idempotente cote serveur.
       if (code === 'PURGE_CHALLENGE_MISMATCH') setPurgeConfirmOperationId(newOperationId());
+      // Droits retires ou base restauree depuis un autre appareil : reessayer n'y changera rien.
+      // La liste est relue pour montrer l'etat reel de la corbeille derriere le message.
+      if (code === 'PURGE_CHALLENGE_FORBIDDEN' || code === 'BASE_ACTIVE') void reload();
     } finally {
       purgeInFlight.current = false;
       setPurging(false);
@@ -230,7 +233,7 @@ export function Trash() {
       />
       <PageHeader title={t('base.trash_title')} description={t('base.trash_hint')} />
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      {success && <p role="status" className="text-sm text-emerald-700">{success}</p>}
+      {success && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{success}</p>}
       {!online ? (
         <p className="text-sm text-slate-500">{t('base.trash_offline')}</p>
       ) : loading ? (

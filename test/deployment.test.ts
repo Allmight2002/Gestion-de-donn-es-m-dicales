@@ -260,7 +260,11 @@ describe('configuration de deploiement', () => {
 
   test('la sauvegarde de continuite est periodique, chiffree, verifiee et conservee hors runner', () => {
     const workflow = read('.github/workflows/continuity-backup.yml');
-    expect(workflow).toContain("cron: '17 2,14 * * *'");
+    // Planification coupee le 2026-12-22 jusqu'aux vraies donnees : la ligne reste, commentee,
+    // et le lancement manuel demeure.
+    expect(workflow).toContain("#   - cron: '17 2,14 * * *'");
+    expect(workflow).not.toMatch(/^ {2}schedule:/m);
+    expect(workflow).toContain('workflow_dispatch:');
     expect(workflow).toContain("vars.CONTINUITY_PRODUCTION_SCHEDULE_ENABLED == 'true' && '[\"staging\",\"production\"]' || '[\"staging\"]'");
     expect(workflow).toContain('["staging","production"]');
     expect(workflow).toContain('environment: ${{ matrix.target }}');

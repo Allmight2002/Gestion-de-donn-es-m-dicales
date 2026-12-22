@@ -1,8 +1,11 @@
 name: Continuity backup
 
 on:
-  schedule:
-    - cron: '17 2,14 * * *'
+  # Lancement automatique coupé le 2026-12-22 à la demande du porteur, jusqu'à l'arrivée des
+  # vraies données : chaque passage attendait une approbation manuelle de `staging` et n'a jamais
+  # démarré. Pour le rétablir, décommenter les deux lignes ci-dessous (voir docs/continuite.md).
+  # schedule:
+  #   - cron: '17 2,14 * * *'
   workflow_dispatch:
     inputs:
       target:
