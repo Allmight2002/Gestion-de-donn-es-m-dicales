@@ -170,8 +170,9 @@ export interface RecordFormFieldContext {
   repeatable_group_applicable?: boolean;
   value_state: RecordFormValueState;
   provenance: RecordFormProvenance | null;
-  definition: Record<string, unknown>;
-  active_definition: Record<string, unknown> | null;
+  /** Absentes de la lecture compacte : l'application lit les variables par le formulaire. */
+  definition?: Record<string, unknown>;
+  active_definition?: Record<string, unknown> | null;
   value?: unknown;
   missing_code?: string | null;
 }
@@ -461,6 +462,13 @@ function isPatientSortUnavailable(error: unknown): boolean {
     && /list_patients_by_field/i.test(message);
 }
 
+function isMissingCompactContext(error: unknown, fn: string): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { code?: unknown; message?: unknown };
+  const message = typeof candidate.message === 'string' ? candidate.message : '';
+  return (candidate.code === 'PGRST202' || candidate.code === '42883') && message.includes(`${fn}_compact`);
+}
+
 export interface PatientListQuery {
   /** Recherche par code patient, appliquee par le serveur AVANT la pagination. */
   codeQuery?: string | null;
@@ -568,6 +576,26 @@ export function makePatientRepository(client: SupabaseClient | null): PatientRep
       updatePatientIdentity: fail,
       getImportBatchState: fail, completeImportBatch: fail, cancelImportBatch: fail, getCompletionQueue: fail, getCompletionQueuePage: fail,
     };
+  }
+
+  // Contexte d'une fiche ouverte pour modification. La lecture compacte (20261222120000) rend
+  // le même contexte sans les copies de définition du formulaire que l'application ne lit pas
+  // (jusqu'à ~1,8 Mo sur un gros formulaire). Face à un serveur antérieur, la lecture complète
+  // prend le relais, et l'on ne retente pas la compacte pendant la session.
+  let compactContextUnavailable = false;
+  async function readFormContext(
+    fn: 'read_patient_form_context' | 'read_encounter_form_context',
+    args: Record<string, string>,
+  ): Promise<RecordFormContext | null> {
+    if (!compactContextUnavailable) {
+      const compact = await client!.rpc(`${fn}_compact`, args);
+      if (!compact.error) return (compact.data as RecordFormContext | null) ?? null;
+      if (!isMissingCompactContext(compact.error, fn)) throw compact.error;
+      compactContextUnavailable = true;
+    }
+    const { data, error } = await client!.rpc(fn, args);
+    if (error) throw error;
+    return (data as RecordFormContext | null) ?? null;
   }
 
   return {
@@ -790,12 +818,7 @@ export function makePatientRepository(client: SupabaseClient | null): PatientRep
     },
 
     async getPatientFormContext(baseId, patientId) {
-      const { data, error } = await client.rpc('read_patient_form_context', {
-        p_base_id: baseId,
-        p_patient_id: patientId,
-      });
-      if (error) throw error;
-      return (data as RecordFormContext | null) ?? null;
+      return readFormContext('read_patient_form_context', { p_base_id: baseId, p_patient_id: patientId });
     },
 
     async listEncounters(patientId) {
@@ -829,12 +852,7 @@ export function makePatientRepository(client: SupabaseClient | null): PatientRep
     },
 
     async getEncounterFormContext(baseId, encounterId) {
-      const { data, error } = await client.rpc('read_encounter_form_context', {
-        p_base_id: baseId,
-        p_encounter_id: encounterId,
-      });
-      if (error) throw error;
-      return (data as RecordFormContext | null) ?? null;
+      return readFormContext('read_encounter_form_context', { p_base_id: baseId, p_encounter_id: encounterId });
     },
 
     async updateEncounter(encounterId, data, status, reason, expectedUpdatedAt, operationId) {
