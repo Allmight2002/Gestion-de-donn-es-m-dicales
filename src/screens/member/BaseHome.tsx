@@ -26,7 +26,7 @@ import { FULL_FORM_PARAM, useEntryFormSelection } from './EntryFormPicker';
 import { NewEntryButtons, NewEntryMenu } from './NewEntryMenu';
 import {
   downloadBaseSnapshot, isOfflineEnabled, offlineCache, snapshotMeta, useOnline, MAX_OFFLINE_PATIENTS,
-  type OfflineMeta, type OfflinePatient, type SnapshotSource,
+  type OfflineMeta, type OfflinePatient,
 } from '../../data/offline';
 import {
   discardIntake, downloadIntakeContext, intakeContextCache, isOfflineIntakeEnabled,
@@ -404,19 +404,7 @@ export function BaseHome() {
     }
     setSaving(true);
     try {
-      const src: SnapshotSource = {
-        // §8 : un seul aller-retour (RPC) ; les methodes ci-dessous restent le repli.
-        fetchSnapshot: (bid) => patients.fetchBaseSnapshot(bid),
-        getBase: (bid) =>
-          bases.getBase(bid).then((b) => (b ? { base: { id: b.base.id, name: b.base.name, currentTemplateVersionId: b.base.currentTemplateVersionId } } : null)),
-        listPatients: (bid) => patients.listPatients(bid),
-        listEncounters: (pid) => patients.listEncounters(pid),
-        getFields: (vid) =>
-          getTemplateFields(templates, vid).then((fields) =>
-            fields.map((f) => ({ id: f.id, fieldKey: f.fieldKey, label: f.label, scope: f.scope, type: f.type, displayOrder: f.displayOrder })),
-          ),
-      };
-      setCachedMeta(await downloadBaseSnapshot(id, src));
+      setCachedMeta(await downloadBaseSnapshot(id, { fetchSnapshot: (bid) => patients.fetchBaseSnapshot(bid) }));
       setError(null);
       await shellCheck();
     } catch (e) {
@@ -424,7 +412,7 @@ export function BaseHome() {
     } finally {
       setSaving(false);
     }
-  }, [id, bases, patients, templates, t, shellCheck]);
+  }, [id, patients, t, shellCheck]);
 
   // §5.8 : sur une grande base, l'instantane est un gros bloc -> modale de confirmation (UI-2)
   // avant de le charger ; en dessous du seuil, telechargement direct.

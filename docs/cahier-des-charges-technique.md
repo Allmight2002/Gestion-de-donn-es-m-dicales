@@ -245,7 +245,7 @@ synchronisation hors-ligne.
   options et droits préparés en ligne, sans ligne patient).
 - **ET-20. Construction de l'instantané** : `buildSnapshot` ne recopie **que** les champs
   analytiques (garantie par construction). Téléchargement en **un appel** via
-  `download_base_snapshot` (repli transparent sur l'ancien chemin si la RPC est absente).
+  `download_base_snapshot`.
 - **ET-21. Synchronisation** : chaque entrée de l'outbox est rejouée via la RPC validée et
   idempotente `replay_encounter_update`, avec identifiant d'opération stable et verrou optimiste ;
   une réponse perdue peut être rejouée sans seconde écriture ; **conflit** → choix « garder ma version »

@@ -3,9 +3,8 @@ import { useCallback, useContext, useEffect, useState, type FormEvent, type Reac
 import { Link, useNavigate, useParams } from 'react-router';
 import { ChevronDown, ChevronRight, Download, Lock, Trash2 } from 'lucide-react';
 import { useI18n, useStableTranslator } from '../../i18n/useI18n';
-import { useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
+import { useBaseRepository, usePatientRepository } from '../../data/RepositoryProvider';
 import type { BaseListing, ObservationModel } from '../../data/bases';
-import { getTemplateFields } from '../../data/templates';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ConfirmationCode, normalizeConfirmationCode, randomConfirmationCode } from '../../components/ConfirmationCode';
 import { SectionCard } from '../../components/SectionCard';
@@ -17,7 +16,7 @@ import { OfflineReadinessNotice, useAppShellReadiness } from '../../components/O
 import { formatDate } from '../../lib/formatDate';
 import {
   downloadBaseSnapshot, isOfflineEnabled, offlineCache, snapshotMeta, MAX_OFFLINE_PATIENTS,
-  type OfflineMeta, type SnapshotSource,
+  type OfflineMeta,
 } from '../../data/offline';
 
 const ROW = 'flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left sm:px-5';
@@ -58,7 +57,6 @@ export function BaseSettings() {
   const tr = useStableTranslator();
   const bases = useBaseRepository();
   const patients = usePatientRepository();
-  const templates = useTemplateRepository();
 
   const [listing, setListing] = useState<BaseListing | null>(null);
   const [total, setTotal] = useState(0);
@@ -117,19 +115,7 @@ export function BaseSettings() {
     }
     setSaving(true);
     try {
-      const src: SnapshotSource = {
-        // §8 : un seul aller-retour (RPC) ; les methodes ci-dessous restent le repli.
-        fetchSnapshot: (bid) => patients.fetchBaseSnapshot(bid),
-        getBase: (bid) =>
-          bases.getBase(bid).then((b) => (b ? { base: { id: b.base.id, name: b.base.name, currentTemplateVersionId: b.base.currentTemplateVersionId } } : null)),
-        listPatients: (bid) => patients.listPatients(bid),
-        listEncounters: (pid) => patients.listEncounters(pid),
-        getFields: (vid) =>
-          getTemplateFields(templates, vid).then((fields) =>
-            fields.map((f) => ({ id: f.id, fieldKey: f.fieldKey, label: f.label, scope: f.scope, type: f.type, displayOrder: f.displayOrder })),
-          ),
-      };
-      setCachedMeta(await downloadBaseSnapshot(id, src));
+      setCachedMeta(await downloadBaseSnapshot(id, { fetchSnapshot: (bid) => patients.fetchBaseSnapshot(bid) }));
       setError(null);
       await shellCheck();
     } catch (e) {
@@ -137,7 +123,7 @@ export function BaseSettings() {
     } finally {
       setSaving(false);
     }
-  }, [id, bases, patients, templates, t, shellCheck]);
+  }, [id, patients, t, shellCheck]);
 
   // §5.8 : au-dela du seuil, l'instantane est un gros bloc -> confirmation avant telechargement.
   const makeAvailableOffline = useCallback(async () => {

@@ -8,7 +8,7 @@ import { useAuth } from '../../auth/useAuth';
 import { useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { FieldChange, RecordFormContext } from '../../data/patients';
 import { buildCompatiblePatch } from '../../data/patients';
-import { definitionVersionId, fieldsForLocalValidation, isMissingRecordFormContextError, mergeRecordFormFields } from '../../data/recordFormContext';
+import { definitionVersionId, fieldsForLocalValidation, mergeRecordFormFields } from '../../data/recordFormContext';
 import { recordCompletionSummary, stillEmptyKeys } from '../../domain/recordCompletion';
 import { type DiagnosisContext, type TemplateCommonLayout, type TemplateField, type TemplateSection, type ValidationRule } from '../../data/types';
 import {
@@ -254,11 +254,7 @@ export function EditEncounter() {
       setOfflineEditBlocked(false);
 
       const contextPromise = patients.getEncounterFormContext
-        ? patients.getEncounterFormContext(baseId, encounterId).catch((e: unknown) => {
-          // Déploiement progressif : seule l'absence précise de la RPC autorise le repli ancien.
-          if (isMissingRecordFormContextError(e)) return null;
-          throw e;
-        })
+        ? patients.getEncounterFormContext(baseId, encounterId)
         : Promise.resolve(null);
       const [enc, base, hist, context] = await Promise.all([
         patients.getEncounter(encounterId),

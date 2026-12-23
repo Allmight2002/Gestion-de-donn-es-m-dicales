@@ -442,7 +442,7 @@ export function isPatientSortableField(field: Pick<TemplateField, 'scope' | 'typ
 
 /**
  * Le serveur refuse ce tri : clé inconnue, retirée, d'une autre base, hors portée ou de type
- * non ordonnable, base sans accès, ou serveur antérieur à L62. Le message ne reprend jamais la
+ * non ordonnable, ou base sans accès. Le message ne reprend jamais la
  * clé : l'écran revient à un tri technique.
  */
 export class PatientSortUnavailableError extends Error {
@@ -457,16 +457,7 @@ function isPatientSortUnavailable(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const candidate = error as { code?: unknown; message?: unknown };
   const message = typeof candidate.message === 'string' ? candidate.message : '';
-  if (candidate.code === 'P0001') return message.startsWith('PATIENT_SORT_UNAVAILABLE');
-  return (candidate.code === 'PGRST202' || candidate.code === '42883')
-    && /list_patients_by_field/i.test(message);
-}
-
-function isMissingCompactContext(error: unknown, fn: string): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const candidate = error as { code?: unknown; message?: unknown };
-  const message = typeof candidate.message === 'string' ? candidate.message : '';
-  return (candidate.code === 'PGRST202' || candidate.code === '42883') && message.includes(`${fn}_compact`);
+  return candidate.code === 'P0001' && message.startsWith('PATIENT_SORT_UNAVAILABLE');
 }
 
 export interface PatientListQuery {
@@ -489,27 +480,8 @@ export function escapeLikePattern(value: string): string {
 }
 
 const PATIENT_READ_COLUMNS = 'id, patient_code, template_version_id, data, validation_status, row_version, updated_at';
-const LEGACY_PATIENT_READ_COLUMNS = 'id, patient_code, template_version_id, data, validation_status, updated_at';
 const PATIENT_DETAIL_READ_COLUMNS = `${PATIENT_READ_COLUMNS}, created_by`;
-const LEGACY_PATIENT_DETAIL_READ_COLUMNS = `${LEGACY_PATIENT_READ_COLUMNS}, created_by`;
 
-// Compatibilite de lecture pendant une promotion coordonnee : un schema plus ancien peut ne
-// pas encore posseder patient.row_version. Le repli est volontairement etroit afin de ne
-// jamais masquer une erreur RLS, reseau ou serveur sous une compatibilite silencieuse.
-function isMissingPatientRowVersion(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const candidate = error as { code?: unknown; message?: unknown };
-  return candidate.code === '42703'
-    && typeof candidate.message === 'string'
-    && /\brow_version\b/i.test(candidate.message);
-}
-function isMissingEncounterGroupSectionKey(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const candidate = error as { code?: unknown; message?: unknown };
-  return candidate.code === '42703'
-    && typeof candidate.message === 'string'
-    && /\bgroup_section_key\b/i.test(candidate.message);
-}
 type IdentityRow = {
   patient_code: string; full_name: string | null; date_of_birth: string | null; phone: string | null;
   address: string | null; external_identifier: string | null;
@@ -579,20 +551,12 @@ export function makePatientRepository(client: SupabaseClient | null): PatientRep
   }
 
   // Contexte d'une fiche ouverte pour modification. La lecture compacte (20261222120000) rend
-  // le même contexte sans les copies de définition du formulaire que l'application ne lit pas
-  // (jusqu'à ~1,8 Mo sur un gros formulaire). Face à un serveur antérieur, la lecture complète
-  // prend le relais, et l'on ne retente pas la compacte pendant la session.
-  let compactContextUnavailable = false;
+  // le contexte sans les copies de définition du formulaire que l'application ne lit pas
+  // (jusqu'à ~1,8 Mo sur un gros formulaire).
   async function readFormContext(
-    fn: 'read_patient_form_context' | 'read_encounter_form_context',
+    fn: 'read_patient_form_context_compact' | 'read_encounter_form_context_compact',
     args: Record<string, string>,
   ): Promise<RecordFormContext | null> {
-    if (!compactContextUnavailable) {
-      const compact = await client!.rpc(`${fn}_compact`, args);
-      if (!compact.error) return (compact.data as RecordFormContext | null) ?? null;
-      if (!isMissingCompactContext(compact.error, fn)) throw compact.error;
-      compactContextUnavailable = true;
-    }
     const { data, error } = await client!.rpc(fn, args);
     if (error) throw error;
     return (data as RecordFormContext | null) ?? null;
@@ -601,18 +565,14 @@ export function makePatientRepository(client: SupabaseClient | null): PatientRep
   return {
     async listPatients(baseId) {
       // §5.8 — LISTE PSEUDONYMISEE : on ne requete QUE la zone analytique, jamais patient_identity.
-      const query = (columns: string) => client
+      const { data, error } = await client
         .from('patient')
-        .select(columns)
+        .select(PATIENT_READ_COLUMNS)
         .eq('base_id', baseId)
         .is('deleted_at', null)
         .order('created_at', { ascending: true });
-      const current = await query(PATIENT_READ_COLUMNS);
-      if (!current.error) return ((current.data ?? []) as unknown as PatientRow[]).map(toListItem);
-      if (!isMissingPatientRowVersion(current.error)) throw current.error;
-      const legacy = await query(LEGACY_PATIENT_READ_COLUMNS);
-      if (legacy.error) throw legacy.error;
-      return ((legacy.data ?? []) as unknown as PatientRow[]).map(toListItem);
+      if (error) throw error;
+      return ((data ?? []) as unknown as PatientRow[]).map(toListItem);
     },
 
     async listPatientsPage(baseId, limit, offset, options) {
@@ -642,29 +602,20 @@ export function makePatientRepository(client: SupabaseClient | null): PatientRep
         return { rows: (page.rows ?? []).map(toListItem), total: Number(page.total ?? 0) };
       }
       const sort = requested ?? { field: 'created_at' as PatientSortField, direction: 'asc' as const };
-      const query = (columns: string) => {
-        let request = client
-          .from('patient')
-          .select(columns, { count: 'exact' })
-          .eq('base_id', baseId)
-          .is('deleted_at', null);
-        if (needle) request = request.ilike('patient_code', `%${escapeLikePattern(needle)}%`);
-        if (options?.ids) request = request.in('id', [...options.ids]);
-        return request
-          .order(sort.field, { ascending: sort.direction === 'asc' })
-          .order('id', { ascending: true })
-          .range(offset, offset + limit - 1);
-      };
-      const current = await query(PATIENT_READ_COLUMNS);
-      if (!current.error) {
-        const rows = (current.data ?? []) as unknown as PatientRow[];
-        return { rows: rows.map(toListItem), total: current.count ?? rows.length };
-      }
-      if (!isMissingPatientRowVersion(current.error)) throw current.error;
-      const legacy = await query(LEGACY_PATIENT_READ_COLUMNS);
-      if (legacy.error) throw legacy.error;
-      const rows = (legacy.data ?? []) as unknown as PatientRow[];
-      return { rows: rows.map(toListItem), total: legacy.count ?? rows.length };
+      let request = client
+        .from('patient')
+        .select(PATIENT_READ_COLUMNS, { count: 'exact' })
+        .eq('base_id', baseId)
+        .is('deleted_at', null);
+      if (needle) request = request.ilike('patient_code', `%${escapeLikePattern(needle)}%`);
+      if (options?.ids) request = request.in('id', [...options.ids]);
+      const { data, error, count } = await request
+        .order(sort.field, { ascending: sort.direction === 'asc' })
+        .order('id', { ascending: true })
+        .range(offset, offset + limit - 1);
+      if (error) throw error;
+      const rows = (data ?? []) as unknown as PatientRow[];
+      return { rows: rows.map(toListItem), total: count ?? rows.length };
     },
 
     async searchPatientIds(baseId, term, limit, offset) {
@@ -789,19 +740,14 @@ export function makePatientRepository(client: SupabaseClient | null): PatientRep
     },
 
     async getPatient(baseId, patientId) {
-      const query = (columns: string) => client
+      const { data: p, error } = await client
         .from('patient')
-        .select(columns)
+        .select(PATIENT_DETAIL_READ_COLUMNS)
         .eq('id', patientId)
         .eq('base_id', baseId)
         .is('deleted_at', null)
         .maybeSingle();
-      const current = await query(PATIENT_DETAIL_READ_COLUMNS);
-      const resolved = current.error && isMissingPatientRowVersion(current.error)
-        ? await query(LEGACY_PATIENT_DETAIL_READ_COLUMNS)
-        : current;
-      if (resolved.error) throw resolved.error;
-      const p = resolved.data;
+      if (error) throw error;
       if (!p) return null;
       // Lot 8 (5.5-D2) : ouvrir une fiche ne lit plus l'identite. Chaque lecture etant
       // journalisee, le journal ne compte desormais que les consultations reelles.
@@ -818,26 +764,20 @@ export function makePatientRepository(client: SupabaseClient | null): PatientRep
     },
 
     async getPatientFormContext(baseId, patientId) {
-      return readFormContext('read_patient_form_context', { p_base_id: baseId, p_patient_id: patientId });
+      return readFormContext('read_patient_form_context_compact', { p_base_id: baseId, p_patient_id: patientId });
     },
 
     async listEncounters(patientId) {
-      const query = (columns: string) => client
+      const { data, error } = await client
         .from('encounter')
-        .select(columns)
+        .select('id, encounter_type, encounter_date, validation_status, age_value, age_unit, data, updated_at, template_version_id, group_section_key, record_revision')
         .eq('patient_id', patientId)
         .is('deleted_at', null)
         .order('encounter_date', { ascending: true })
         .order('created_at', { ascending: true })
         .order('id', { ascending: true });
-      const current = await query('id, encounter_type, encounter_date, validation_status, age_value, age_unit, data, updated_at, template_version_id, group_section_key, record_revision');
-      if (!current.error) return ((current.data ?? []) as unknown as EncounterRow[]).map(mapEncounter);
-      if (!isMissingEncounterGroupSectionKey(current.error)) throw current.error;
-      // Une réponse sans la colonne reste lisible en ligne, mais n'affirme pas que la rencontre
-      // est ordinaire. Seul un null réellement renvoyé par un schéma à jour autorise l'édition hors-ligne.
-      const legacy = await query('id, encounter_type, encounter_date, validation_status, age_value, age_unit, data, updated_at, template_version_id');
-      if (legacy.error) throw legacy.error;
-        return ((legacy.data ?? []) as unknown as EncounterRow[]).map(mapEncounter);
+      if (error) throw error;
+      return ((data ?? []) as unknown as EncounterRow[]).map(mapEncounter);
     },
 
     async getEncounter(encounterId) {
@@ -852,7 +792,7 @@ export function makePatientRepository(client: SupabaseClient | null): PatientRep
     },
 
     async getEncounterFormContext(baseId, encounterId) {
-      return readFormContext('read_encounter_form_context', { p_base_id: baseId, p_encounter_id: encounterId });
+      return readFormContext('read_encounter_form_context_compact', { p_base_id: baseId, p_encounter_id: encounterId });
     },
 
     async updateEncounter(encounterId, data, status, reason, expectedUpdatedAt, operationId) {
