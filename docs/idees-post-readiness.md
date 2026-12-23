@@ -163,7 +163,7 @@ tant que la base est vide, puis verrouillé. Le porteur a retenu l'absence de ch
 au transversal : l'âge reste une variable du formulaire si l'étude le requiert. Les contraintes
 serveur refusent rencontres et données de portée rencontre en transversal ; l'interface ouvre le
 formulaire patient unique sectionné et retire les entrées de rencontre. Voir
-[`etat-actuel-2026-08-01.md`](etat-actuel-2026-08-01.md).
+`etat-actuel-2026-08-01.md`.
 
 ### 9. Alléger le chargement de l'application
 
@@ -392,7 +392,7 @@ Les trois issues envisagées avant la décision étaient :
 La décision retenue est la première variante, avec exécution immédiate et non limitée aux bases
 vides, complétée par la protection Storage et une étape de sauvegarde vérifiée avant toute donnée
 réelle. Les preuves locales D10 et les limites de déploiement sont consignées dans
-[le journal d'exécution](suivi-execution-feuille-route.md#lot-d10--purge-définitive-des-bases-de-la-corbeille-2026-08-20).
+le journal d'exécution.
 
 #### D11 — visibilité des messages d'échec
 

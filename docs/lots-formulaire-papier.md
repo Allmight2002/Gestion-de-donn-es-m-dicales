@@ -424,7 +424,7 @@ ni une validation navigateur, ni une validation papier.
 ## Prompt de reprise d'un lot
 
 Le prompt générique ci-dessous est à compléter avec l'identifiant et la section du lot visé. Les
-prompts détaillés sont également repris dans [prompts-lots.md](prompts-lots.md#pap-0---mesurer-le-problème-papier).
+prompts détaillés sont également repris dans prompts-lots.md.
 
 ```text
 Tu reprends le lot PAP-N du projet MedData (registre-clinique).

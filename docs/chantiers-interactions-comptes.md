@@ -118,7 +118,7 @@ L'ancien mécanisme d'invitation et de renvoi de courriel est donc remplacé, pa
 
 ### 2.5 Cause historique, vérifiée dans le code
 
-[`supabase/functions/create-mission-account/index.ts:39`](../supabase/functions/create-mission-account/index.ts:39) :
+`supabase/functions/create-mission-account/index.ts:39` :
 
 ```ts
 const redirectTo = Deno.env.get('MISSION_PASSWORD_REDIRECT_URL') ?? undefined;
@@ -182,7 +182,7 @@ n'était rendu. La route `/bases/:id/patients/new` fonctionnait pourtant.
 **Cause** : `BaseHome.tsx` calculait un unique `canEdit` à partir de `canEditStructuredData`.
 Or **créer n'est pas modifier** : le compte de mission a `can_create_structured_data` et se voit
 refuser `can_edit_structured_data` par le trigger de garde
-([`20260729104500_mission_accounts.sql:95`](../supabase/migrations/20260729104500_mission_accounts.sql:95)).
+(`20260729104500_mission_accounts.sql:95`).
 La création étant la raison d'être du rôle, le compte était dans une impasse.
 
 **Décision : corriger.** Introduction d'un `canCreate` distinct (`owner || canCreateStructuredData
@@ -209,7 +209,7 @@ offert à **tout le monde**, y compris à un simple lecteur. Le point d'audit vi
 `saisisseur` ; le défaut était général.
 
 **Décision : corriger.** Le bouton passe sous `canEdit`
-([`src/screens/member/PatientDetail.tsx:188`](../src/screens/member/PatientDetail.tsx:188)) — la
+(`src/screens/member/PatientDetail.tsx:188`) — la
 suppression relève de `can_edit_structured_data`. La base refusait déjà ; l'interface ne doit pas
 conduire à ce refus.
 
@@ -230,13 +230,13 @@ au compte de mission. Ce sont des zones médecin : les routes sont déjà fermé
 données, mais la navigation ne devrait pas y conduire.
 
 **Décision : corriger.** Branche `saisisseur` explicite dans
-[`src/components/AppShell.tsx:102`](../src/components/AppShell.tsx:102) — tableau de bord et
+`src/components/AppShell.tsx:102` — tableau de bord et
 synchronisation seulement.
 
 ### 3.6 Point 6 — « Modèle : — » dans l'en-tête de base · **clos, aucune action**
 
 **Cause réelle, et elle n'est pas dans l'interface** : la policy `template_read`
-([`20260616090400_rls.sql:24`](../supabase/migrations/20260616090400_rls.sql:24)) n'autorise la
+(`20260616090400_rls.sql:24`) n'autorise la
 lecture d'une ligne de `template` que si le gabarit est global, s'il vous appartient, ou si vous
 êtes admin. Le gabarit d'une base est le **jeu de variables personnel du médecin** : le compte de
 mission n'est aucun des trois, la requête revient vide, l'interface affiche « — ». En revanche les
@@ -266,7 +266,7 @@ Deux raisons :
 - ce code a été écrit **avant** que les points 2 et 6 ne soient tranchés — il ne tient donc aucun
   compte du renversement du §4, qui change ce que l'écran de création doit proposer ;
 - le découpage en lots étant fait, le travail est confié à une instance fraîche munie du prompt
-  **L16** de [prompts-lots.md](prompts-lots.md), qui couvre les deux phases dans le bon ordre et
+  **L16** de prompts-lots.md, qui couvre les deux phases dans le bon ordre et
   exige les tests. Finir un demi-travail antérieur à la décision aurait coûté plus que le
   réécrire.
 
@@ -280,7 +280,7 @@ validation.
 **Clôture (2026-08-11)** : les six points ont été livrés avec le lot L16, en même temps que le
 chantier C — migration `20260811130000_mission_identity_write_correction.sql`, RPC
 `update_patient_identity` et interface. Preuves locales, CI, staging et production technique dans
-[suivi-execution-feuille-route.md](suivi-execution-feuille-route.md).
+suivi-execution-feuille-route.md.
 
 ---
 
@@ -345,12 +345,12 @@ pouvoir modifier ». Deux conséquences :
 - **L'écriture sans lecture n'est pas exprimable dans le modèle actuel.** Il faudrait la créer.
 - Le rôle `saisisseur` bute sur une condition qu'il **ne pourra jamais remplir** : le trigger de
   garde lui interdit structurellement `can_edit_structured_data`
-  ([ligne 95](../supabase/migrations/20260729104500_mission_accounts.sql:95)). Ce n'est donc pas une
+  (ligne 95). Ce n'est donc pas une
   décision de sécurité délibérée, c'est un **effet de bord de la formule**.
 
 À l'inverse, **l'option de lecture existe déjà pour ce rôle et elle est bien faite** :
 `can_view_identity` se règle à la création de la mission, avec **justification obligatoire**
-([ligne 104](../supabase/migrations/20260729104500_mission_accounts.sql:104)), consignée dans
+(ligne 104), consignée dans
 `base_access.identity_justification` et dans `audit_log`, et déjà présente dans l'écran
 « Comptes de mission ».
 
@@ -379,7 +379,7 @@ Skill `meddata-db-safety` obligatoire pour les points 1 et 2.
    puisqu'elle appelle déjà cette fonction.
 
    > **Piège** : `is_medecin()` exige `profiles.global_role = 'medecin'`
-   > ([`20260616090300_functions.sql:16`](../supabase/migrations/20260616090300_functions.sql:16)) —
+   > (`20260616090300_functions.sql:16`) —
    > un `saisisseur` ne le satisfera **jamais**. La branche saisisseur doit donc être ajoutée **au
    > niveau supérieur**, hors de la conjonction `is_medecin() and …`, et surtout **pas** en
    > relâchant `is_medecin()` pour la branche médecin.
@@ -433,7 +433,7 @@ base refuse encore.
 
 Le renversement élargit ce qu'un compte de mission peut connaître d'un patient. Il doit être
 répercuté au registre des traitements (`docs/juridique/`, volet Tchad) et à la charte utilisateurs,
-puisque [readiness-production-2026-07-19.md §9](readiness-production-2026-07-19.md) prévoit qu'une
+puisque readiness-production-2026-07-19.md §9 prévoit qu'une
 modification de cette nature déclenche une réévaluation.
 
 ---
@@ -451,7 +451,7 @@ cliente — au lieu du message court et générique renvoyé par la fonction (`B
 
 `functions.invoke` lève un `FunctionsHttpError` dont le `.message` est littéralement cette phrase ;
 le vrai corps (`{ code, error, resource }`) se trouve dans `error.context`, que
-[`src/data/exports.ts:59`](../src/data/exports.ts:59) **ne lit pas** — `errorMessage()` ne voit donc
+`src/data/exports.ts:59` **ne lit pas** — `errorMessage()` ne voit donc
 que le message générique.
 
 `src/data/mission.ts` tente, lui, de lire le message de la fonction et retombe malgré tout sur le
@@ -574,7 +574,7 @@ bouton « Figer maintenant ».
 ### 6.4 On peut figer une cohorte qui ne sera jamais exportable — **non consigné ailleurs**
 
 Le figeage **accepte les brouillons** quand la case « patients validés uniquement » est décochée
-([`20260616091100_cohorts.sql:100`](../supabase/migrations/20260616091100_cohorts.sql:100)), alors
+(`20260616091100_cohorts.sql:100`), alors
 que l'export les refuse en bloc (§6.1). **Rien n'avertit au moment du figeage.** L'utilisateur
 découvre le blocage au moment d'exporter, sur une cohorte qu'il ne peut plus réparer autrement
 qu'en validant les fiches ou en en figeant une nouvelle.
@@ -620,7 +620,7 @@ fichiers parasites signalés par l'audit `AUD-2026-08-HYG-01`, qui gagneraient �
 **Aucun code applicatif n'est en attente nulle part.** Les deux worktrees
 (`mystifying-shirley-9cf201`, `vigilant-curran-fe8b58`) sont **propres** : le chantier A n'a jamais
 rien écrit, et la première tentative du chantier B a été effacée (§3.7). Tout part donc des prompts
-**L15** à **L19** de [prompts-lots.md](prompts-lots.md).
+**L15** à **L19** de prompts-lots.md.
 
 Aucune migration, aucune donnée en ligne, aucun paramètre cloud n'a été touché par ces séances.
 
@@ -665,5 +665,5 @@ Repris de [tests-multicomptes.md §8](tests-multicomptes.md), avec l'ajout des c
 - [tester-en-local.md](tester-en-local.md) — mise en route de la pile locale
 - `docs/audits/audit-technique-complet-2026-08-09.md` — audit du même jour (constats de dépendances,
   test web en échec, hygiène du dépôt)
-- [readiness-production-2026-07-19.md](readiness-production-2026-07-19.md) §9 — toute modification
+- readiness-production-2026-07-19.md §9 — toute modification
   de cette nature déclenche une réévaluation

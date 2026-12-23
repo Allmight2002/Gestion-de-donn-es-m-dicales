@@ -249,7 +249,7 @@ Puis `npx vitest run --project db test/mon-attaque.test.ts`.
 ## 5. Ce qui est déjà connu (ne perdez pas de temps dessus)
 
 Le dernier audit technique interne archivé est
-([audits/audit-technique-complet-2026-08-18.md](audits/audit-technique-complet-2026-08-18.md)).
+(audits/audit-technique-complet-2026-08-18.md).
 Ses constats restent datés : comparer leur périmètre aux contrôles ultérieurs avant de les traiter
 comme des défauts actuels. Les sujets connus ci-dessous sont donc des pistes de relecture, pas un
 verdict de disponibilité de la version présente :

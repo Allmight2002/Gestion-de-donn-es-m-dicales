@@ -253,4 +253,4 @@ dans le profil Analyse.
   ci-dessus), pas une décision de calendrier.
 - **Preuve sur environnement déployé** : le profil Analyse n’a pas encore été exercé bout-en-bout
   sur le site déployé. Le plan de test des lots livrés est tenu dans
-  [`plan-test-preuves-2026-08-19.md`](plan-test-preuves-2026-08-19.md).
+  `plan-test-preuves-2026-08-19.md`.

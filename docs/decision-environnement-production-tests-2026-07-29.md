@@ -70,7 +70,7 @@ qu'un déploiement a déjà réussi.
 Cette décision a ensuite été exercée pour le SHA `f0bf2af5910f5b4ebf985adf1724b9dcc69745ce` :
 la release staging `30718950416` et la release de la cible technique production `30720194028` ont
 réussi. Cette preuve est technique, limitée aux données fictives, et ne change aucune des limites
-de la présente décision. Voir [`etat-actuel-2026-08-01.md`](etat-actuel-2026-08-01.md).
+de la présente décision. Voir `etat-actuel-2026-08-01.md`.
 
 ## Fin automatique de la décision
 

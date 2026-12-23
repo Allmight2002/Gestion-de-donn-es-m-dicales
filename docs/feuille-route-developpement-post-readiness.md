@@ -6,13 +6,13 @@
   candidat intégralement promu : `3a145c7e66416fd2899b615d9491fbf78307c5a0` (staging
   `31828221111`, cible technique production `31831096560`, le 2026-08-14, inspection en pause).
   Les gates cliniques restent ouverts. L'état courant est porté par le
-  [journal d'exécution](suivi-execution-feuille-route.md).
+  journal d'exécution.
 - Source des idées : [`idees-post-readiness.md`](idees-post-readiness.md)
-- Référence de production : [`readiness-production-2026-07-19.md`](readiness-production-2026-07-19.md)
+- Référence de production : `readiness-production-2026-07-19.md`
 - Prompt d'exécution autonome :
-  [`prompt-execution-autonome-feuille-route.md`](prompt-execution-autonome-feuille-route.md)
+  `prompt-execution-autonome-feuille-route.md`
 - Journal d'exécution :
-  [`suivi-execution-feuille-route.md`](suivi-execution-feuille-route.md)
+  `suivi-execution-feuille-route.md`
 
 ## 1. Décision de cadrage
 
@@ -193,7 +193,7 @@ pas finalisée.
 rollback/forward recovery, composants staging et contrôles ACL/RLS/RPC portent
 sur ce même candidat ; les preuves immuables et les incidents rencontrés sont
 référencés dans
-[`suivi-execution-feuille-route.md`](suivi-execution-feuille-route.md).
+`suivi-execution-feuille-route.md`.
 B2 reste ouvert et les parcours fichiers sont exclus : l'échec réel du scanner
 dans le run coordonné n'a pas été transformé en succès. Cette limite ne bloque
 plus la Phase 1, qui ne dépend d'aucun upload.
