@@ -81,7 +81,7 @@ Aucun décidé à ce stade ; à trancher avant implémentation :
 - Détail d'implémentation (RLS de la table `notification`, RPC de création/marquage, respect du
   principe RPC-only pour les écritures cliniques) : non abordé ici, à traiter au moment de
   l'implémentation en respectant
-  [`meddata-db-safety`](../.claude/skills/meddata-db-safety).
+  `meddata-db-safety`.
 - Extension future du périmètre (accès accordé/révoqué, import terminé, invitation reçue, tâche
   de pool libérée/reprise) : explicitement hors de ce lot, mais pas écartée pour plus tard.
 - Rapport hebdomadaire par e-mail (C4, idée voisine dans

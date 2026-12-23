@@ -7,7 +7,7 @@
 > remplie et datée.
 >
 > ⚠️ **Données fictives uniquement.** Le périmètre autorisé n'a pas changé
-> ([etat-actuel-2026-08-01.md](etat-actuel-2026-08-01.md)).
+> (etat-actuel-2026-08-01.md).
 
 Ce guide comble la lacune consignée dans [l56-parcours-et-suivi.md](l56-parcours-et-suivi.md) :
 les contrôles automatisés, la migration et le build sont passés en local, **le parcours navigateur
@@ -433,5 +433,5 @@ Un build de production exige `VITE_USE_SIGNED_READ=true` ; ne pas contourner ce 
 Une campagne n'est probante que si le §4.3 de
 [spec-collecte-diagnostique.md](spec-collecte-diagnostique.md) est couvert de bout en bout. En cas
 de KO, consigner le constat dans
-[suivi-execution-feuille-route.md](suivi-execution-feuille-route.md) sans corriger dans la foulée :
+suivi-execution-feuille-route.md sans corriger dans la foulée :
 la correction est un lot, pas une retouche de campagne.

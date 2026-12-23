@@ -452,5 +452,5 @@ Une campagne n'est probante que si les critères du §15 de
 | 9 | Aucune migration déjà appliquée modifiée, aucune donnée clinique réécrite | P-4, revue de `supabase/migrations/` |
 
 En cas de KO, consigner le constat dans
-[suivi-execution-feuille-route.md](suivi-execution-feuille-route.md) **sans corriger dans la
+suivi-execution-feuille-route.md **sans corriger dans la
 foulée** : la correction est un lot, pas une retouche de campagne.

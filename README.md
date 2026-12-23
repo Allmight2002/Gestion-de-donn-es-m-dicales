@@ -24,12 +24,10 @@ Le dépôt produit une PWA ; l'état d'un déploiement, du service worker et des
 être prouvé séparément pour le commit concerné. Voir
 [l'état de référence](docs/etat-actuel-2026-09-16.md) et les rapports de validation datés.
 
-**Instantané de schéma courant dans ce checkout** :
-[`docs/schema-etat-final.md`](docs/schema-etat-final.md) inclut
-`20260912160000_ux_patient_identity_search.sql` et recense 50 tables, 328 fonctions, 64
-politiques RLS et 79 triggers du schéma `public`. Le dépôt contient huit Edge Functions ; le
-contrôle de fraîcheur du snapshot (`npm.cmd run schema:check`) réussit. Ces faits de source ne
-valent pas preuve de déploiement cloud.
+**Instantané de schéma** : [`docs/schema-etat-final.md`](docs/schema-etat-final.md) est généré par
+`npm run schema` ; il indique la dernière migration incluse et le nombre de tables, de politiques
+RLS, de triggers et de fonctions. Les Edge Functions sont dans `supabase/functions/`. Le contrôle de
+fraîcheur est `npm run schema:check`. Ces faits de source ne valent pas preuve de déploiement cloud.
 
 > Besoin d'un backend Supabase pour le login réel ? Voir
 > [docs/configurer-supabase.md](docs/configurer-supabase.md) (voie cloud, sans Docker).

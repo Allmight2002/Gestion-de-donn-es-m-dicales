@@ -29,6 +29,8 @@ Après une nouvelle migration en implémentation: `npm run schema`, inspection d
 
 ## Skills
 
+Outillage local, non versionné (voir `.gitignore`) : un clone neuf ne contient pas ces dossiers.
+
 Source canonique: `.agents/skills/`; `.claude/skills/` est une copie de compatibilité. Modifier la source puis synchroniser les copies avec `python .agents/sync-skills.py` (vérification), puis `python .agents/sync-skills.py --apply`. Les copies modifiées séparément sont signalées comme conflits et ne sont pas écrasées.
 
 - `orchestrate`: collaboration pour les travaux substantiels indépendants.

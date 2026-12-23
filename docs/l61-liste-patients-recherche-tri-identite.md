@@ -278,5 +278,5 @@ cloud, parcours navigateur (L63/L65).
 - [spécification d'expérience utilisateur](spec-experience-utilisateur.md#ux-12--navigation-et-listes-de-patients) —
   chantier UX parent ;
 - [lots parallélisables](lots-paralleles.md) — index L61 à L65 et collisions ;
-- [prompts d'exécution](prompts-lots.md#l61--stabiliser-et-prouver-le-socle-actuel-de-la-liste-patient) —
+- prompts d'exécution —
   un prompt borné par lot.

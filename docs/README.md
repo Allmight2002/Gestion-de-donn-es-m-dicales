@@ -15,7 +15,18 @@
 > **Point de départ au 16 septembre 2026 :**
 > [etat-actuel-2026-09-16.md](etat-actuel-2026-09-16.md) sépare explicitement l'état du checkout,
 > les validations locales consignées et ce qui reste à prouver sur navigateur ou cible. Il remplace
-> comme référence vivante l'ancien relevé du 1er août, conservé en archive.
+> comme référence vivante l'ancien relevé du 1er août.
+
+> **Ménage de décembre 2026.** Les journaux d'exécution, les consignes aux agents, les audits et
+> validations de juillet-août, les études de marché et la maquette de l'éditeur ont été retirés du
+> dépôt. Ils restent dans l'historique Git : `git log --diff-filter=D --name-only -- docs`.
+>
+> **Ce qui reste ouvert** se lit dans [lots-paralleles.md](lots-paralleles.md) (lots en attente,
+> dont le critère 7 de E7), [lots-formulaire-papier.md](lots-formulaire-papier.md) (PAP-4),
+> [derogations-readiness.md](derogations-readiness.md) (contrôles suspendus) et le
+> [rapport du 2 octobre](audits/rapport-final-readiness-production-2026-10-02.md) (avant les
+> vraies données). Repris du journal retiré : la purge à 30 jours des incidents existe en base,
+> mais aucun ordonnanceur ne la lance.
 
 **Vous arrivez sur le projet ?** → [guide-relecture-externe.md](guide-relecture-externe.md)
 (parcours développeur et parcours sécurité, ~15 min chacun), puis
@@ -37,7 +48,6 @@
 | [checklist-fonctionnalites-site.md](checklist-fonctionnalites-site.md) | Inventaire exhaustif des fonctionnalités, écran par écran |
 | [codage-terminologique-assiste.md](codage-terminologique-assiste.md) | Diagnostic écrit en langage clinique, codé en CIM-11 en arrière-plan : architecture LLM + référentiel, statuts, confiance, confidentialité |
 | [calibration-codage-terminologique-2026-10-01.md](calibration-codage-terminologique-2026-10-01.md) | 🗄️ Preuve datée : calibrage des seuils du codage assisté sur 92 diagnostics fictifs annotés |
-| [calibration-codage-terminologique-2026-10-01-deepseek.md](calibration-codage-terminologique-2026-10-01-deepseek.md) | 🗄️ Preuve datée : rejeu du calibrage avec les sorties réelles de `deepseek-flash` (non qualifié, seuils inchangés) |
 | [calibration-codage-terminologique-2026-10-01-deepseek-v4-pro.md](calibration-codage-terminologique-2026-10-01-deepseek-v4-pro.md) | 🗄️ Preuve datée : rejeu du calibrage avec `deepseek-v4-pro`, modèle de production (non qualifié, trop lent pour 8 s, seuils inchangés) |
 | [transfert-jeu-de-variables.md](transfert-jeu-de-variables.md) | Exporter un jeu de variables dans un fichier et le réimporter dans un autre compte ou une autre instance |
 | [formulaires-de-saisie.md](formulaires-de-saisie.md) | Formulaires courts (« Saisie rapide », « Sortie »…) sur les variables d'une base, alimentant la même fiche |
@@ -77,8 +87,7 @@
 | [controles-github.md](controles-github.md) | Protections GitHub réellement actives, vérifiées en lecture seule |
 | [supervision.md](supervision.md) | Supervision et alertes d'exploitation |
 | [continuite.md](continuite.md) | Sauvegarde, restauration, reprise |
-| [qa-parcours-site.md](qa-parcours-site.md) · [instructions-agent-qa.md](instructions-agent-qa.md) | Plan de test du site déployé et cadrage de l'agent QA |
-| [plan-test-preuves-2026-08-19.md](plan-test-preuves-2026-08-19.md) | Plan de test des lots livrés (L14, corbeille, D9/D12, L20-L25, L27-L33, L11) en attente de preuve de fonctionnement sur le site déployé |
+| [qa-parcours-site.md](qa-parcours-site.md) | Plan de test du site déployé |
 | [guide-test-collecte-diagnostique.md](guide-test-collecte-diagnostique.md) | 🟢 Guide de test manuel des lots **L51 à L56** (blocs cliniques, visibilité de bloc, projection d'export, configuration diagnostique et suivi des cas non couverts) — preuve navigateur encore à produire |
 | [guide-codage-assiste-mise-en-service.md](guide-codage-assiste-mise-en-service.md) | 🟢 Guide administrateur du **codage CIM-11 assisté** : prérequis serveur, variable de diagnostic dans une base, liste de contrôle et dépannage |
 | [guide-test-groupes-repetables.md](guide-test-groupes-repetables.md) | 🟢 Guide de test manuel des lots **L66 à L71** (déclaration d’un bloc répétable, saisie en tableau, occurrences tamponnées à la création, applicabilité et complétude, export, hors-ligne) — preuve navigateur encore à produire |
@@ -89,9 +98,6 @@
 | Document | Nature | Contenu |
 |---|---|---|
 | [etat-actuel-2026-09-16.md](etat-actuel-2026-09-16.md) | 🟢 **référence d'état de source** | État du checkout, limites de preuve et renvois vers les validations locales ou de cible |
-| [etat-actuel-2026-08-01.md](etat-actuel-2026-08-01.md) | 🗄️ | Relevé historique du 1er août, remplacé comme référence vivante |
-| [readiness-production-2026-07-19.md](readiness-production-2026-07-19.md) | 🗄️ | Audit de readiness niveau 4 (mis à jour le 2026-08-01) |
-| [exception-audit-dependances-staging-2026-07-26.md](exception-audit-dependances-staging-2026-07-26.md) | 🗄️ | Exception React Router — **clôturée** |
 
 > ⚠️ Le périmètre autorisé reste **données fictives uniquement**. La cible technique nommée
 > `production` est un environnement persistant de tests internes : ni usage clinique, ni
@@ -104,18 +110,14 @@
 | [feuille-route-developpement-post-readiness.md](feuille-route-developpement-post-readiness.md) | Reprise du développement malgré les gates de production |
 | [feuille-route-offline-saisie.md](feuille-route-offline-saisie.md) | **O0–O5 implémentés localement le 2026-08-23** : création patient/rencontre *intake-only* et synchronisation idempotente ; preuve navigateur O6 exécutée en local le 2026-12-16 ; preuve staging et activation O7 encore ouvertes |
 | [o6-preuve-hors-ligne.md](o6-preuve-hors-ligne.md) | Preuve navigateur O6 en local (3 tests verts 3/3), limites et défauts corrigés |
-| [suivi-execution-feuille-route.md](suivi-execution-feuille-route.md) | Journal d'exécution de cette feuille de route |
 | [lots-paralleles.md](lots-paralleles.md) | Découpage des chantiers en lots parallélisables |
-| [prompts-lots.md](prompts-lots.md) · [prompt-execution-autonome-feuille-route.md](prompt-execution-autonome-feuille-route.md) | Prompts de travail prêts à l'emploi (outillage interne) |
 | [l61-liste-patients-recherche-tri-identite.md](l61-liste-patients-recherche-tri-identite.md) | **Plan révisé par le code le 2026-09-13** — socle colonnes/recherche code/tri technique et recherche nominative contrôlée sont présents localement ; le tri clinique et la preuve navigateur/cible restent distincts |
 | [chantiers-interactions-comptes.md](chantiers-interactions-comptes.md) | Problèmes ouverts sur les interactions entre comptes, options écartées comprises |
 | [chantiers-export-analyse.md](chantiers-export-analyse.md) | 🟢 **L45 à L49 livrés** (2026-08-28, choix du profil dans l'interface le 2026-09-01) — export directement exploitable dans Excel, R, SPSS ou Stata ; **L50** différé |
 | [idees-post-readiness.md](idees-post-readiness.md) | File d'attente produit tenue à jour |
 | [idees-fonctionnalites-futures.md](idees-fonctionnalites-futures.md) | Réserve d'idées UX — rien n'y est engagé |
 | [spec-experience-utilisateur.md](spec-experience-utilisateur.md) · [suivi-correctifs-ux.md](suivi-correctifs-ux.md) | **Spécification + état d'implémentation** — UX-0 à UX-16 : le premier document conserve les contrats et critères ; le second recense les livraisons/validations locales, notamment brouillons de travail, recherche nominative contrôlée, éditeur et rubriques communes, sans les confondre avec une preuve déployée |
-| [design/editeur-registre/](design/editeur-registre/) | 🗄️ Maquette et transmission archivées de l'éditeur ; consulter le suivi UX et le checkout pour l'état courant |
 | [spec-evolution-formulaire.md](spec-evolution-formulaire.md) | **Contrat E0 documenté le 2026-09-16 ; E1/E2 implémentés localement et non déployés** — états de préparation, révision/empreinte, compatibilité et provenance, application atomique, classification additive/sémantique, règle d’isolation A/B, erreurs structurées, dispense propriétaire bornée et purge par code |
-| [lots-evolution-formulaire.md](lots-evolution-formulaire.md) | **E0 documenté le 2026-09-16 ; E1/E2 contrôlés localement, E3 à E7 à réaliser** — contrats, préparations, application atomique, dossiers compatibles, éditeur, complétion, exports/historique et validation ; justification propriétaire sans élargissement des droits, accès identité et suppression de base séparés ; dépendances, critères, suivi et prompt de reprise |
 | [spec-formulaire-papier.md](spec-formulaire-papier.md) | **Spécifiée le 2026-09-14, non implémentée** — formulaire vierge A4, placement compact par blocs/sections/sous-sections et type de variable, profils de densité, pagination et réglages papier |
 | [lots-formulaire-papier.md](lots-formulaire-papier.md) | **PAP-0 mesuré le 2026-09-18 ; PAP-1 à PAP-5 à réaliser** — mesure de baseline, modèle de placement, prévisualisation/PDF, persistance éventuelle, réglages éditeur et validation étudiante ; PAP-5 conditionnel aux groupes répétables |
 | [spec-dossier-papier-vers-fiche.md](spec-dossier-papier-vers-fiche.md) | 📋 **Proposée le 2026-12-14, non implémentée, non arbitrée** — photo d'un formulaire imprimé ou d'un dossier d'archive → fiche pré-remplie que le curateur vérifie ; masquage de l'identité sans IA en v1, banc d'essai fictif et seuils avant tout développement, lots NUM-0 à NUM-4 |
@@ -126,14 +128,11 @@
 | [spec-variables-multivaluees.md](spec-variables-multivaluees.md) | 🟢 **Implémentée** (L20 à L25, 2026-08-18) — listes de diagnostics : saisie, export, cohortes, hors-ligne. Son **§12 seul** reste une cible non implémentée, close le 2026-08-19 |
 | [spec-blocs-pathologies.md](spec-blocs-pathologies.md) | 📋 **Revue le 2026-09-05, partiellement implémentée** — **L51** ([l51-contains-any.md](l51-contains-any.md)), **L54**, **L52** et **L53** ([l53-projection-export.md](l53-projection-export.md)) implémentés et non déployés — blocs cliniques conditionnels dans une base de même gouvernance, tronc commun pour les variables partagées, sections à deux niveaux et projection d’export sûre pour les formules |
 | [spec-collecte-diagnostique.md](spec-collecte-diagnostique.md) | 📋 **Partiellement implémentée, revue le 2026-09-05** — **L55** ([l55-configuration-diagnostique.md](l55-configuration-diagnostique.md)) et **L56** ([l56-parcours-et-suivi.md](l56-parcours-et-suivi.md)) implémentés et non déployés : diagnostic pilote versionné et couverture, puis socle enregistrable sans bloc et file des cas non couverts réservée au médecin propriétaire. La preuve navigateur de L56 manque encore ; reprise/notifications en cadrage différé L57 |
-| [l56-feuille-de-route.md](l56-feuille-de-route.md) | Support de réalisation et preuves locales de L56 ; ne vaut pas preuve navigateur ou cible |
 | [spec-blocs-reutilisables.md](spec-blocs-reutilisables.md) | **L58, L59 et L60 implémentés localement, non déployés** — import serveur d'un bloc par copie, catalogue/aperçu et reconnexion sûre de la règle d'activation ; contrôles locaux détaillés dans la fiche |
 | [spec-groupes-repetables.md](spec-groupes-repetables.md) | 📋 **Spécifiée le 2026-09-12, non implémentée** — **L66** à **L71** : plusieurs occurrences portant chacune leurs propres attributs (interventions, lésions, hématomes), projetées sur `encounter` et discriminées par le bloc (`group_section_key`) plutôt que par le type de rencontre ; socle serveur, éditeur, saisie en tableau dans la fiche, export et hors-ligne |
 | [l72-groupe-repetable-sous-section.md](l72-groupe-repetable-sous-section.md) | 📋 **Cadré le 2026-09-20, non implémenté** — **L72** : un groupe répétable déclaré **sous** un bloc de diagnostic, pour hériter de son rang et de sa visibilité ; inventaire des trois ruptures silencieuses (résolution des variables, validation de la règle du bloc, agrégation d’export), sémantique du retrait, découpage L72a→e et contournement disponible sans le lot |
 | [spec-entetes-options-declenchantes.md](spec-entetes-options-declenchantes.md) | **Spécifiée et arbitrée le 2026-10-06, implémentée localement, non déployée** — **L75** : variables dépendantes d'une liste multiple regroupées sous l'option qui les déclenche, en-têtes déduits des règles d'affichage existantes ; présentation seule, sans migration (`src/domain/optionGroups.ts`, `SectionedFields`) |
 | [l74-contexte-patient-occurrences.md](l74-contexte-patient-occurrences.md) | 📋 **Cadré et arbitré le 2026-10-06, non implémenté** — **L74** : une variable permanente commande l'**affichage** d'une variable d'occurrence de groupe répétable (occurrences seules, affichage seulement) ; contexte patient limité au calcul de visibilité, effacement déclaré au retrait du pilote, refus à l'écriture des règles sans effet, découpage L74a→e |
-| [brief-audit-prochain.md](brief-audit-prochain.md) | Cadrage du prochain audit |
-| [strategie-produit-post-mvp.md](strategie-produit-post-mvp.md) · [-claude.md](strategie-produit-post-mvp-claude.md) · [-synthese.md](strategie-produit-post-mvp-synthese.md) | 🗄️ Études de marché datées (juillet) + synthèse d'arbitrage |
 
 ## 7. Preuves datées 🗄️
 
@@ -141,14 +140,6 @@
 
 | Document | Date | Objet |
 |---|---|---|
-| [audits/audit-technique-complet-2026-08-18.md](audits/audit-technique-complet-2026-08-18.md) | 2026-08-18 | **Audit le plus récent** — 8,8/10 ; 1 constat critique (P0, antivirus `paused` en production) et 1 élevé (P1, brouillons cliniques en clair) ; correctifs découpés en lots L38-L44 dans [`lots-paralleles.md`](lots-paralleles.md) |
-| [audits/audit-technique-complet-2026-08-09.md](audits/audit-technique-complet-2026-08-09.md) | 2026-08-09 | Audit précédent — ≈8,8/10, aucun constat critique ou élevé à cette date |
-| [audits/audit-technique-complet-2026-07-26.md](audits/audit-technique-complet-2026-07-26.md) | 2026-07-26 | Audit antérieur (référence de comparaison) |
-| [audit-complet-2026-07-10.md](audit-complet-2026-07-10.md) | 2026-07-10 | Rapport d'audit consolidé |
-| [audit-multiagents-2026-07-10.md](audit-multiagents-2026-07-10.md) | 2026-07-10 | Audit multi-agents |
-| [validation-staging-lot-13-2026-07-12.md](validation-staging-lot-13-2026-07-12.md) · [-13.md](validation-staging-lot-13-2026-07-13.md) | 2026-07 | Validations de staging du lot 13 |
-| [validation-restauration-staging-2026-07-14.md](validation-restauration-staging-2026-07-14.md) | 2026-07-14 | Validation de restauration |
-| [exercice-reprise-staging-2026-07-23.md](exercice-reprise-staging-2026-07-23.md) · [-26.md](exercice-reprise-staging-2026-07-26.md) | 2026-07 | Exercices sauvegarde / restauration / reprise |
 | [decision-rpo-rto-staging-2026-07-25.md](decision-rpo-rto-staging-2026-07-25.md) | 2026-07-25 | Décision de continuité (RPO/RTO) |
 | [decision-environnement-production-tests-2026-07-29.md](decision-environnement-production-tests-2026-07-29.md) | 2026-07-29 | Décision sur l'environnement `production` persistant |
 | [decision-pause-inspection-2026-08-12.md](decision-pause-inspection-2026-08-12.md) | 2026-08-12 | Décision de mise en pause du parcours antivirus (ClamAV non requis) |

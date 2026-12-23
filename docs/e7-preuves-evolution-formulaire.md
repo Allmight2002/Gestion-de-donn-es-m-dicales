@@ -1,6 +1,6 @@
 # E7 — Dossier de preuves de l’évolution du formulaire
 
-Ce dossier répond au lot [E7](lots-evolution-formulaire.md#e7) : chaque critère du
+Ce dossier répond au lot E7 : chaque critère du
 [§10 de la spécification](spec-evolution-formulaire.md#10-critères-dacceptation) reçoit une preuve,
 un résultat et, le cas échéant, une limite. Il distingue ce qui est **validé localement** (moteur
 serveur réel sur PostgreSQL embarqué, écrans réels sous jsdom, Edge Functions sous Deno) de ce

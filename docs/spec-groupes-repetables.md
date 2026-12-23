@@ -55,15 +55,15 @@ date, son identité, son cycle de vie et ses garanties : **`encounter`**.
 
 | Mécanisme | Où | Ce qu'il apporte déjà |
 |---|---|---|
-| Table `encounter` | [tables.sql:166](../supabase/migrations/20260616090200_tables.sql:166) | Plusieurs lignes par patient, `data` JSONB propre, aucune contrainte d'unicité sur `(patient_id, encounter_type)` |
+| Table `encounter` | tables.sql:166 | Plusieurs lignes par patient, `data` JSONB propre, aucune contrainte d'unicité sur `(patient_id, encounter_type)` |
 | Écriture RPC exclusive | `create_encounter`, `update_encounter` | RLS, autorisation serveur, journal des corrections |
-| Verrou optimiste | [20260616092200:16](../supabase/migrations/20260616092200_encounter_optimistic_lock.sql:16) | `p_expected_updated_at`, conflit structuré par ligne |
+| Verrou optimiste | 20260616092200:16 | `p_expected_updated_at`, conflit structuré par ligne |
 | Suppression douce motivée | `soft_delete_encounter` | Corbeille, motif, restauration |
 | Validation des valeurs | `assert_data_valid`, `assert_no_unknown_fields` | Types stricts, aucune clé hors dictionnaire |
 | Bloc et sous-section | [20260905143319](../supabase/migrations/20260905143319_template_section_hierarchy.sql) | Le bloc racine est déjà l'unité de sens du formulaire |
 | Variables d'un bloc | `template_section_field_keys` | Rend les clés d'un bloc racine, sous-sections comprises |
-| Projection d'export par bloc | [ExportPanel.tsx:60](../src/screens/member/ExportPanel.tsx:60) | Le bloc est déjà une unité de colonnes à l'export |
-| Rejeu hors-ligne ordonné | [20260822000000:219](../supabase/migrations/20260822000000_offline_intake_idempotency.sql:219) | Création patient puis rencontres, empreinte serveur, idempotence |
+| Projection d'export par bloc | ExportPanel.tsx:60 | Le bloc est déjà une unité de colonnes à l'export |
+| Rejeu hors-ligne ordonné | 20260822000000:219 | Création patient puis rencontres, empreinte serveur, idempotence |
 
 **Rien de tout cela n'est à réécrire.** Ce que le produit ne sait pas faire, c'est exactement
 une chose : dire, pour une ligne de rencontre, **à quel groupe de variables elle appartient**.
@@ -79,7 +79,7 @@ bloc, et non une nouvelle forme de stockage.
 |---|---|---|---|
 | 1 | Tableau d'objets dans `patient.data` | **Écartée** | `assert_data_valid` est strict par type et n'admet que scalaires, tableau de textes et tableau de `{code,label}` ([20260616095800](../supabase/migrations/20260616095800_strict_json_scalar_types.sql)). Reprendre validation, complétude, export, cohortes, import et hors-ligne : le chantier que [`lots-paralleles.md`](lots-paralleles.md) chiffre « de la taille de L20 à L26 réunis » |
 | 2 | Nouvelle table d'occurrences | **Écartée** | Duplique RLS, RPC, verrou, corbeille, audit et rejeu hors-ligne déjà portés par `encounter`, sans rien apporter que `encounter` n'ait |
-| 3 | Un `encounter_type` par groupe | **Écartée** | L'enum ne porte que 4 valeurs ([tables.sql:170](../supabase/migrations/20260616090200_tables.sql:170)). Plafond à 4 groupes, libellés faux dans l'export, et le type ferait un travail qui revient au bloc |
+| 3 | Un `encounter_type` par groupe | **Écartée** | L'enum ne porte que 4 valeurs (tables.sql:170). Plafond à 4 groupes, libellés faux dans l'export, et le type ferait un travail qui revient au bloc |
 | 4 | Table de types d'occurrence par base | **Différée** | Transforme une contrainte `check` en référence, touche `template_field.encounter_types`, la complétude, l'export et l'instantané hors-ligne. Plus lourd que l'option 5 pour le même résultat |
 | 5 | **Colonne de groupe sur `encounter`, discriminée par le bloc** | **Retenue** | Le nombre de blocs n'est pas borné ; le bloc est déjà l'unité de sens. Une colonne, deux fonctions, un paramètre de RPC |
 | 6 | Variables numérotées bornées | **Conservée comme repli** | Reste le bon choix quand l'unité d'analyse est le patient et non l'occurrence (§3.3) |
@@ -89,9 +89,9 @@ bloc, et non une nouvelle forme de stockage.
 `encounter_type` n'est pas une étiquette : c'est la clé qui sélectionne le jeu de variables
 applicable, via `template_field.encounter_types`. Deux fonctions serveur en dépendent
 littéralement — `missing_required_fields`
-([20260820120000:379](../supabase/migrations/20260820120000_template_field_formula.sql:379)) et
+(20260820120000:379) et
 `base_completeness_stats`
-([20260820120000:424](../supabase/migrations/20260820120000_template_field_formula.sql:424)).
+(20260820120000:424).
 
 Mettre plusieurs groupes sous un même type ferait donc réclamer, sur chaque ligne, les
 variables requises de tous les groupes, et calculerait la complétude d'une variable de lésion
@@ -130,20 +130,20 @@ alter table public.template_section
 ```
 
 Trois gardes accompagnent la colonne, portées par `guard_template_section_write`
-([20260905143319:13](../supabase/migrations/20260905143319_template_section_hierarchy.sql:13)) :
+(20260905143319:13) :
 
 1. **Toutes les variables d'un bloc répétable sont en portée `encounter`.** Une variable de
    portée `patient` dans un bloc répétable est refusée, à l'insertion comme au déplacement.
 2. **Un bloc répétable n'accepte pas de sous-section** en v1 — une sous-section deviendrait un
    groupe de colonnes dans le tableau, présentation non spécifiée ici.
 3. **`is_repeatable` ne change plus dès que la version est utilisée**
-   (`template_version_in_use`, [20260616093100:56](../supabase/migrations/20260616093100_template_rule_versioning.sql:56)) :
+   (`template_version_in_use`, 20260616093100:56) :
    basculer un bloc ordinaire en bloc répétable après saisie changerait le sens des lignes
    déjà écrites.
 
 **Recopie de version.** `copy_template_fields` recopie les sections avec une **liste de
 colonnes explicite**
-([20260905143319:161](../supabase/migrations/20260905143319_template_section_hierarchy.sql:161)).
+(20260905143319:161).
 Oublier `is_repeatable` ferait perdre silencieusement le caractère répétable à la version
 suivante. C'est le piège que la centralisation de L58 signalait déjà ; il est ici rappelé
 comme critère d'acceptation.
@@ -209,7 +209,7 @@ pas l'être.
   `update_encounter`. Sur une date nulle, `age_value` et `age_unit` valent `null` — l'âge à
   l'occurrence n'a pas de sens pour une lésion.
 - `exportContract.ts` porte `encounter_date`, `age_value` et `age_unit` dans `ENCOUNTER_META`
-  ([exportContract.ts:1176](../supabase/functions/generate-export/exportContract.ts:1176)) :
+  (exportContract.ts:1176) :
   ces colonnes sortent vides pour une occurrence non datée, ce qui est l'information juste.
 - Toute lecture qui trie ou filtre sur `encounter_date` doit traiter le `null` explicitement.
 
@@ -288,13 +288,13 @@ les manquer ne casse rien visiblement : ça rend un verdict faux.
 
 | Fonction | Où | Ce qu'elle devient |
 |---|---|---|
-| `assert_required_complete(p_version, p_scope, p_data, p_encounter_type)` | [20260819103000:88](../supabase/migrations/20260819103000_export_completeness_filter.sql:88) | Gagne le paramètre de groupe et le relaie. C'est elle que `create_encounter` et `update_encounter` appellent au passage en `complete` : sans elle, enregistrer une occurrence complète réclamerait les variables requises des autres groupes |
-| `export_incomplete_records(p_cohort_id)` | [20260819103000:139](../supabase/migrations/20260819103000_export_completeness_filter.sql:139) | Passe `e.group_section_key` en plus de `e.encounter_type`. Sans ce relais, **toute** occurrence de groupe serait comptée incomplète et le filtre d'export deviendrait inexploitable |
+| `assert_required_complete(p_version, p_scope, p_data, p_encounter_type)` | 20260819103000:88 | Gagne le paramètre de groupe et le relaie. C'est elle que `create_encounter` et `update_encounter` appellent au passage en `complete` : sans elle, enregistrer une occurrence complète réclamerait les variables requises des autres groupes |
+| `export_incomplete_records(p_cohort_id)` | 20260819103000:139 | Passe `e.group_section_key` en plus de `e.encounter_type`. Sans ce relais, **toute** occurrence de groupe serait comptée incomplète et le filtre d'export deviendrait inexploitable |
 
 ### 6.3 RPC
 
 **`create_encounter`** gagne `p_group_section_key text default null`, en dernière position
-après `p_age_unit` ([20260817120000:131](../supabase/migrations/20260817120000_required_complete_at_complete.sql:131)).
+après `p_age_unit` (20260817120000:131).
 Un paramètre à valeur par défaut préserve les clients non rafraîchis. La fonction :
 
 1. refuse un `group_section_key` qui ne désigne pas un bloc racine répétable de la version ;
@@ -329,7 +329,7 @@ Aucun message ne nomme une valeur clinique.
 ### 6.5 Règles de visibilité
 
 Une règle `then.section` exige que le bloc et son pilote appartiennent à la même fiche
-([20260905160000:314](../supabase/migrations/20260905160000_block_visibility.sql:314)). Un
+(20260905160000:314). Un
 pilote de portée `patient` ne peut donc pas commander un bloc répétable, dont les variables
 sont toutes de portée `encounter`.
 
@@ -470,7 +470,7 @@ file de complétion, et `missing_required_fields` ne réclame que les variables 
 ## 9. L70 — Export
 
 1. **`group_section_key` rejoint `ENCOUNTER_META`**
-   ([exportContract.ts:1176](../supabase/functions/generate-export/exportContract.ts:1176)).
+   (exportContract.ts:1176).
    C'est ce qui rend les lignes séparables en analyse, et c'est le discriminant *juste* —
    là où `encounter_type` aurait dit `autre` pour tout le monde.
 2. **Forme une ligne par occurrence** : inchangée, elle donne déjà le format long attendu par

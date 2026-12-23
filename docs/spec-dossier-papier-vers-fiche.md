@@ -160,7 +160,7 @@ Si A ne franchit pas ces seuils, ne pas commencer B.
 
 ## 6. Valider la demande avant de construire
 
-La [synthèse stratégique](strategie-produit-post-mvp-synthese.md) recommande de geler la feuille de
+La synthèse stratégique recommande de geler la feuille de
 route fonctionnelle. Cette spécification
 ne la contourne pas : elle propose une **hypothèse à tester** dans le programme d'entretiens.
 

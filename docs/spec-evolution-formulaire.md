@@ -764,7 +764,7 @@ rencontres, diagnostics couverts et non couverts, variables communes, blocs et s
 
 ## 11. Lots d’implémentation
 
-Le [plan détaillé E0 à E7](lots-evolution-formulaire.md) est la référence d’exécution et de suivi :
+Le plan détaillé E0 à E7 est la référence d’exécution et de suivi :
 surfaces, dépendances, critères de sortie, risques, vérifications et prompt de reprise.
 Les lots **E0 à E3 sont documentés et contrôlés localement** ; E4 à E7 restent à réaliser. Le tableau
 ci-dessous en donne la synthèse.
