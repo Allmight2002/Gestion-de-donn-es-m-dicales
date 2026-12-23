@@ -41,7 +41,6 @@ incident réseau transitoire d'une régression, sans masquer une erreur locale a
 | **Saisie hors-ligne *intake-only*** | préparation du contexte → création patient/rencontre locale → rechargement → rejeu idempotent | `e2e/offline-intake.spec.ts` ; **preuve O6 locale verte 3/3 le 2026-12-16** ([note](o6-preuve-hors-ligne.md)) ; preuve staging encore à faire |
 | **Liste patient** (L61 à L65) | recherche par code et nominative sans trace, révocation du droit d'identité, tri par variable, colonnes après rechargement et sur second appareil, 360 px et clavier seul, vraie coupure réseau | `e2e/patient-list.spec.ts` (tag `@l65`) ; **verte 7/7 en local le 2026-12-17** ([L65 §7](l65-preuves-liste-patients.md#7-parcours-navigateur-2026-12-17)) ; crée trois patients fictifs et les supprime logiquement |
 | **Évolution du formulaire** (E4, E7 critère 13) | préparer une variable, aperçu, impact, « Appliquer » atteignable à la souris et au clavier sur bureau et à 360 px, puis abandon sans écriture | `e2e/form-preparation.spec.ts` (tag `@e7`) ; **verte 2/2 en local le 2026-12-17** ([E7](e7-preuves-evolution-formulaire.md#parcours-navigateur)) |
-| **LOT13 dédié** | révocation dynamique, indisponibilité/reconnexion Supabase, idempotence après réponse perdue, import, retry d'upload, hors-ligne historique et suppression | scénarios présents dans `e2e/lot13-complete.spec.ts`, exécutés seulement par le job staging dédié ; leur présence ne vaut pas preuve actuelle d'un run réussi |
 | **Affichage sur téléphone** | budgets de l'audit UI mobile à 360 px sur 33 écrans (voir ci-dessous) | oui, sur banc local sans serveur (`npm run e2e:mobile`), hors CI de PR |
 
 Les parcours patient et export exercent **réellement l'interface** (aucune RPC n'est appelée pour
@@ -54,17 +53,17 @@ Les scénarios suivants ne font pas partie de la suite navigateur `@critical`. I
 sont des couvertures **complémentaires et distinctes**, pas un substitut au parcours navigateur.
 
 - Parcours patient avancé : conflit de version concurrent, complétion, rencontres, images.
-- Import : un scénario nominal est présent dans LOT13 ; reprise de lot, XLSX, historique et refus
-  d'un export forgé côté client restent hors du socle.
-- Fichiers / upload : LOT13 couvre un upload navigateur avec réponse Storage perdue puis retry
-  idempotent ; les états complets `pending` → accepté/rejeté et la lecture refusée restent à couvrir.
-- Hors-ligne historique : LOT13 couvre instantané, démarrage à froid, outbox, reconnexion,
-  expiration et changement de compte ; il reste hors du socle `@critical`.
+- Import : reprise de lot, XLSX, historique et refus d'un export forgé côté client restent hors du
+  socle.
+- Fichiers / upload : les états complets `pending` → accepté/rejeté et la lecture refusée restent à
+  couvrir.
 - Saisie hors-ligne *intake-only* : le scénario O6 existe, mais exige un preview construit avec
   `VITE_OFFLINE_MODE=demo`, `VITE_OFFLINE_ADMIN_ACK=true`, `VITE_OFFLINE_INTAKE=demo` et des
   fixtures staging ; sa présence dans le dépôt ne vaut pas preuve d'exécution.
-- Révocation dynamique de permissions et changement de compte : scénario LOT13 dédié.
-- API indisponible / dégradée côté navigateur : scénario LOT13 dédié.
+- **Plus couverts en navigateur depuis le retrait de l'essai « lot 13 »** (décembre 2026) :
+  import nominal sur le frontend déployé, réponse Storage perdue puis retry, révocation dynamique
+  de permissions et changement de compte, API indisponible, hors-ligne historique. Le scénario et
+  son job staging restent dans l'historique Git.
 
 ## Garde-fou d'affichage sur téléphone (audit UI mobile, lot 7)
 
@@ -180,19 +179,16 @@ Ce build `demo` ne doit jamais être déployé ni servi hors de la machine local
 Ces scénarios sont volontairement **reportés** pour ne pas introduire de test instable. Leur absence
 n'est pas un succès silencieux : elle est tracée ici.
 
-### Upload navigateur (LOT13 dédié)
+### Upload navigateur
 
-`e2e/lot13-complete.spec.ts` couvre le dépôt d'un fichier fictif dont la réponse Storage est perdue,
-puis le retry du même fichier sans doublon. Ce scénario est réservé au job staging LOT13 et ne
-prouve pas un run récent. Le parcours complet `pending` → accepté/rejeté, lecture refusée puis
-autorisée reste à ajouter ; le préflight API `npm run e2e:staging` couvre une chaîne serveur
-complémentaire, sans remplacer le navigateur.
+Le parcours complet `pending` → accepté/rejeté, lecture refusée puis autorisée, et le retry après
+une réponse Storage perdue ne sont pas couverts en navigateur ; le préflight API
+`npm run e2e:staging` couvre une chaîne serveur complémentaire, sans remplacer le navigateur.
 
-### Révocation dynamique de rôle (LOT13 dédié)
+### Révocation dynamique de rôle
 
-`e2e/lot13-complete.spec.ts` exerce l'absence d'accès, l'octroi, le refresh puis la révocation
-d'un `base_access` croisé. Il reste hors de la suite `@critical` et exige le job staging dédié ; la
-révocation côté serveur est aussi couverte par les tests RLS (`test/access.test.ts`,
+L'octroi, le refresh puis la révocation d'un `base_access` croisé ne sont pas couverts en
+navigateur ; la révocation côté serveur l'est par les tests RLS (`test/access.test.ts`,
 `test/exports.test.ts`).
 
 ## Intégration continue
