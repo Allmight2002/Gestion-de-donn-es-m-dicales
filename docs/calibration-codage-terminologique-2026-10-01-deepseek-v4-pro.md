@@ -1,10 +1,14 @@
 # Calibrage du codage terminologique assisté avec DeepSeek V4 Pro — 1er octobre 2026
 
+> Des enregistrements bruts cités ci-dessous, seul celui de référence
+> (`terminologyCalibration.recorded.deepseek-v4-pro-nothinking-split-2026-10-01.json`) reste dans
+> le dépôt. Les autres ont été retirés en décembre 2026 et sont dans l'historique Git.
+
 > 🗄️ **Preuve datée.** Mesures faites le 1er octobre 2026 avec les sorties **réelles** de
 > `deepseek-v4-pro` (API DeepSeek), le modèle configuré en production
 > (`TERMINOLOGY_LLM_MODEL`). Même jeu fictif (`test/fixtures/terminologyCalibration.ts`, 97 cas),
 > même référentiel, même RPC et même score que le rapport
-> [calibration-codage-terminologique-2026-10-01-deepseek.md](calibration-codage-terminologique-2026-10-01-deepseek.md),
+> calibration-codage-terminologique-2026-10-01-deepseek.md,
 > qui avait mesuré `deepseek-flash` par erreur (modèle par défaut).
 
 **Conclusion.** Avec les seuils en vigueur, V4 Pro pose **un code faux sans confirmation dans

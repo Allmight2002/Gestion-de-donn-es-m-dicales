@@ -1,7 +1,7 @@
 # Découpage des chantiers en lots parallélisables
 
 > **Ajout du 2026-09-14 — évolution du formulaire, spécifiée et à réaliser.**
-> Le [plan E0 à E7](lots-evolution-formulaire.md) détaille la
+> Le plan E0 à E7 détaille la
 > [décision métier](spec-evolution-formulaire.md) : modification dans la même base et complétion
 > des dossiers existants, avec versionnage technique en arrière-plan.
 > Ordre conseillé : **E0 → E1 → E2 → E3 → E4 → E5 → E6 → E7**.
@@ -20,7 +20,7 @@
   pour les lots L20 à L26
   [`spec-variables-multivaluees.md`](spec-variables-multivaluees.md),
   et pour les lots L38 à L44
-  [`audits/audit-technique-complet-2026-08-18.md`](audits/audit-technique-complet-2026-08-18.md)
+  `audits/audit-technique-complet-2026-08-18.md`
 
 > **Révision du 2026-08-10** : trois lots étaient livrés sans être marqués comme tels —
 > **L6** (2026-08-09), **L8** (2026-08-01) et **L9** (2026-08-01). Cinq lots sont ajoutés,
@@ -56,7 +56,7 @@
 > résultat au lieu de la matière première.
 
 > **Révision du 2026-08-20** : sept lots sont ajoutés, **L38 à L44**, issus de
-> [`audits/audit-technique-complet-2026-08-18.md`](audits/audit-technique-complet-2026-08-18.md) —
+> `audits/audit-technique-complet-2026-08-18.md` —
 > les huit priorités de l'audit du 18 août, la priorité 8 (gouvernance, second reviewer humain)
 > restant hors lot car elle n'est pas un changement de code. Ces lots sont menés sur un thread
 > dédié, **en parallèle de L35** : deux chevauchements de fichier ont été identifiés — **L41**
@@ -83,12 +83,12 @@ n'ont aucun rapport.
 > La recherche d'options (UX-11) et la recherche de patients (UX-12) restent deux périmètres.
 
 Les prompts prêts à l'emploi des lots L sont regroupés dans
-[`prompts-lots.md`](prompts-lots.md). Les lots UX restent spécifiés dans le document dédié ;
+`prompts-lots.md`. Les lots UX restent spécifiés dans le document dédié ;
 seul le sous-chantier UX-12 est désormais traduit en prompts L61 à L65. Ce renvoi ne signifie pas
 que les prompts d'exécution ou l'implémentation des autres lots UX existent déjà.
 
 Les prompts des lots **PAP-0 à PAP-5** sont également regroupés dans
-[`prompts-lots.md`](prompts-lots.md), avec leur [plan détaillé](lots-formulaire-papier.md). Ils
+`prompts-lots.md`, avec leur [plan détaillé](lots-formulaire-papier.md). Ils
 restent soumis aux prérequis et collisions indiqués ci-dessus ; leur présence documentaire ne
 constitue pas une preuve d'implémentation.
 
@@ -130,7 +130,7 @@ analytique explicite la justifie.
 > **Révision du 2026-09-17 — évolution fluide du formulaire, contrat E0 documenté et E1 à E3
 > implémentés localement, non déployés.**
 > Huit lots, **E0 à E7**, rendent le versionnage technique secondaire et permettent de compléter
-> les patients et rencontres existants dans la même base. Le [plan détaillé](lots-evolution-formulaire.md)
+> les patients et rencontres existants dans la même base. Le plan détaillé
 > porte les contrats, critères, risques et vérifications. E0 fixe désormais les états de préparation,
 > la révision/empreinte attendue, la classification additive/sémantique, le contexte exportable
 > `not_defined`/`empty`/`not_applicable`, la provenance, les erreurs structurées et le cas A/B ;
@@ -336,7 +336,7 @@ sur le tableau de bord et les vues de base. L'accessibilité mobile (cibles tact
 visible) a été reprise dans un second passage.
 
 > Le prompt qui a produit ce lot a été réécrit avant lancement et est conservé dans
-> [`prompts-lots.md`](prompts-lots.md) : il est plus détaillé que la version d'origine et sert
+> `prompts-lots.md` : il est plus détaillé que la version d'origine et sert
 > de modèle pour les lots transversaux d'interface.
 
 ### L7 — Protections de branche — **livré**
@@ -367,7 +367,7 @@ d'observation, conserve les bases existantes en suivi répété et verrouille to
 la première saisie. En transversal, le formulaire patient est unique et sectionné ; la portée et
 l'ajout de rencontre disparaissent aussi bien de l'interface que des voies serveur. Le SHA a été
 validé en staging puis sur la cible technique production. Détail dans
-[`etat-actuel-2026-08-01.md`](etat-actuel-2026-08-01.md).
+`etat-actuel-2026-08-01.md`.
 
 ### L10 — Comptes de mission — **livré**
 
@@ -685,7 +685,7 @@ saines : elle **répare les orphelines** laissées par les renommages antérieur
 lecture seule, opt-in, transactionnelle par enregistrement, idempotente par construction, tracée
 dans `field_change_log` sous la source `option_key_repair`. Une valeur non rapprochable bloque sa
 fiche et est rapportée. Détail dans
-[`suivi-execution-feuille-route.md`](suivi-execution-feuille-route.md).
+`suivi-execution-feuille-route.md`.
 
 État antérieur, pour mémoire — **défaut consigné** dans
 [`idees-post-readiness.md`](idees-post-readiness.md) §4 : le `select` stockait le **libellé**, pas
@@ -707,7 +707,7 @@ aujourd'hui, et l'ajouter reste additif plus tard.
 Toute base existante conserve ses trois sections, dans leur ordre, avec leurs codes : un client non
 rafraîchi voit exactement ce qu'il voyait. Le filet de `EncounterFields` est préservé et posé aussi
 au niveau des données — une variable dont la section est inconnue reste affichée sous « Autre ».
-Détail dans [`suivi-execution-feuille-route.md`](suivi-execution-feuille-route.md).
+Détail dans `suivi-execution-feuille-route.md`.
 
 **Le constat d'entrée sous-estimait la surface.** Trois sites de production supplémentaires
 portaient la liste en dur, dont `create_template_bundle` (recopie n° 3, dans
@@ -726,7 +726,7 @@ en silence.** L'écran annonce le nombre de valeurs concernées et n'efface qu'�
 abandonner la saisie ne perd donc rien. Une condition non vérifiable vaut « masqué ». L'ordre
 d'évaluation — visibilité d'abord, obligation ensuite — est imposé par la base, et les cycles sont
 refusés à l'enregistrement de la règle. Détail dans
-[`suivi-execution-feuille-route.md`](suivi-execution-feuille-route.md).
+`suivi-execution-feuille-route.md`.
 
 État antérieur, pour mémoire : le moteur savait rendre un champ **obligatoire** sous condition
 (`then.operator = 'required'`, seul opérateur autorisé), comparer deux champs, et distinguer
@@ -748,7 +748,7 @@ PWA installées le lisent encore. Retirer une raison d'une variable en service e
 reste libre), ce qui rend toute fiche ancienne modifiable par construction. `MISSING_CODES` n'est
 plus recopié : `validation.ts` importe la liste du contrat d'export, et un test vérifie l'identité
 de référence. Détail dans
-[`suivi-execution-feuille-route.md`](suivi-execution-feuille-route.md).
+`suivi-execution-feuille-route.md`.
 
 État antérieur, pour mémoire : les trois codes (`non_fait`, `inconnu`, `non_applicable`) étaient **figés en dur** côté serveur,
 identiques pour toutes les variables, et le seul réglage disponible est un booléen les autorisant
@@ -806,7 +806,7 @@ population a été calculée avec le défaut.
 > `20260821120000_template_field_formula_datetime.sql` et
 > `20260821130000_template_field_formula_units.sql` couvrent la grammaire, `datetime` et les
 > unités d'affichage. Le détail de l'implémentation et des contrôles exécutés est consigné dans
-> [`suivi-execution-feuille-route.md`](suivi-execution-feuille-route.md#lot-l35-variables-calculées-arithmétique-définie-par-lutilisateur-2026-08-20).
+> `suivi-execution-feuille-route.md`.
 
 L'utilisateur définit une variable dont la valeur est un calcul sur d'autres variables du même
 gabarit : `duree_sejour = date_sortie − date_entree`, `delta_score = score_j7 − score_j0`. Il
@@ -1007,7 +1007,7 @@ coordonnée accepte aujourd'hui `inspection=paused` quel que soit `target` : une
 `production` peut donc s'exécuter sans verdict antivirus serveur strict sur les fichiers
 téléversés, alors que le mode `paused` a été conçu pour le staging fictif (voir
 [`project-deploiement`](../CLAUDE.md) et le journal B2 de
-[`suivi-execution-feuille-route.md`](suivi-execution-feuille-route.md), qui documente déjà
+`suivi-execution-feuille-route.md`, qui documente déjà
 `paused` comme état exceptionnel, jamais comme réglage de production).
 
 À faire échouer le workflow, pas à corriger en silence : `target=production` et
@@ -1178,7 +1178,7 @@ Le chantier D10 est déjà livré hors de la séquence L1–L50. La migration ad
 gèrent une purge immédiate, explicite et irréversible, avec manifeste Storage, reprise idempotente,
 conservation des preuves d'audit/export et suppression PostgreSQL transactionnelle. Le détail et
 les vérifications sont dans la section D10 du
-[`suivi-execution-feuille-route.md`](suivi-execution-feuille-route.md#lot-d10-purge-définitive-des-bases-de-la-corbeille-2026-08-20).
+`suivi-execution-feuille-route.md`.
 
 ### ~~O0 à O5 — Saisie hors-ligne *intake-only*~~ — **code livré le 2026-08-23**
 
@@ -1227,7 +1227,7 @@ discriminant du type de rencontre vers le bloc.
 ## Complément terrain — L55 à L57
 
 **Non implémenté, révision du 2026-09-05.** [Contrat détaillé](spec-collecte-diagnostique.md)
-et [prompts](prompts-lots.md). L51 inclut désormais les codes terminologiques exacts ; L52
+et prompts. L51 inclut désormais les codes terminologiques exacts ; L52
 confirme les retraits de données après changement diagnostique ; L53 conserve les cas non
 couverts éligibles. L55 configure le pilote et calcule la couverture sans statut redondant.
 L56 livre le parcours et la file sécurisée. L57 cadre ultérieurement la reprise des versions

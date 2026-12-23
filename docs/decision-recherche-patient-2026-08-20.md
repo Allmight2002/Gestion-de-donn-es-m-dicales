@@ -60,7 +60,7 @@ Aucun décidé à ce stade ; à trancher avant implémentation :
   plus tard, faire remonter aussi des résultats patients dans la palette globale ? Non tranché.
 - Détail d'implémentation (RPC dédiée vs paramètre de filtre sur `listPatientsPage`, respect de
   la RLS côté serveur pour l'identité) : non abordé ici, à traiter au moment de l'implémentation
-  en respectant [`meddata-db-safety`](../.claude/skills/meddata-db-safety) si une RPC est créée
+  en respectant `meddata-db-safety` si une RPC est créée
   ou modifiée.
 
 ## Ce qui reste inchangé (hors périmètre de cette décision)

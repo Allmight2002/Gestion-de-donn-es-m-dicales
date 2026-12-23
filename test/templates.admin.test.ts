@@ -136,8 +136,9 @@ describe('possession du gabarit (medecin) + edition des drafts (v3.0)', () => {
     await expect(rowsAs(memberId, ADD_FIELD, [globalVersionId, 'intrus2'])).rejects.toThrow();  // modele global
   });
 
-  test('create_base_from_model copie le modele en gabarit personnel editable', async () => {
-    const base = await rowsAs(memberId, 'select * from public.create_base_from_model($1,$2,$3)', ['Ma base', 'neuro', globalVersionId]);
+  test('create_base_from_model_observation copie le modele en gabarit personnel editable', async () => {
+    const base = await rowsAs(memberId, 'select * from public.create_base_from_model_observation($1,$2,$3,$4)',
+      ['Ma base', 'neuro', globalVersionId, 'longitudinal']);
     expect(base).toHaveLength(1);
     const newVer = base[0].current_template_version_id;
     expect(Number((await db.admin.query('select count(*)::int n from public.template_field where template_version_id=$1', [newVer])).rows[0].n)).toBe(sourceFieldCount);
@@ -145,9 +146,10 @@ describe('possession du gabarit (medecin) + edition des drafts (v3.0)', () => {
     expect(Number((await db.admin.query('select count(*)::int n from public.template_field where template_version_id=$1', [newVer])).rows[0].n)).toBe(sourceFieldCount + 1);
   });
 
-  test('un curateur ne peut pas creer de base via create_base_from_model', async () => {
+  test('un curateur ne peut pas creer de base via create_base_from_model_observation', async () => {
     const curatorId = (await db.admin.query("select id from auth.users where email='curator1@demo.test'")).rows[0].id;
-    await expect(rowsAs(curatorId, 'select * from public.create_base_from_model($1,$2,$3)', ['X', 'y', globalVersionId])).rejects.toThrow(/medecin/i);
+    await expect(rowsAs(curatorId, 'select * from public.create_base_from_model_observation($1,$2,$3,$4)',
+      ['X', 'y', globalVersionId, 'longitudinal'])).rejects.toThrow(/medecin/i);
   });
 });
 

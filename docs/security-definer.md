@@ -2,21 +2,21 @@
 
 La liste normative se trouve dans
 [`supabase/security-definer-allowlist.json`](../supabase/security-definer-allowlist.json). Elle
-rattache chacune des **132** signatures exécutables par le rôle `authenticated` à une justification
-bornée, en huit catégories (décompte vérifié dans le fichier source le 2026-09-16) :
+rattache chacune des **161** signatures exécutables par le rôle `authenticated` à une justification
+bornée, en huit catégories (décompte vérifié dans le fichier source le 2026-12-23) :
 
 | Catégorie | Signatures | Objet |
 |---|---:|---|
-| `authorization-policy-helper` | 34 | Évaluer l'appelant sans récursion de policy (RLS, Storage, RPC gardées) |
-| `clinical-curation-rpc` | 26 | Commandes cliniques et de curation |
-| `template-administration-rpc` | 28 | Administration des jeux de variables |
-| `access-and-base-administration-rpc` | 16 | Administration des accès et des bases |
-| `audited-sensitive-read` | 13 | Lectures sensibles tracées |
+| `authorization-policy-helper` | 37 | Évaluer l'appelant sans récursion de policy (RLS, Storage, RPC gardées) |
+| `clinical-curation-rpc` | 40 | Commandes cliniques et de curation |
+| `template-administration-rpc` | 38 | Administration des jeux de variables |
+| `access-and-base-administration-rpc` | 19 | Administration des accès et des bases |
+| `audited-sensitive-read` | 12 | Lectures sensibles tracées |
 | `import-idempotence-concurrency-rpc` | 9 | Import, idempotence, concurrence |
 | `file-inspection-rpc` | 4 | Inspection des fichiers déposés |
 | `client-error-observability-rpc` | 2 | Remontée bornée des erreurs client |
 
-Les **12** signatures réservées à `service_role` (par exemple `mission_account_lookup`,
+Les **13** signatures réservées à `service_role` (par exemple `finalize_base_purge`,
 `reconcile_mission_profile`) sont **volontairement absentes** de ce décompte : n'y figurent que
 les signatures exécutables par un utilisateur authentifié. Elles ont leur propre section
 `serviceRole` dans l'inventaire.

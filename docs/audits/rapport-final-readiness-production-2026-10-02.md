@@ -10,7 +10,7 @@ L'application a déjà un socle important : séparation des zones de données, R
 
 Ce rapport consolide deux documents conservés intégralement :
 
-- [Audit final de readiness production de juillet, actualisé au 1er août](../readiness-production-2026-07-19.md).
+- Audit final de readiness production de juillet, actualisé au 1er août.
 - [Audit ciblé déploiement et utilisateurs réels du 2 octobre](audit-deploiement-utilisateurs-reels-2026-10-02.md).
 
 ## Pertinence et limites de l'ancien rapport

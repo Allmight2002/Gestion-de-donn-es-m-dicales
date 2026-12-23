@@ -200,7 +200,7 @@ describe('L55 quatre autres voies de copie', () => {
     });
     const fromModel = await db.asUser(alice, async (c) => {
       await client(c);
-      return (await c.query("select (create_base_from_model('L55 modele',null,$1)).current_template_version_id as v", [f.version])).rows[0].v;
+      return (await c.query("select (create_base_from_model_observation('L55 modele',null,$1,'longitudinal')).current_template_version_id as v", [f.version])).rows[0].v;
     });
     const observation = await db.asUser(alice, async (c) => {
       await client(c);
@@ -377,7 +377,7 @@ describe('L55 quatre autres voies de copie', () => {
     });
     const fromModel = await db.asUser(alice, async (c) => {
       await client(c);
-      return (await c.query("select (create_base_from_model('L55 modele',null,$1)).current_template_version_id as v", [f.version])).rows[0].v;
+      return (await c.query("select (create_base_from_model_observation('L55 modele',null,$1,'longitudinal')).current_template_version_id as v", [f.version])).rows[0].v;
     });
     const observation = await db.asUser(alice, async (c) => {
       await client(c);

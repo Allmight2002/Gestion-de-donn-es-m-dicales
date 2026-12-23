@@ -1,2 +1,5 @@
 # Deno's formatter requires LF. Keep Edge sources stable on Windows checkouts.
 supabase/functions/**/*.ts text eol=lf
+# Code tiers copie tel quel et document genere : a ne pas compter comme code du projet.
+supabase/functions/_shared/vendor/** linguist-vendored
+docs/schema-etat-final.md linguist-generated

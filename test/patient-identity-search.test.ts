@@ -24,7 +24,7 @@ const as = (uid: string, sql: string, args: unknown[] = []) =>
   db.asUser(uid, async (c) => (await c.query(sql, args)).rows);
 
 const search = (uid: string, term: string, base = BASE, limit = 20, offset = 0) =>
-  as(uid, 'select * from public.search_patient_ids_by_identity($1,$2,$3,$4)', [base, term, limit, offset]) as
+  as(uid, 'select * from public.search_patient_ids($1,$2,$3,$4)', [base, term, limit, offset]) as
     Promise<Array<{ patient_id: string; total: string }>>;
 
 const codesOf = async (rows: Array<{ patient_id: string }>) => (await db.admin.query(
@@ -167,7 +167,7 @@ describe('UX-12(c) — recherche nominative', () => {
   test('la fonction est fermee aux visiteurs anonymes', async () => {
     const accorde = await db.admin.query(
       "select has_function_privilege('anon', $1, 'execute') as ok",
-      ['public.search_patient_ids_by_identity(uuid,text,int,int)'],
+      ['public.search_patient_ids(uuid,text,int,int)'],
     );
     expect(accorde.rows[0].ok).toBe(false);
     // L'aide de normalisation reste interne : elle n'est exposee a personne.

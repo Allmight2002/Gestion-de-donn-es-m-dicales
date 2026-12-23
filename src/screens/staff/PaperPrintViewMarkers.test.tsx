@@ -38,9 +38,10 @@ describe('formulaire papier avec reperes', () => {
     renderView();
     const dialog = await screen.findByRole('dialog', { name: 'Formulaire papier' });
     expect(document.querySelectorAll('[data-paper-marker]')).toHaveLength(0);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Réglages' }));
     expect(within(dialog).getByLabelText('Type de rencontre')).toBeInTheDocument();
 
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Ajouter les repères de lecture automatique/ }));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Repères pour la photo' }));
     expect(within(dialog).queryByLabelText('Type de rencontre')).toBeNull();
 
     const settings = { scope: 'both' as const, density: 'compact' as const, orientation: 'portrait' as const, locale: 'fr' as const };

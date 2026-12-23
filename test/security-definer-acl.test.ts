@@ -94,9 +94,9 @@ describe('inventaire SECURITY DEFINER', () => {
     // review_paper_entry_proposals et link_paper_entry_reading. Droit de saisie dans la base,
     // personne qui a lu seulement ; le rattachement exige une fiche de cette base creee par elle.
     // +1 service_role : record_paper_entry_reading, seule ecriture de ces propositions.
-    expect(signatures).toHaveLength(164);
-    expect(serviceRoleSignatures).toHaveLength(14);
-    expect(new Set([...signatures, ...serviceRoleSignatures]).size).toBe(178);
+    expect(signatures).toHaveLength(161);
+    expect(serviceRoleSignatures).toHaveLength(13);
+    expect(new Set([...signatures, ...serviceRoleSignatures]).size).toBe(174);
   });
 
   test('interdit anon, refuse les derives et fixe tous les search_path', async () => {

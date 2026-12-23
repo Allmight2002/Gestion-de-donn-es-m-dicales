@@ -62,7 +62,9 @@ const occurrencesOf = (fieldKey: string) => [...document.body.querySelectorAll<H
 async function openPaper() {
   renderPreview();
   await userEvent.click(screen.getByRole('button', { name: 'Imprimer le formulaire' }));
-  return screen.getByRole('dialog', { name: 'Formulaire papier' });
+  const dialog = screen.getByRole('dialog', { name: 'Formulaire papier' });
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Réglages' }));
+  return dialog;
 }
 
 describe('PAP-5 — occurrences des blocs répétables', () => {

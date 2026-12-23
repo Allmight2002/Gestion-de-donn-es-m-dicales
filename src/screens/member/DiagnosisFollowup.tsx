@@ -11,6 +11,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { PageHeader } from '../../components/PageHeader';
 import { SkeletonList } from '../../components/Skeleton';
 import { StatusBadge } from '../../components/StatusBadge';
+import { Pager } from '../../components/Pager';
 
 const PAGE_SIZE = 50;
 type ScopeFilter = '' | 'patient' | 'encounter';
@@ -143,29 +144,7 @@ export function DiagnosisFollowup() {
 
       {/* Une seule page : pas de « 1-1 sur 1 · Précédent · Suivant » inactifs (lot 0). */}
       {(total > PAGE_SIZE || page > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>
-            {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, total)} {t('pager.of')} {total}
-          </span>
-          <span className="inline-flex gap-2">
-            <button
-              type="button"
-              disabled={page === 0}
-              onClick={() => setPage((current) => Math.max(0, current - 1))}
-              className="rounded-md border border-slate-200 px-2 py-1 font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {t('pager.prev')}
-            </button>
-            <button
-              type="button"
-              disabled={(page + 1) * PAGE_SIZE >= total}
-              onClick={() => setPage((current) => current + 1)}
-              className="rounded-md border border-slate-200 px-2 py-1 font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {t('pager.next')}
-            </button>
-          </span>
-        </div>
+        <Pager page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
       )}
 
       {items.length === 0 ? (

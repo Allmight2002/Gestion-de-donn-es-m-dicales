@@ -93,8 +93,8 @@ describe('TemplateVersionEditor', () => {
     // Le sommaire remplace les groupes deplies : chaque section y est atteignable en un clic,
     // avec son compte lisible dans le nom de la commande.
     const sommaire = within(screen.getByRole('navigation', { name: 'Sommaire du formulaire' }));
-    expect(sommaire.getByRole('button', { name: 'Clinique · 1 variable(s)' })).toBeInTheDocument();
-    expect(sommaire.getByRole('button', { name: 'Biologie · 1 variable(s)' })).toBeInTheDocument();
+    expect(sommaire.getByRole('button', { name: 'Clinique · 1 variable' })).toBeInTheDocument();
+    expect(sommaire.getByRole('button', { name: 'Biologie · 1 variable' })).toBeInTheDocument();
     // La zone principale ne montre QUE la section active : ouvrir un grand modele ne commence
     // pas par derouler toutes ses variables.
     const principal = within(document.getElementById('editor-panel-structure') as HTMLElement);
@@ -112,14 +112,14 @@ describe('TemplateVersionEditor', () => {
     expect(principal.getByText('Hémoglobine')).toBeInTheDocument();
     expect(principal.queryByText('Tension artérielle')).not.toBeInTheDocument();
     // UX-14(a) : la portee du filtre se lit en toutes lettres, a cote de l'etat du panneau.
-    expect(screen.getByText('1 variables affichées sur 2')).toBeInTheDocument();
+    expect(screen.getByText('Variables affichées : 1 sur 2')).toBeInTheDocument();
     expect(screen.getByText('Aucune modification')).toBeInTheDocument();
     // Un resultat porte son chemin : on sait dans quelle section il se trouve, meme quand la
     // recherche a quitte le bloc ouvert.
     const trouve = principal.getByText('Hémoglobine').closest('[role="row"]') as HTMLElement;
     expect(within(trouve).getByText('Biologie')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Réinitialiser les filtres' }));
-    expect(screen.getByText('2 variables affichées sur 2')).toBeInTheDocument();
+    expect(screen.getByText('Variables affichées : 2 sur 2')).toBeInTheDocument();
     expect(principal.getByText('Tension artérielle')).toBeInTheDocument();
   });
 
@@ -420,13 +420,13 @@ describe('TemplateVersionEditor — 216 variables / 24 regles (UX-14)', () => {
     await screen.findByRole('heading', { name: 'Registre fictif' });
     // L'ecran s'ouvre sur le PREMIER bloc, pas sur les 216 lignes : on ne traverse pas les
     // variables des sections precedentes pour atteindre celles qu'on vient voir.
-    expect(screen.getByText('18 variables affichées sur 216')).toBeInTheDocument();
+    expect(screen.getByText('Variables affichées : 18 sur 216')).toBeInTheDocument();
     expect(structure().getByText('Variable 1')).toBeInTheDocument();
     expect(structure().queryByText(LAST_FIELD_LABEL)).not.toBeInTheDocument();
 
     // La recherche porte sur TOUT le modele, y compris les blocs fermes.
     fireEvent.change(searchVariables(), { target: { value: 'Glasgow tardif' } });
-    expect(screen.getByText('1 variables affichées sur 216')).toBeInTheDocument();
+    expect(screen.getByText('Variables affichées : 1 sur 216')).toBeInTheDocument();
 
     openVariable(LAST_FIELD_LABEL);
     expect(within(panel()).getByText(/Variable 1 sur 1 des résultats affichés/)).toBeInTheDocument();
@@ -444,7 +444,7 @@ describe('TemplateVersionEditor — 216 variables / 24 regles (UX-14)', () => {
     expect(await screen.findByText(/ne correspond plus aux filtres affichés/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Voir la variable' }));
     expect(searchVariables()).toHaveValue('');
-    expect(screen.getByText('216 variables affichées sur 216')).toBeInTheDocument();
+    expect(screen.getByText('Variables affichées : 216 sur 216')).toBeInTheDocument();
   });
 
   test('T23 : passer a la variable suivante ne perd pas une edition non enregistree', async () => {
@@ -535,7 +535,7 @@ describe('TemplateVersionEditor — 216 variables / 24 regles (UX-14)', () => {
 
     // Critere 1 : atteindre une section de FIN de modele sans traverser les precedentes.
     const sommaire = within(await screen.findByRole('navigation', { name: 'Sommaire du formulaire' }));
-    const bloc12 = sommaire.getByRole('button', { name: 'Bloc 12 · 18 variable(s)' });
+    const bloc12 = sommaire.getByRole('button', { name: 'Bloc 12 · 18 variables' });
     fireEvent.click(bloc12);
 
     expect(bloc12).toHaveAttribute('aria-current', 'page');

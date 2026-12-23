@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { ChevronDown, MoreHorizontal, Plus, X } from 'lucide-react';
 import { useI18n, useStableTranslator } from '../../i18n/useI18n';
+import { countKey } from '../../i18n/plural';
 import { useBaseRepository, useEntryFormRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import { EntryFormConflictError, type EntryForm } from '../../data/entryForms';
 import type { TemplateCommonLayout, TemplateField, TemplateSection, ValidationRule } from '../../data/types';
@@ -36,7 +37,7 @@ const EMPTY_DRAFT: Draft = { id: null, rowVersion: 0, name: '', fieldKeys: [], r
  */
 export function BaseEntryForms() {
   const { id: baseId } = useParams();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const tr = useStableTranslator();
   const { toast } = useToast();
   const bases = useBaseRepository();
@@ -301,7 +302,7 @@ export function BaseEntryForms() {
                       {form.name}
                       {form.id === defaultId && <span className="badge ml-2 align-middle">{t('entryform.default_badge')}</span>}
                     </span>
-                    <span className="block whitespace-nowrap text-xs text-slate-500">{t('entryform.count').replace('{n}', String(form.fieldKeys.length))}</span>
+                    <span className="block whitespace-nowrap text-xs text-slate-500">{t(countKey('entryform.count', form.fieldKeys.length, lang)).replace('{n}', String(form.fieldKeys.length))}</span>
                   </button>
                   <Menu
                     triggerLabel={`${t('common.actions')} · ${form.name}`}

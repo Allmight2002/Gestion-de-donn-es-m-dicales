@@ -506,8 +506,8 @@ export function ImportData() {
                   <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,0.75fr)_minmax(0,1.4fr)_auto]">
                     <div className="min-w-0">
                       <span className="block text-xs font-medium uppercase tracking-wide text-slate-400">{t('import.file')}</span>
-                      <span className="block truncate font-mono text-sm text-slate-700" title={header || `(colonne ${index + 1})`}>
-                        {header || <span className="italic text-slate-400">(colonne {index + 1})</span>}
+                      <span className="block truncate font-mono text-sm text-slate-700" title={header || `(${t('import.column_n').replace('{n}', String(index + 1))})`}>
+                        {header || <span className="italic text-slate-400">({t('import.column_n').replace('{n}', String(index + 1))})</span>}
                       </span>
                     </div>
                     <select className="input" value={mapping[index] ?? 'ignore'} onChange={(event) => setCol(index, event.target.value as ImportTarget)}>

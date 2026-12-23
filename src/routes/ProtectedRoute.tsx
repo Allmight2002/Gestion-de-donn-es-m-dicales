@@ -52,6 +52,7 @@ export function ProtectedRoute({
   children: ReactNode;
 }) {
   const { status, profile } = useAuth();
+  const { t } = useI18n();
   const location = useLocation();
 
   if (status === 'loading') return <FullScreenLoading />;
@@ -66,7 +67,7 @@ export function ProtectedRoute({
   if (!profile) {
     return (
       <AppShell>
-        <p className="text-slate-500">Profil indisponible. Veuillez vous reconnecter.</p>
+        <p className="text-slate-500">{t('auth.profile_unavailable')}</p>
       </AppShell>
     );
   }

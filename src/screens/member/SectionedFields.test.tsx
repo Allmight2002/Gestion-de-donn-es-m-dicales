@@ -79,7 +79,7 @@ describe('long form sections and progress', () => {
     expect(screen.getByLabelText('b')).not.toBeVisible();
     await userEvent.click(screen.getByLabelText('Un bloc à la fois'));
     await userEvent.click(screen.getByRole('button', { name: 'Tout replier' }));
-    expect(screen.getByText('1 champs requis renseignés sur 2')).toBeInTheDocument();
+    expect(screen.getByText('1 champ requis renseigné sur 2')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Prochain champ obligatoire manquant' }));
     await waitFor(() => expect(screen.getByLabelText('b')).toHaveFocus());
     await userEvent.click(screen.getByLabelText('Un bloc à la fois'));
@@ -339,7 +339,7 @@ describe('SectionedFields — formulaire compact (audit UI mobile, lot 2)', () =
     expect(screen.getByRole('button', { name: /^Sommaire du formulaire : 1\/2 · / })).toHaveAttribute('aria-haspopup', 'dialog');
     expect(screen.getByText('0/2 requis')).toBeInTheDocument();
     // La phrase complete (spec UX §5.1) reste celle que lit un lecteur d'ecran.
-    expect(screen.getByText('0 champs requis renseignés sur 2')).toHaveClass('sr-only');
+    expect(screen.getByText('0 champ requis renseigné sur 2')).toHaveClass('sr-only');
     expect(screen.getByRole('button', { name: 'Prochain champ obligatoire manquant' })).toBeInTheDocument();
   });
 
@@ -349,7 +349,7 @@ describe('SectionedFields — formulaire compact (audit UI mobile, lot 2)', () =
     const sheet = screen.getByRole('dialog', { name: 'Sommaire du formulaire' });
     const blocks = within(sheet).getAllByRole('listitem').map((item) => within(item).getByRole('button'));
     expect(blocks).toHaveLength(2);
-    expect(blocks[1]).toHaveTextContent('1 requis restant(s)');
+    expect(blocks[1]).toHaveTextContent('1 requis restant');
     expect(within(sheet).getByLabelText('Un bloc à la fois')).toBeChecked();
 
     await userEvent.click(blocks[1]);

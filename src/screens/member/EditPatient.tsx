@@ -6,7 +6,7 @@ import { useAuth } from '../../auth/useAuth';
 import { useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { Encounter, RecordFormContext } from '../../data/patients';
 import { buildCompatiblePatch } from '../../data/patients';
-import { definitionVersionId, fieldsForLocalValidation, isMissingRecordFormContextError, mergeRecordFormFields } from '../../data/recordFormContext';
+import { definitionVersionId, fieldsForLocalValidation, mergeRecordFormFields } from '../../data/recordFormContext';
 import { recordCompletionSummary, stillEmptyKeys } from '../../domain/recordCompletion';
 import type { DiagnosisContext, TemplateCommonLayout, TemplateField, TemplateSection, ValidationRule } from '../../data/types';
 import { validateValues, evaluateRules, hiddenFieldKeys, withoutHiddenValues } from '../../domain/validation';
@@ -130,12 +130,7 @@ export function EditPatient() {
     setReloadRequired(false);
     try {
       const contextPromise = patients.getPatientFormContext
-        ? patients.getPatientFormContext(baseId, patientId).catch((e: unknown) => {
-          // Déploiement progressif : l'absence précise de la RPC conserve le parcours ancien ;
-          // un refus, une erreur réseau ou un contexte invalide restent visibles.
-          if (isMissingRecordFormContextError(e)) return null;
-          throw e;
-        })
+        ? patients.getPatientFormContext(baseId, patientId)
         : Promise.resolve(null);
       const [p, base, context] = await Promise.all([
         patients.getPatient(baseId, patientId),
@@ -402,7 +397,7 @@ export function EditPatient() {
         setReloadRequired(true);
         // Conserver le libellé historique attendu par les corrections et les tests ; les
         // valeurs locales restent dans `values` et ne sont jamais remplacées par l'erreur.
-        setError('Ce patient a ete modifie par une autre personne. Vos changements ne sont pas enregistres : rechargez les donnees avant de recommencer.');
+        setError(t('form.patient_changed_elsewhere'));
       } else if (isRefreshRequiredError(e)) {
         setReloadRequired(true);
         setError(t('form.refresh_required'));

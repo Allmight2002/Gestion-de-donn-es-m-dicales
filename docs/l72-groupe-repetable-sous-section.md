@@ -41,7 +41,7 @@ gradation AO Spine — doit se lire **après `A1`**, à l'intérieur de la logiq
 Aujourd'hui c'est impossible, pour deux raisons distinctes :
 
 1. **L'ordre.** `G1` est nécessairement un bloc racine. `normalize_template_section_order`
-   ([hierarchy:61](../supabase/migrations/20260905143319_template_section_hierarchy.sql:61))
+   (hierarchy:61)
    réattribue un `display_order` global en profondeur d'abord, **groupé par racine**, et tourne à
    la fin de chaque réordonnancement et de chaque déplacement. Un bloc racine ne peut donc jamais
    porter un rang **à l'intérieur** de la grappe d'une autre racine. Les seules positions de `G1`
@@ -62,10 +62,10 @@ Elles se lèvent, et c'est la partie facile du lot.
 
 | # | Garde | Où | Refus |
 |---|---|---|---|
-| G-a | Contrainte de table `template_section_repeatable_root_only` | [L66:5](../supabase/migrations/20260918191752_repeatable_groups.sql:5) | `check (not is_repeatable or parent_section_id is null)` |
-| G-b | `guard_template_section_write` | [L66:36](../supabase/migrations/20260918191752_repeatable_groups.sql:36) | `Un groupe répétable est un bloc racine` |
-| G-c | `create_encounter` et `create_encounter_idempotent` : le groupe doit désigner un bloc **racine** répétable | [L66:131](../supabase/migrations/20260918191752_repeatable_groups.sql:131), [L66:393](../supabase/migrations/20260918191752_repeatable_groups.sql:393) | même message |
-| G-d | `assert_rule_structure` : cible répétable refusée, et symétriquement `is_repeatable` refusé sur un bloc déjà ciblé | [L66:1154](../supabase/migrations/20260918191752_repeatable_groups.sql:1154), [L66:53](../supabase/migrations/20260918191752_repeatable_groups.sql:53) | `Regle d'affichage : un groupe repetable ne peut pas etre la cible d'une regle` |
+| G-a | Contrainte de table `template_section_repeatable_root_only` | L66:5 | `check (not is_repeatable or parent_section_id is null)` |
+| G-b | `guard_template_section_write` | L66:36 | `Un groupe répétable est un bloc racine` |
+| G-c | `create_encounter` et `create_encounter_idempotent` : le groupe doit désigner un bloc **racine** répétable | L66:131, L66:393 | même message |
+| G-d | `assert_rule_structure` : cible répétable refusée, et symétriquement `is_repeatable` refusé sur un bloc déjà ciblé | L66:1154, L66:53 | `Regle d'affichage : un groupe repetable ne peut pas etre la cible d'une regle` |
 
 G-d **reste** en place après L72 : un groupe enfant n'a pas besoin d'être ciblé, il hérite. C'est
 précisément ce qui rend ce lot moins invasif que « autoriser une règle à cibler un groupe ».
@@ -79,15 +79,15 @@ produit qui se tait en mentant.
 #### Rupture 1 — `template_section_field_keys` ne résout **que** les racines
 
 Son CTE `root` porte `and parent_section_id is null`
-([block_visibility:25](../supabase/migrations/20260905160000_block_visibility.sql:25)). Appelée
+(block_visibility:25). Appelée
 avec une clé de **sous-section**, elle rend **zéro ligne**.
 
 Or cette fonction est l'**unique** implémentation de la sémantique d'applicabilité du §5 :
 
 - branche « dans le groupe » de `missing_required_fields`
-  ([L66:186](../supabase/migrations/20260918191752_repeatable_groups.sql:186)) : une occurrence d'un
+  (L66:186) : une occurrence d'un
   groupe en sous-section n'aurait **aucune variable applicable**. Rien ne serait jamais requis ;
-- branche « hors groupe » ([L66:192](../supabase/migrations/20260918191752_repeatable_groups.sql:192)) :
+- branche « hors groupe » (L66:192) :
   l'union des variables des blocs répétables serait vide pour ce groupe, donc ses variables
   seraient **de nouveau réclamées sur une consultation ordinaire** — exactement la régression que
   la seconde branche du §5 existe pour empêcher, et que la spec désigne comme « le test qui manque
@@ -100,7 +100,7 @@ Or cette fonction est l'**unique** implémentation de la sémantique d'applicabi
 Le contrôle de portée d'une règle de bloc parcourt
 `template_section_field_keys(version, 'a')`, qui rend les variables de `A` **plus celles de ses
 sous-sections** (`s.id = r.id or s.parent_section_id = r.id`,
-[block_visibility:35](../supabase/migrations/20260905160000_block_visibility.sql:35)).
+block_visibility:35).
 
 Dès que `G1` devient enfant de `A`, l'ensemble mélange du patient (`A1 A2 A3`) et de la rencontre
 (`G1`, dont toutes les variables sont en portée rencontre par obligation). Le contrôle refuse
@@ -113,19 +113,19 @@ conditionnel ne serait plus créable.
 #### Rupture 3 — à l'export, `blockKey` est la clé de la **racine**
 
 `handler.ts` attribue à une variable de sous-section le `blockKey` de son **parent**
-([handler.ts:782](../supabase/functions/generate-export/handler.ts:782)), et `blockIsRepeatable`
+(handler.ts:782), et `blockIsRepeatable`
 suit la racine. Conséquences si `G1` devient enfant de `A` sans correctif :
 
 - `repeatableBlocksOf` ne trouve **aucun** bloc répétable
-  ([exportContract:224](../supabase/functions/generate-export/exportContract.ts:224)) : plus de
+  (exportContract:224) : plus de
   colonne `nb__<bloc>` ;
 - l'exclusion des occurrences de la ligne patient teste `!field.blockIsRepeatable`
-  ([exportContract:1538](../supabase/functions/generate-export/exportContract.ts:1538)) : les
+  (exportContract:1538) : les
   variables de `G1` **réintègrent** la ligne patient et sont agrégées par `first`/`last` — c'est-à-dire
   **une lésion choisie au hasard**, présentée comme LA lésion du patient. C'est la violation directe
   du critère 7 de la spec ;
 - `mergeExportFields` propage `blockIsRepeatable` par `blockKey`
-  ([exportContract:938](../supabase/functions/generate-export/exportContract.ts:938)) : le drapeau
+  (exportContract:938) : le drapeau
   de `G1` contaminerait `A`.
 
 ## 3. Options examinées
@@ -162,7 +162,7 @@ existant** — à établir par test, pas par lecture.
 ### R2 — L'applicabilité du §5 n'a **rien** à changer
 
 Le code du §5 itère `where s.template_version_id = p_version and s.is_repeatable`, **sans** filtre
-racine ([L66:192](../supabase/migrations/20260918191752_repeatable_groups.sql:192)). Une fois R1
+racine (L66:192). Une fois R1
 posée, les deux branches fonctionnent inchangées, à quelque profondeur que soit le groupe.
 
 C'est le bon signe sur la taille de ce lot : la sémantique normative du §5 était déjà écrite pour
@@ -265,7 +265,7 @@ contient que des variables de rencontre.
 - Rendu du groupe dans le formulaire de rencontre (option 5 du §3).
 - Hors-ligne : **rien à écrire**, mais un test à ajouter. La couche hors-ligne de L71 résout déjà
   le groupe d’une variable en **remontant la hiérarchie** jusqu’à la première section répétable, à
-  quelque profondeur qu’elle soit ([offline.ts:188](../src/data/offline.ts:188)) : un groupe enfant
+  quelque profondeur qu’elle soit (offline.ts:188) : un groupe enfant
   y est traité sans modification. À prouver (test 19 bis), pas à supposer.
 - Reprise des montages existants : un groupe déjà racine **reste** racine. Aucune conversion
   automatique, aucune donnée clinique réécrite.
@@ -315,7 +315,7 @@ contient que des variables de rencontre.
 19 bis. **Hors-ligne, groupe enfant.** Lecture des valeurs d’une occurrence depuis la copie
     locale, correction hors ligne puis rejeu : comportement identique à un groupe racine, **sans
     modification de `offline.ts`**. `repeatableRootByFieldKey` remonte déjà la hiérarchie jusqu’à la
-    première section répétable ([offline.ts:188](../src/data/offline.ts:188)) ; ce test vérifie que
+    première section répétable (offline.ts:188) ; ce test vérifie que
     ce chemin, jamais exercé sur un groupe enfant, l’est correctement.
 
 ### 9.3 Export

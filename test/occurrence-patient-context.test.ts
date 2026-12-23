@@ -273,8 +273,9 @@ describe('test 1 : une version sans règle permanent → groupe rend les mêmes 
               e.template_version_id, 'encounter', e.data, e.encounter_type, e.group_section_key)) as m
              from public.encounter e where e.patient_id = any($1) order by e.id`, [ids.patients])).rows,
         summaries: (await target.admin.query(
-          `select e.id, public.record_completion_summary(
-              e.template_version_id, 'encounter', e.data, e.encounter_type, e.group_section_key) as s
+          `select e.id, public.record_completion_summary_in_context(
+              public.completion_version_context(e.template_version_id),
+              'encounter', e.data, e.encounter_type, e.group_section_key) as s
              from public.encounter e where e.patient_id = any($1) order by e.id`, [ids.patients])).rows,
         contexts,
       });

@@ -23,9 +23,10 @@ import { Checkbox } from '../../components/Checkbox';
 import { useTopBarActions, type TopBarAction } from '../../components/TopBar';
 import { useNarrowViewport } from '../../lib/useNarrowViewport';
 import { FULL_FORM_PARAM, useEntryFormSelection } from './EntryFormPicker';
+import { NewEntryButtons, NewEntryMenu } from './NewEntryMenu';
 import {
   downloadBaseSnapshot, isOfflineEnabled, offlineCache, snapshotMeta, useOnline, MAX_OFFLINE_PATIENTS,
-  type OfflineMeta, type OfflinePatient, type SnapshotSource,
+  type OfflineMeta, type OfflinePatient,
 } from '../../data/offline';
 import {
   discardIntake, downloadIntakeContext, intakeContextCache, isOfflineIntakeEnabled,
@@ -403,19 +404,7 @@ export function BaseHome() {
     }
     setSaving(true);
     try {
-      const src: SnapshotSource = {
-        // §8 : un seul aller-retour (RPC) ; les methodes ci-dessous restent le repli.
-        fetchSnapshot: (bid) => patients.fetchBaseSnapshot(bid),
-        getBase: (bid) =>
-          bases.getBase(bid).then((b) => (b ? { base: { id: b.base.id, name: b.base.name, currentTemplateVersionId: b.base.currentTemplateVersionId } } : null)),
-        listPatients: (bid) => patients.listPatients(bid),
-        listEncounters: (pid) => patients.listEncounters(pid),
-        getFields: (vid) =>
-          getTemplateFields(templates, vid).then((fields) =>
-            fields.map((f) => ({ id: f.id, fieldKey: f.fieldKey, label: f.label, scope: f.scope, type: f.type, displayOrder: f.displayOrder })),
-          ),
-      };
-      setCachedMeta(await downloadBaseSnapshot(id, src));
+      setCachedMeta(await downloadBaseSnapshot(id, { fetchSnapshot: (bid) => patients.fetchBaseSnapshot(bid) }));
       setError(null);
       await shellCheck();
     } catch (e) {
@@ -423,7 +412,7 @@ export function BaseHome() {
     } finally {
       setSaving(false);
     }
-  }, [id, bases, patients, templates, t, shellCheck]);
+  }, [id, patients, t, shellCheck]);
 
   // §5.8 : sur une grande base, l'instantane est un gros bloc -> modale de confirmation (UI-2)
   // avant de le charger ; en dessous du seuil, telechargement direct.
@@ -634,10 +623,10 @@ export function BaseHome() {
                 </Menu>
               </div>
             )}
-            {canCreate && (
-              <button onClick={() => navigate(`/bases/${id}/patients/new/manual`)} className="btn-primary flex-1 sm:flex-none">
-                <Plus size={16} aria-hidden /> {t('patient.new')}
-              </button>
+            {canCreate && id && (
+              // « + » : nouvelle entree a la main, ou des photos de feuilles, une photo par fiche.
+              <NewEntryMenu baseId={id} photos={online} className="relative flex-1 sm:flex-none"
+                triggerClassName="btn-primary w-full" trigger={<><Plus size={16} aria-hidden /> {t('patient.new')}</>} />
             )}
           </div>
         ) : undefined}
@@ -817,11 +806,7 @@ export function BaseHome() {
             <EmptyState
               icon={Users}
               title={searching ? t('patient.no_search_results') : t(canCreate ? 'patient.no_patients' : 'patient.no_patients_readonly')}
-              action={canCreate && !searching ? (
-                <button onClick={() => navigate(`/bases/${id}/patients/new/manual`)} className="btn-primary">
-                  <Plus size={16} aria-hidden /> {t('patient.new')}
-                </button>
-              ) : undefined}
+              action={canCreate && !searching && id ? <NewEntryButtons baseId={id} photos={online} /> : undefined}
             />
           ) : narrow ? (
             // Lot 2 (T4) : une carte par patient sous 768 px — le code, trois valeurs choisies
@@ -906,11 +891,11 @@ export function BaseHome() {
       )}
       {/* Lot 2 (5.4-B) : l'action du quotidien reste sous le pouce. Liste vide : l'etat vide
           porte deja ce bouton, et deux boutons identiques se feraient concurrence. */}
-      {canCreate && rows.length > 0 && (
-        <button type="button" onClick={() => navigate(`/bases/${id}/patients/new/manual`)}
-          className="btn-primary fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-20 rounded-full px-5 shadow-lg lg:hidden">
-          <Plus size={18} aria-hidden /> {t('patient.new')}
-        </button>
+      {canCreate && rows.length > 0 && id && (
+        <NewEntryMenu baseId={id} photos={online}
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-20 lg:hidden"
+          triggerClassName="btn-primary rounded-full px-5 shadow-lg"
+          trigger={<><Plus size={18} aria-hidden /> {t('patient.new')}</>} />
       )}
     </section>
   );

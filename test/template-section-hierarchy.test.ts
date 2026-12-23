@@ -136,7 +136,7 @@ test('all six copying paths preserve parents within target version and preserve 
   const promoted = (await as('select (public.promote_template_to_global($1)).id as id',[f.templateId],admin)).rows[0].id;
   targets.push((await db.admin.query('select id from public.template_version where template_id=$1',[promoted])).rows[0].id);
   targets.push((await as("select (public.create_base_from_model_observation('L54',null,$1,'cross_sectional')).current_template_version_id as id",[f.versionId])).rows[0].id);
-  targets.push((await as("select (public.create_base_from_model('L54 legacy',null,$1)).current_template_version_id as id",[f.versionId])).rows[0].id);
+  targets.push((await as("select (public.create_base_from_model_observation('L54 legacy',null,$1,'longitudinal')).current_template_version_id as id",[f.versionId])).rows[0].id);
   targets.push((await as('select public.create_template_bundle($1,$2) as r',[{name:'L54 copie',sourceVersionId:f.versionId},crypto.randomUUID()])).rows[0].r.versionId);
   for (const v of targets) {
     expect((await tree(v)).map(r=>[r.key,r.parent,r.ord])).toEqual(f.rows.map(r=>[r.key,r.parent,r.ord]));

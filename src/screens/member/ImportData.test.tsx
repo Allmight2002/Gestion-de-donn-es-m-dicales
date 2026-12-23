@@ -280,7 +280,7 @@ describe('ImportData (ecran d import)', () => {
 
     expect(retryChunkSizes).toEqual([1]);
     expect(screen.getByText(/lignes déjà traitées \(reprise\)/i).parentElement).toHaveTextContent('300');
-    expect(screen.getByText(/état serveur/i)).toHaveTextContent(/301 lignes traitées, dont 0 rejetées/i);
+    expect(screen.getByText(/état serveur/i)).toHaveTextContent(/lignes traitées : 301 ; rejetées : 0/i);
     expect(storage.mock.calls.some(([key]) => String(key).startsWith('import-resume:'))).toBe(false);
     storage.mockRestore();
   });

@@ -65,6 +65,8 @@ const printedKeys = () => [...document.body.querySelectorAll<HTMLElement>('.pape
   .filter((cell) => cell.dataset.part === undefined || cell.dataset.part === '1')
   .map((cell) => cell.dataset.fieldKey);
 
+const openSettings = (dialog: HTMLElement) => userEvent.click(within(dialog).getByRole('button', { name: 'Réglages' }));
+
 describe('PAP-2 — formulaire papier', () => {
   let fetchSpy: ReturnType<typeof vi.fn>;
   let printSpy: ReturnType<typeof vi.fn>;
@@ -89,6 +91,7 @@ describe('PAP-2 — formulaire papier', () => {
     renderPreview();
     await userEvent.click(screen.getByRole('button', { name: 'Imprimer le formulaire' }));
     const dialog = screen.getByRole('dialog', { name: 'Formulaire papier' });
+    await openSettings(dialog);
 
     for (const [density, orientation] of [
       ['compact', 'auto'], ['comfortable', 'auto'], ['compact', 'landscape'], ['comfortable', 'portrait'],
@@ -105,7 +108,7 @@ describe('PAP-2 — formulaire papier', () => {
       expect(pages[0].style.width).toBe(`${expected.geometry.widthMm}mm`);
       expect(pages[0].style.height).toBe(`${expected.geometry.heightMm}mm`);
       expect(within(dialog).getByRole('status').textContent)
-        .toBe(`${expected.pages.length} pages A4, ${expected.geometry.orientation === 'landscape' ? 'paysage' : 'portrait'}`);
+        .toBe(`${expected.pages.length} pages`);
     }
     // La regle @page suit l'orientation imprimee : le PDF a la meme taille de page.
     expect(document.body.querySelector('.paper-print-root style')?.textContent).toContain('size: A4 portrait');
@@ -117,8 +120,11 @@ describe('PAP-2 — formulaire papier', () => {
     renderPreview(entry.fields, version);
     await userEvent.click(screen.getByRole('button', { name: 'Imprimer le formulaire' }));
     const dialog = screen.getByRole('dialog', { name: 'Formulaire papier' });
-    expect(within(dialog).getByText(/Le navigateur produit le PDF sur cet appareil/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/échelle 100 %/)).toBeInTheDocument();
+    // Ecran leger : aucun reglage ni mode d'emploi tant qu'on ne les demande pas.
+    expect(within(dialog).queryByRole('combobox')).toBeNull();
+    expect(within(dialog).queryByText(/sans marges ni en-têtes/)).toBeNull();
+    await openSettings(dialog);
+    expect(within(dialog).getByText(/sans marges ni en-têtes/)).toBeInTheDocument();
 
     await userEvent.selectOptions(within(dialog).getByLabelText('Contenu'), 'encounter');
     await userEvent.selectOptions(within(dialog).getByLabelText('Type de rencontre'), 'hospitalisation');
@@ -152,6 +158,7 @@ describe('PAP-2 — formulaire papier', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Imprimer le formulaire' }));
     const dialog = screen.getByRole('dialog', { name: 'Formulaire papier' });
     const cell = () => document.body.querySelector<HTMLElement>(`.paper-print-root [data-field-key="${reserved.fieldKey}"]`);
+    await openSettings(dialog);
     expect(cell()?.textContent).toMatch(/Selon (le type de rencontre|réponse et type de rencontre)/);
     await userEvent.selectOptions(within(dialog).getByLabelText('Type de rencontre'), other);
     expect(cell()).toBeNull();
@@ -171,6 +178,34 @@ describe('PAP-2 — formulaire papier', () => {
     // La condition nomme la question pilote au lieu d'une mention vague.
     expect(cell('complications')?.querySelector('.paper-condition')?.textContent)
       .toBe('Si « Survenue d’au moins une complication » : Oui');
+  });
+
+  test('sur un téléphone, la feuille est réduite pour tenir entière dans la largeur', async () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360);
+    try {
+      renderPreview();
+      await userEvent.click(screen.getByRole('button', { name: 'Imprimer le formulaire' }));
+      const sheetPx = (210 * 96) / 25.4;
+      const holder = document.body.querySelector<HTMLElement>('.paper-sheets')!;
+      expect(holder.style.getPropertyValue('--paper-transform')).toBe(`scale(${360 / sheetPx})`);
+      // Le cadre prend la place reduite ; la feuille garde sa taille A4 pour l'impression.
+      expect(parseFloat(document.body.querySelector<HTMLElement>('.paper-frame')!.style.width)).toBeCloseTo(210 * (360 / sheetPx), 3);
+      expect(sheets()[0].style.width).toBe('210mm');
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  test('Échap referme d’abord les réglages', async () => {
+    renderPreview();
+    await userEvent.click(screen.getByRole('button', { name: 'Imprimer le formulaire' }));
+    const dialog = screen.getByRole('dialog', { name: 'Formulaire papier' });
+    await openSettings(dialog);
+    await userEvent.keyboard('{Escape}');
+    expect(within(dialog).queryByRole('combobox')).toBeNull();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   test('Échap ferme le formulaire papier', async () => {

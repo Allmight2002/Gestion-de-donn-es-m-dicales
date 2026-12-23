@@ -164,30 +164,6 @@ describe('offlineCache (IndexedDB)', () => {
 describe('downloadBaseSnapshot', () => {
   test('agrege base + patients + rencontres + champs et persiste un instantane analytique', async () => {
     const src: SnapshotSource = {
-      getBase: async () => ({ base: { id: 'bD', name: 'Base D', currentTemplateVersionId: 'v9' } }),
-      // le repo en ligne renvoie l'identite -> elle NE DOIT PAS finir dans le cache.
-      listPatients: async () => [
-        { id: 'p1', code: 'D-001', templateVersionId: 'v9', data: { sexe: 'F' }, validationStatus: 'curated', identity: { fullName: 'Secret' } } as never,
-      ],
-      listEncounters: async (pid) => (pid === 'p1'
-        ? [{ id: 'e1', encounterType: 'consultation', encounterDate: '2024-03-01', validationStatus: 'curated', ageValue: 30, ageUnit: 'years', data: { glasgow_score: 15 } }]
-        : []),
-      getFields: async () => [{ id: 'f1', fieldKey: 'sexe', label: 'Sexe', scope: 'patient', type: 'select', displayOrder: 0 }],
-    };
-    const meta = await downloadBaseSnapshot('bD', src); // now=Date.now() -> instantane frais (TTL §5.6)
-    expect(meta).toMatchObject({ baseId: 'bD', baseName: 'Base D', patientCount: 1 });
-
-    const snap = await offlineCache.get('bD');
-    expect(snap?.fields).toHaveLength(1);
-    expect(snap?.patients[0].encounters[0].data).toEqual({ glasgow_score: 15 });
-    expect(JSON.stringify(snap)).not.toContain('Secret'); // identite jamais persistee
-    await offlineCache.remove('bD');
-  });
-
-  test('§8 utilise fetchSnapshot (1 appel) si disponible et NE fait PAS le N+1', async () => {
-    let nPlusOne = 0;
-    const boom = async (): Promise<never> => { throw new Error('chemin de repli : ne doit pas etre appele'); };
-    const src: SnapshotSource = {
       fetchSnapshot: async () => ({
         base: { id: 'bS1', name: 'Base S1', templateVersionId: 'v9' },
         fields: [{ id: 'f1', fieldKey: 'sexe', label: 'Sexe', scope: 'patient', type: 'select', displayOrder: 0 }],
@@ -195,55 +171,34 @@ describe('downloadBaseSnapshot', () => {
         sectionsByVersion: { v9: [{ id: 's-clinique', sectionKey: 'clinique', label: 'Clinique', displayOrder: 0, isRepeatable: false }] },
         patients: [
           {
-            id: 'p1', code: 'S-001', templateVersionId: 'v9', data: { sexe: 'M' }, validationStatus: 'curated',
+            // Une identite glissee dans la reponse NE DOIT PAS finir dans le cache.
+            id: 'p1', code: 'S-001', templateVersionId: 'v9', data: { sexe: 'M' }, validationStatus: 'curated', identity: { fullName: 'Secret' },
             encounters: [{ id: 'e1', encounterType: 'consultation', encounterDate: '2024-03-01', validationStatus: 'curated', ageValue: 30, ageUnit: 'years', data: { glasgow_score: 15 }, updatedAt: null, templateVersionId: 'v9', group_section_key: null }],
-          },
+          } as never,
         ],
       }),
-      getBase: boom,
-      listPatients: boom,
-      listEncounters: async () => { nPlusOne += 1; return []; },
-      getFields: boom,
     };
-    const meta = await downloadBaseSnapshot('bS1', src);
+    const meta = await downloadBaseSnapshot('bS1', src); // now=Date.now() -> instantane frais (TTL §5.6)
     expect(meta).toMatchObject({ baseId: 'bS1', baseName: 'Base S1', patientCount: 1 });
-    expect(nPlusOne).toBe(0); // §8 : aucune requete rencontre-par-patient
     const snap = await offlineCache.get('bS1');
     expect(snap?.fields).toHaveLength(1);
     expect(snap?.patients[0].encounters[0].data).toEqual({ glasgow_score: 15 });
     expect(snap?.patients[0].encounters[0].groupSectionKey).toBeNull();
     expect(snap?.sectionsByVersion?.v9?.[0].isRepeatable).toBe(false);
+    expect(JSON.stringify(snap)).not.toContain('Secret');
     await offlineCache.remove('bS1');
   });
 
-  test('§8 si fetchSnapshot echoue (RPC absente), repli transparent sur le N+1', async () => {
-    let nPlusOne = 0;
-    const src: SnapshotSource = {
-      fetchSnapshot: async () => { throw new Error('function download_base_snapshot does not exist'); },
-      getBase: async () => ({ base: { id: 'bF', name: 'Base F', currentTemplateVersionId: 'v9' } }),
-      listPatients: async () => [{ id: 'p1', code: 'F-001', templateVersionId: 'v9', data: { sexe: 'M' }, validationStatus: 'curated' }],
-      listEncounters: async () => { nPlusOne += 1; return [{ id: 'e1', encounterType: 'consultation', encounterDate: '2024-03-01', validationStatus: 'curated', ageValue: 30, ageUnit: 'years', data: { glasgow_score: 12 } }]; },
-      getFields: async () => [{ id: 'f1', fieldKey: 'sexe', label: 'Sexe', scope: 'patient', type: 'select', displayOrder: 0 }],
-    };
-    const meta = await downloadBaseSnapshot('bF', src);
-    expect(meta).toMatchObject({ baseId: 'bF', patientCount: 1 });
-    expect(nPlusOne).toBe(1); // repli : la voie N+1 a bien ete empruntee
-    expect((await offlineCache.get('bF'))?.patients[0].encounters[0].data).toEqual({ glasgow_score: 12 });
-    await offlineCache.remove('bF');
+  test('une base inaccessible est refusee sans rien persister', async () => {
+    await expect(downloadBaseSnapshot('bX0', { fetchSnapshot: async () => null })).rejects.toThrow(/Base introuvable/);
+    expect(await offlineCache.get('bX0')).toBeNull();
   });
 
-  test('§7.6 une erreur NON « RPC absente » (autorisation/serveur) REMONTE et ne declenche pas le repli', async () => {
-    let nPlusOne = 0;
+  test('§7.6 une erreur serveur REMONTE', async () => {
     const src: SnapshotSource = {
-      // Erreur d'autorisation cote serveur : surtout PAS un repli silencieux qui masquerait l'anomalie.
       fetchSnapshot: async () => { throw Object.assign(new Error('permission denied for function download_base_snapshot'), { code: '42501' }); },
-      getBase: async () => ({ base: { id: 'bE', name: 'Base E', currentTemplateVersionId: 'v9' } }),
-      listPatients: async () => [],
-      listEncounters: async () => { nPlusOne += 1; return []; },
-      getFields: async () => [],
     };
     await expect(downloadBaseSnapshot('bE', src)).rejects.toThrow(/permission denied/i);
-    expect(nPlusOne).toBe(0); // le repli N+1 n'a PAS ete emprunte
   });
 
   test('§5.7 fieldsByVersion + version des rencontres conserves dans le cache', async () => {
@@ -264,7 +219,6 @@ describe('downloadBaseSnapshot', () => {
           encounters: [{ id: 'e1', encounterType: 'consultation', encounterDate: '2024-01-01', validationStatus: 'curated', ageValue: null, ageUnit: null, data: {}, updatedAt: null, templateVersionId: 'v1' }],
         }],
       }),
-      getBase: async () => null, listPatients: async () => [], listEncounters: async () => [], getFields: async () => [],
     };
     await downloadBaseSnapshot('bV', src);
     const snap = await offlineCache.get('bV');

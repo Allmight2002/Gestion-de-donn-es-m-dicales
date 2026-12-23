@@ -83,6 +83,49 @@ export interface SectionGroup<T> {
 }
 
 /**
+ * Ajoute les sections parentes qui ne portent aucune variable elles-mêmes : un descendant
+ * garde ainsi son chemin et son titre.
+ */
+function addAncestorGroups<T, E extends { group: SectionGroup<T> }>(
+  entries: Map<string, E>,
+  hierarchy: ReadonlyMap<string, TemplateSection>,
+  createEntry: (parent: TemplateSection, group: SectionGroup<T>) => E,
+): void {
+  for (const { group } of [...entries.values()]) {
+    let parentKey = group.parentSectionKey ?? null;
+    const visited = new Set<string>();
+    while (parentKey && !visited.has(parentKey)) {
+      visited.add(parentKey);
+      const parent = hierarchy.get(parentKey);
+      if (!parent) break;
+      if (!entries.has(parent.sectionKey)) entries.set(parent.sectionKey, createEntry(parent, {
+        key: parent.sectionKey, label: parent.label,
+        parentSectionKey: parent.parentSectionKey ?? null,
+        isLegacy: isLegacySectionKey(parent.sectionKey), isFallback: false, fields: [],
+      }));
+      parentKey = parent.parentSectionKey ?? null;
+    }
+  }
+}
+
+/** Groupes qui portent une variable, ou un descendant qui en porte ; les autres disparaissent. */
+function entriesWithContent<E extends { group: SectionGroup<unknown> }>(entries: ReadonlyMap<string, E>): E[] {
+  const childrenByParent = new Map<string, string[]>();
+  for (const { group } of entries.values()) if (group.parentSectionKey) {
+    const children = childrenByParent.get(group.parentSectionKey) ?? [];
+    children.push(group.key);
+    childrenByParent.set(group.parentSectionKey, children);
+  }
+  const hasFieldsOrDescendants = (key: string, visited = new Set<string>()): boolean => {
+    if (visited.has(key)) return false;
+    visited.add(key);
+    if (entries.get(key)?.group.fields.length) return true;
+    return (childrenByParent.get(key) ?? []).some((child) => hasFieldsOrDescendants(child, visited));
+  };
+  return [...entries.values()].filter(({ group }) => hasFieldsOrDescendants(group.key));
+}
+
+/**
  * Regroupe des variables par section, dans l'ordre a afficher.
  *
  * L'ordre retenu, par priorite :
@@ -146,42 +189,11 @@ function groupFieldsBySectionLegacy<T extends Pick<TemplateField, 'section' | 's
 
   const hierarchical = [...hierarchy.values()].some((s) => s.parentSectionKey);
   if (hierarchical) {
-    for (const { group } of [...groups.values()]) {
-      let parentKey = group.parentSectionKey ?? null;
-      const visited = new Set<string>();
-      while (parentKey && !visited.has(parentKey)) {
-        visited.add(parentKey);
-        const parent = hierarchy.get(parentKey);
-        if (!parent) break;
-        if (!groups.has(parent.sectionKey)) groups.set(parent.sectionKey, {
-          order: parent.displayOrder, seen: -1,
-          group: {
-            key: parent.sectionKey, label: parent.label,
-            parentSectionKey: parent.parentSectionKey ?? null,
-            isLegacy: isLegacySectionKey(parent.sectionKey), isFallback: false, fields: [],
-          },
-        });
-        parentKey = parent.parentSectionKey ?? null;
-      }
-    }
+    addAncestorGroups<T, { group: SectionGroup<T>; order: number; seen: number }>(
+      groups, hierarchy, (parent, group) => ({ order: parent.displayOrder, seen: -1, group }),
+    );
   }
-  // Une hiérarchie peut créer des groupes intermédiaires uniquement pour porter un descendant.
-  // Ils restent affichables tant qu'un descendant porte une variable visible, afin de conserver
-  // le chemin et le titre de chaque sous-section ; un groupe entièrement masqué disparaît.
-  const childrenByParent = new Map<string, string[]>();
-  for (const { group } of groups.values()) if (group.parentSectionKey) {
-    const children = childrenByParent.get(group.parentSectionKey) ?? [];
-    children.push(group.key);
-    childrenByParent.set(group.parentSectionKey, children);
-  }
-  const hasFieldsOrDescendants = (key: string, visited = new Set<string>()): boolean => {
-    if (visited.has(key)) return false;
-    visited.add(key);
-    const entry = groups.get(key);
-    if (entry?.group.fields.length) return true;
-    return (childrenByParent.get(key) ?? []).some((child) => hasFieldsOrDescendants(child, visited));
-  };
-  const visibleGroups = [...groups.values()].filter(({ group }) => hasFieldsOrDescendants(group.key));
+  const visibleGroups = entriesWithContent(groups);
 
   return visibleGroups
     .sort((a, b) => {
@@ -286,40 +298,9 @@ function groupFieldsByCommonLayout<T extends PresentationField>(
 
   const hierarchical = [...hierarchy.values()].some((section) => section.parentSectionKey);
   if (hierarchical) {
-    for (const { group } of [...entries.values()]) {
-      let parentKey = group.parentSectionKey ?? null;
-      const visited = new Set<string>();
-      while (parentKey && !visited.has(parentKey)) {
-        visited.add(parentKey);
-        const parent = hierarchy.get(parentKey);
-        if (!parent) break;
-        if (!entries.has(parent.sectionKey)) entries.set(parent.sectionKey, {
-          seen: -1,
-          group: {
-            key: parent.sectionKey, label: parent.label,
-            parentSectionKey: parent.parentSectionKey ?? null,
-            isLegacy: isLegacySectionKey(parent.sectionKey), isFallback: false, fields: [],
-          },
-        });
-        parentKey = parent.parentSectionKey ?? null;
-      }
-    }
+    addAncestorGroups<T, Entry>(entries, hierarchy, (_parent, group) => ({ seen: -1, group }));
   }
-
-  const childrenByParent = new Map<string, string[]>();
-  for (const { group } of entries.values()) if (group.parentSectionKey) {
-    const children = childrenByParent.get(group.parentSectionKey) ?? [];
-    children.push(group.key);
-    childrenByParent.set(group.parentSectionKey, children);
-  }
-  const hasFieldsOrDescendants = (key: string, visited = new Set<string>()): boolean => {
-    if (visited.has(key)) return false;
-    visited.add(key);
-    const entry = entries.get(key);
-    if (entry?.group.fields.length) return true;
-    return (childrenByParent.get(key) ?? []).some((child) => hasFieldsOrDescendants(child, visited));
-  };
-  const visible = [...entries.values()].filter(({ group }) => hasFieldsOrDescendants(group.key));
+  const visible = entriesWithContent(entries);
   const rootOf = (key: string): string => {
     let current = hierarchy.get(key);
     const seen = new Set<string>();
