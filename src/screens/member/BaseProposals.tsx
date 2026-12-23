@@ -11,6 +11,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { PageHeader } from '../../components/PageHeader';
 import { SectionCard } from '../../components/SectionCard';
 import { SkeletonList } from '../../components/Skeleton';
+import { Pager } from '../../components/Pager';
 
 type ProposalGroup = {
   fieldKey: string;
@@ -88,29 +89,7 @@ export function BaseProposals() {
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       {total > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>
-            {page * PAGE_SIZE + 1}-{Math.min((page + 1) * PAGE_SIZE, total)} {t('pager.of')} {total}
-          </span>
-          <span className="inline-flex gap-2">
-            <button
-              type="button"
-              disabled={page === 0}
-              onClick={() => setPage((current) => Math.max(0, current - 1))}
-              className="rounded-md border border-slate-200 px-2 py-1 font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {t('pager.prev')}
-            </button>
-            <button
-              type="button"
-              disabled={(page + 1) * PAGE_SIZE >= total}
-              onClick={() => setPage((current) => current + 1)}
-              className="rounded-md border border-slate-200 px-2 py-1 font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {t('pager.next')}
-            </button>
-          </span>
-        </div>
+        <Pager page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
       )}
 
       {groups.length === 0 ? (
