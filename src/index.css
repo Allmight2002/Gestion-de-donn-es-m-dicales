@@ -323,6 +323,23 @@
 .paper-header {
   border-bottom: 0.3mm solid #111;
 }
+/* Case « code patient » (formulaire de plusieurs pages) : le meme code sur chaque page. */
+.paper-code-label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 7pt;
+  color: #111;
+  z-index: 1;
+}
+.paper-code-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 0.3mm solid #111;
+  background: #fff;
+  z-index: 1;
+}
 .paper-header-title {
   overflow: hidden;
   text-overflow: ellipsis;
