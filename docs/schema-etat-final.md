@@ -4,8 +4,8 @@
 > migrations (forward-only) sans avoir à les rejouer de tête. À régénérer après chaque
 > nouvelle migration — `npm run manifest` signale s'il est en retard.
 
-- Dernière migration incluse : `20261222120000_form_context_compact.sql`
-- Tables : 65 · Policies RLS : 80 · Triggers : 154 · Fonctions : 475
+- Dernière migration incluse : `20261223100000_drop_unused_functions.sql`
+- Tables : 65 · Policies RLS : 80 · Triggers : 154 · Fonctions : 469
 
 ## Tables (colonnes, RLS, policies, triggers)
 
@@ -1481,7 +1481,6 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | assert_export_columns_safe | p_template_version_id uuid, p_columns text[] | INVOKER | plpgsql |
 | assert_import_source_without_repeatable_child | p_source_version_id uuid, p_source_section_key text | INVOKER | plpgsql |
 | assert_no_hidden_values | p_version uuid, p_scope text, p_data jsonb | INVOKER | plpgsql |
-| assert_no_unknown_fields | p_version uuid, p_scope text, p_data jsonb | INVOKER | plpgsql |
 | assert_required_complete | p_version uuid, p_scope text, p_data jsonb, p_encounter_type text, p_group_section_key text | INVOKER | plpgsql |
 | assert_rule_batch_access | p_version_id uuid | DEFINER | plpgsql |
 | assert_rule_calculated_operands | p_version_id uuid, p_rule jsonb | INVOKER | plpgsql |
@@ -1534,7 +1533,6 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | context_driven_field_keys | p_version uuid | INVOKER | sql |
 | copy_template_field_rows | p_source_version_id uuid, p_target_version_id uuid, p_force_patient_scope boolean, p_field_keys text[] | INVOKER | sql |
 | copy_template_fields | p_source_version_id uuid, p_target_version_id uuid, p_force_patient_scope boolean | INVOKER | plpgsql |
-| create_base_from_model | p_name text, p_specialty text, p_source_version_id uuid | DEFINER | plpgsql |
 | create_base_from_model_observation | p_name text, p_specialty text, p_source_version_id uuid, p_observation_model text | DEFINER | plpgsql |
 | create_base_invitation | p_base_id uuid, p_invited_email text, p_access_role text, p_can_view_identity boolean, p_can_view_raw_documents boolean, p_can_edit_structured_data boolean, p_can_export_data boolean, p_can_manage_access boolean, p_token_hash text, p_expires_at timestamp with time zone | DEFINER | plpgsql |
 | create_cohort_snapshot | p_base_id uuid, p_name text, p_filter jsonb, p_validated_only boolean | INVOKER | plpgsql |
@@ -1745,8 +1743,6 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | log_sensitive_read | p_action text, p_entity text, p_entity_id uuid, p_base_id uuid | DEFINER | plpgsql |
 | match_terminology_candidates | p_terms text[], p_limit integer | INVOKER | sql |
 | missing_required_fields | p_version uuid, p_scope text, p_data jsonb, p_encounter_type text, p_group_section_key text | INVOKER | plpgsql |
-| mission_account_lookup | p_email text | DEFINER | plpgsql |
-| mission_accounts | p_base_id uuid | DEFINER | plpgsql |
 | mission_accounts_owned | p_base_id uuid | DEFINER | plpgsql |
 | mission_credential_envelope | p_access_id uuid | DEFINER | plpgsql |
 | move_template_section | p_version_id uuid, p_section_id uuid, p_parent_key text | DEFINER | plpgsql |
@@ -1811,7 +1807,6 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | recompute_encounter_age | — | DEFINER | plpgsql |
 | reconcile_mission_profile | p_user_id uuid | DEFINER | plpgsql |
 | record_client_error | p_occurred_at timestamp with time zone, p_name text, p_message text, p_stack text, p_component_stack text, p_context text, p_app_version text, p_severity text | DEFINER | plpgsql |
-| record_completion_summary | p_version uuid, p_scope text, p_data jsonb, p_encounter_type text, p_group_section_key text | INVOKER | sql |
 | record_completion_summary_in_context | p_context jsonb, p_scope text, p_data jsonb, p_encounter_type text, p_group_section_key text | INVOKER | plpgsql |
 | record_paper_entry_reading | p_actor_id uuid, p_base_id uuid, p_template_version_id uuid, p_scope text, p_page integer, p_layout jsonb, p_homography jsonb, p_reprojection_mm numeric, p_provider text, p_model text, p_input_tokens integer, p_output_tokens integer, p_proposals jsonb | DEFINER | plpgsql |
 | record_paper_reading | p_actor_id uuid, p_task_id uuid, p_document_id uuid, p_page integer, p_layout jsonb, p_homography jsonb, p_reprojection_mm numeric, p_provider text, p_model text, p_input_tokens integer, p_output_tokens integer, p_proposals jsonb | DEFINER | plpgsql |
@@ -1869,7 +1864,6 @@ Policies : *(aucune — table fermée aux clients, écrite par RPC/serveur seule
 | save_work_draft | p_id uuid, p_base_id uuid, p_kind text, p_target_id uuid, p_template_version_id uuid, p_entity_revision text, p_expected_revision bigint, p_operation_id uuid, p_payload jsonb | DEFINER | plpgsql |
 | scrub_client_error_text | p_value text, p_max_length integer | INVOKER | plpgsql |
 | search_patient_ids | p_base_id uuid, p_term text, p_limit integer, p_offset integer | DEFINER | plpgsql |
-| search_patient_ids_by_identity | p_base_id uuid, p_term text, p_limit integer, p_offset integer | DEFINER | plpgsql |
 | search_terminology | p_query text, p_limit integer | INVOKER | sql |
 | set_base_inclusion_target | p_base_id uuid, p_target integer, p_target_date date, p_expected_revision bigint | DEFINER | plpgsql |
 | set_base_observation_model | p_base_id uuid, p_observation_model text | DEFINER | plpgsql |

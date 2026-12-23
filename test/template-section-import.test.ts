@@ -682,7 +682,7 @@ test('9.1-9 provenance posee, puis conservee par les six voies de recopie', asyn
   const promoted = (await as('select (public.promote_template_to_global($1)).id as id', [origin.templateId], admin)).rows[0].id;
   targets.push((await db.admin.query('select id from public.template_version where template_id=$1', [promoted])).rows[0].id);
   targets.push((await as("select (public.create_base_from_model_observation('L58 obs',null,$1,'cross_sectional')).current_template_version_id as id", [origin.versionId])).rows[0].id);
-  targets.push((await as("select (public.create_base_from_model('L58 modele',null,$1)).current_template_version_id as id", [origin.versionId])).rows[0].id);
+  targets.push((await as("select (public.create_base_from_model_observation('L58 modele',null,$1,'longitudinal')).current_template_version_id as id", [origin.versionId])).rows[0].id);
   targets.push((await as('select public.create_template_bundle($1,$2) as r', [{ name: 'L58 bundle', sourceVersionId: origin.versionId }, crypto.randomUUID()])).rows[0].r.versionId);
 
   expect(targets).toHaveLength(6);

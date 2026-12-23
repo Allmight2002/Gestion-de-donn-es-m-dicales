@@ -2,7 +2,7 @@
 // 62 sections et 238 regles de visibilite (blocs chaines, treillis en losange), plus des
 // groupes repetables cote rencontre. La file et le compteur « A faire » doivent tenir sous
 // le delai serveur (8 s) en tant qu'utilisateur sous RLS, avec le meme resultat que la
-// definition par dossier (`record_completion_summary`). Donnees entierement fictives.
+// definition par dossier (`record_completion_summary_in_context`). Donnees entierement fictives.
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { performance } from 'node:perf_hooks';
 import type { Client } from 'pg';
@@ -140,8 +140,8 @@ describe('file « A completer » a l echelle', () => {
     console.info(`[file] base_completion_queue_page ${PATIENTS} patients : ${ms.toFixed(0)} ms`);
     expect(ms).toBeLessThan(8_000);
 
-    // Reference : la definition par dossier (`record_completion_summary_in_context`, celle
-    // qu'appelle `record_completion_summary`), contexte calcule une fois, hors delai.
+    // Reference : la definition par dossier (`record_completion_summary_in_context`),
+    // contexte calcule une fois, hors delai.
     const expected = (await db.admin.query(
       `with ctx as (select public.completion_version_context($2) as c)
        select x.* from (

@@ -621,7 +621,8 @@ describe('capacites refusees au role', () => {
                          values ('Ma base', 'x', auth.uid(), $1)`, [templateVersionId]),
     ).rejects.toThrow();
     await expect(
-      rowsAs(studentId, 'select public.create_base_from_model($1,$2,$3)', ['Ma base', 'x', templateVersionId]),
+      rowsAs(studentId, 'select public.create_base_from_model_observation($1,$2,$3,$4)',
+        ['Ma base', 'x', templateVersionId, 'longitudinal']),
     ).rejects.toThrow();
   });
 
@@ -649,7 +650,7 @@ describe('capacites refusees au role', () => {
   });
 
   test('il ne peut pas lire l inventaire des comptes de mission', async () => {
-    await expect(rowsAs(studentId, 'select * from public.mission_accounts($1)', [baseId])).rejects.toThrow(/proprietaire/i);
+    await expect(rowsAs(studentId, 'select * from public.mission_accounts_owned($1)', [baseId])).rejects.toThrow(/medecins/i);
   });
 
   test('la garde refuse toute ligne de mission aux permissions elargies', async () => {
@@ -843,15 +844,15 @@ describe('compatibilite du socle existant', () => {
 // =============================================================================
 describe('inventaire cote medecin', () => {
   test('le proprietaire voit son compte de mission, avec echeance et etat', async () => {
-    const rows = await rowsAs(aliceId, 'select * from public.mission_accounts($1)', [baseId]);
+    const rows = await rowsAs(aliceId, 'select * from public.mission_accounts_owned($1)', [baseId]);
     expect(rows).toHaveLength(1);
-    expect(rows[0].email).toBe('mission-test-01');
+    expect(rows[0].login_identifier).toBe('mission-test-01');
     expect(rows[0].expires_at).not.toBeNull();
     expect(rows[0].can_view_identity).toBe(false);
   });
 
   test('un medecin etranger a la base n y accede pas', async () => {
-    await expect(rowsAs(bobId, 'select * from public.mission_accounts($1)', [baseId])).rejects.toThrow(
+    await expect(rowsAs(bobId, 'select * from public.mission_accounts_owned($1)', [baseId])).rejects.toThrow(
       /proprietaire/i,
     );
   });
