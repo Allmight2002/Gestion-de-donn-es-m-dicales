@@ -84,20 +84,6 @@ describe('create_base_from_model_observation : source officielle publiee uniquem
   });
 });
 
-describe('create_base_from_model : source officielle publiee uniquement', () => {
-  const create = (uid: string, versionId: string) =>
-    rowsAs(uid, 'select * from public.create_base_from_model($1,$2,$3)', ['Base fictive', 'neuro', versionId]);
-
-  test('une version officielle brouillon est refusee', async () => {
-    await expect(create(bobId, globalDraftId)).rejects.toThrow(/Modele non publie/);
-  });
-
-  test('une version officielle publiee et un jeu personnel brouillon sont acceptes', async () => {
-    expect((await create(bobId, GLOBAL_PUBLISHED))[0].owner_user_id).toBe(bobId);
-    expect((await create(aliceId, ALICE_PERSONAL_DRAFT))[0].owner_user_id).toBe(aliceId);
-  });
-});
-
 describe('create_template_bundle avec sourceVersionId : source officielle publiee uniquement', () => {
   const copy = (uid: string, versionId: string, operationKey = randomUUID()) =>
     rowsAs(uid, 'select public.create_template_bundle($1::jsonb, $2::uuid) as result',

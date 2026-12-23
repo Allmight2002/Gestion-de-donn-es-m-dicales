@@ -12,7 +12,6 @@
       "complete_mission_credential_operation(p_operation_id uuid, p_actor_id uuid)",
       "complete_verified_upload_operation(p_ticket_id uuid, p_user_id uuid, p_entity text, p_metadata jsonb, p_verified_file_hash text, p_verified_file_size bigint, p_verified_mime_type text)",
       "finalize_base_purge(p_operation_id uuid, p_manifest_hash text, p_actor_id uuid)",
-      "mission_account_lookup(p_email text)",
       "quarantine_reconciliation_candidates(p_limit integer)",
       "reconcile_mission_profile(p_user_id uuid)",
       "record_quarantine_move(p_entity text, p_entity_id uuid, p_run_id uuid, p_user_id uuid, p_base_id uuid, p_source_bucket text, p_source_path text, p_quarantine_bucket text, p_quarantine_path text, p_engine text, p_signature text, p_file_hash text, p_file_size bigint, p_detected_mime_type text, p_mime_type text, p_extra jsonb)",
@@ -75,12 +74,10 @@
         "find_identity_matches(p_base_id uuid, p_full_name text, p_date_of_birth date)",
         "get_patient_identity(p_patient_id uuid)",
         "search_patient_ids(p_base_id uuid, p_term text, p_limit integer, p_offset integer)",
-        "search_patient_ids_by_identity(p_base_id uuid, p_term text, p_limit integer, p_offset integer)",
         "log_attachment_read(p_attachment_id uuid)",
         "log_export_read(p_export_id uuid)",
         "log_identity_read(p_patient_id uuid)",
         "log_raw_document_read(p_document_id uuid)",
-        "mission_accounts(p_base_id uuid)",
         "mission_accounts_owned(p_base_id uuid)",
         "mission_credential_envelope(p_access_id uuid)",
         "patient_age_at(p_patient_id uuid, p_at date, p_unit text)"
@@ -91,7 +88,6 @@
       "rationale": "Authenticated entry point that enforces owner or administrator permissions, validates transitions and writes an audit trail for access or base lifecycle changes.",
       "signatures": [
         "accept_invitation(p_token text)",
-        "create_base_from_model(p_name text, p_specialty text, p_source_version_id uuid)",
         "create_base_from_model_observation(p_name text, p_specialty text, p_source_version_id uuid, p_observation_model text)",
         "delete_cohort(p_cohort_id uuid)",
         "extend_mission_access(p_access_id uuid, p_expires_at timestamp with time zone)",

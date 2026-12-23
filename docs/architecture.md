@@ -302,7 +302,7 @@ seule, ou le patient **et** la demande.
   cliniques sont fermés ; tout passe par des fonctions qui portent l'autorisation, la validation
   et la journalisation. Contourner l'interface ne contourne donc pas les règles.
 - **Validation imposée par trigger.** Au passage en `curated`, `assert_curated_complete`
-  enchaîne bornes/types (`assert_data_valid`), clés inconnues (`assert_no_unknown_fields`),
+  enchaîne bornes/types (`assert_data_valid`), clés inconnues (`form_record_assert_known_data`),
   champs requis (`assert_required_complete`) **et règles de cohérence inter-champs**
   (`assert_validation_rules`, opérateurs en liste blanche — pas d'expression arbitraire évaluée).
   La validation React n'est qu'un confort d'usage, pas la garantie.

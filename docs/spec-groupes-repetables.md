@@ -59,7 +59,7 @@ date, son identité, son cycle de vie et ses garanties : **`encounter`**.
 | Écriture RPC exclusive | `create_encounter`, `update_encounter` | RLS, autorisation serveur, journal des corrections |
 | Verrou optimiste | 20260616092200:16 | `p_expected_updated_at`, conflit structuré par ligne |
 | Suppression douce motivée | `soft_delete_encounter` | Corbeille, motif, restauration |
-| Validation des valeurs | `assert_data_valid`, `assert_no_unknown_fields` | Types stricts, aucune clé hors dictionnaire |
+| Validation des valeurs | `assert_data_valid`, `form_record_assert_known_data` | Types stricts, aucune clé hors dictionnaire |
 | Bloc et sous-section | [20260905143319](../supabase/migrations/20260905143319_template_section_hierarchy.sql) | Le bloc racine est déjà l'unité de sens du formulaire |
 | Variables d'un bloc | `template_section_field_keys` | Rend les clés d'un bloc racine, sous-sections comprises |
 | Projection d'export par bloc | ExportPanel.tsx:60 | Le bloc est déjà une unité de colonnes à l'export |
@@ -495,7 +495,7 @@ doit le dire au lieu de laisser saisir des lignes irrécupérables.
 
 ## 11. Ce qui ne change pas
 
-RLS et cloisonnement ; écriture RPC exclusive ; `assert_data_valid` et `assert_no_unknown_fields` ;
+RLS et cloisonnement ; écriture RPC exclusive ; `assert_data_valid` et `form_record_assert_known_data` ;
 journal des corrections ; corbeille et restauration ; verrou optimiste ; sémantique des cohortes
 (un filtre sur une variable de groupe sélectionne les patients ayant **au moins une** occurrence
 correspondante) ; import (les groupes restent hors mappage, comme les rencontres) ; terminologie ;
