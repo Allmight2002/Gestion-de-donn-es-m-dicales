@@ -70,12 +70,3 @@ export function fieldsForLocalValidation(
     ? { ...field, required: false }
     : field);
 }
-
-/** Un RPC absent signale une version de serveur antérieure, pas une perte de droits ou de données. */
-export function isMissingRecordFormContextError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const candidate = error as { code?: unknown; message?: unknown };
-  if (candidate.code !== 'PGRST202' && candidate.code !== '42883') return false;
-  return typeof candidate.message === 'string'
-    && /read_(patient|encounter)_form_context/i.test(candidate.message);
-}

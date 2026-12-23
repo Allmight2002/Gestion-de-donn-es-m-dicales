@@ -164,8 +164,7 @@ portée `patient`, non multiple. Base invisible ou supprimée, clé inconnue, re
 active (même si des fiches historiques la portent), d'une autre base, de portée rencontre ou d'un
 type refusé : même erreur `PATIENT_SORT_UNAVAILABLE`, sans la clé ni détail interne. Sens, taille
 de page (1 à 200), décalage, longueur du code (≤ 200) ou nombre d'ids (≤ 1000) invalides :
-`PATIENT_SORT_INVALID_REQUEST`. Une RPC absente (serveur antérieur) devient aussi
-`PatientSortUnavailableError` côté client.
+`PATIENT_SORT_INVALID_REQUEST`.
 
 | Type | Valeur JSON retenue | Ordre croissant |
 |---|---|---|

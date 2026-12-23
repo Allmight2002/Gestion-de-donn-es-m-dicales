@@ -1148,69 +1148,23 @@ export interface RawSnapshotData {
 }
 
 export interface SnapshotSource {
-  /** §8 — chemin PREFERE : tout l'instantane en 1 requete (RPC serveur). null si pas d'acces. */
-  fetchSnapshot?(baseId: string): Promise<RawSnapshotData | null>;
-  // Chemin de repli (1 + N requetes), conserve pour compatibilite / tests.
-  getBase(baseId: string): Promise<{ base: { id: string; name: string; currentTemplateVersionId: string | null } } | null>;
-  listPatients(baseId: string): Promise<{ id: string; code: string; templateVersionId: string; data: Record<string, unknown>; validationStatus: string }[]>;
-  listEncounters(patientId: string): Promise<OfflineEncounter[]>;
-  getFields(versionId: string): Promise<OfflineField[]>;
-}
-
-// §7.6 : une RPC ABSENTE se reconnait au code PostgREST PGRST202 (ou au message « function ... does
-// not exist » / « could not find the function »). Tout le reste (401/403, 500, payload trop gros,
-// JSON invalide) n'est PAS une absence de RPC et ne doit pas declencher le repli silencieux.
-function isRpcMissing(e: unknown): boolean {
-  const err = e as { code?: string; message?: string } | null | undefined;
-  if (err?.code === 'PGRST202' || err?.code === '42883') return true;
-  return /could not find the function|function\b.*\bdoes not exist/i.test(err?.message ?? '');
+  /** §8 — tout l'instantane en 1 requete (RPC serveur). null si pas d'acces. */
+  fetchSnapshot(baseId: string): Promise<RawSnapshotData | null>;
 }
 
 export async function downloadBaseSnapshot(baseId: string, src: SnapshotSource, now = Date.now()): Promise<OfflineMeta> {
   assertOfflineEnabled();
-  // §8 — un seul aller-retour si la source le permet (RPC download_base_snapshot). Si la RPC n'est
-  // pas encore deployee sur le cloud, on retombe sur le repli N+1 : la migration reste une simple
-  // OPTIMISATION, jamais une dependance bloquante.
-  if (src.fetchSnapshot) {
-    try {
-      const s = await src.fetchSnapshot(baseId);
-      if (s && s.base) {
-        const byPatient: Record<string, OfflineEncounter[]> = {};
-        for (const p of s.patients) {
-          byPatient[p.id] = (p.encounters ?? []).map(({ group_section_key, ...encounter }) => ({
-            ...encounter,
-            groupSectionKey: group_section_key,
-          }));
-        }
-        const snap = buildSnapshot(s.base, s.patients, byPatient, s.fields ?? [], now, s.fieldsByVersion, s.rulesByVersion, s.sections, s.sectionsByVersion, s.diagnosisContextByVersion);
-        await offlineCache.save(snap);
-        return snapshotMeta(snap);
-      }
-      // s null / sans base -> pas d'acces : on laisse le repli ci-dessous trancher (meme verdict).
-    } catch (e) {
-      // §7.6 : ne retomber sur le N+1 QUE si la RPC est reellement ABSENTE (pas encore deployee).
-      // Toute autre erreur (autorisation refusee, reponse trop volumineuse, erreur serveur, format
-      // inattendu) doit REMONTER -> on ne masque pas une anomalie et on ne perd pas le multi-versions.
-      if (!isRpcMissing(e)) throw e;
-    }
+  // Toute erreur (autorisation refusee, reponse trop volumineuse, erreur serveur) remonte.
+  const s = await src.fetchSnapshot(baseId);
+  if (!s?.base) throw new Error('Base introuvable');
+  const byPatient: Record<string, OfflineEncounter[]> = {};
+  for (const p of s.patients) {
+    byPatient[p.id] = (p.encounters ?? []).map(({ group_section_key, ...encounter }) => ({
+      ...encounter,
+      groupSectionKey: group_section_key,
+    }));
   }
-
-  // Repli : 1 requete patients + N requetes rencontres.
-  const b = await src.getBase(baseId);
-  if (!b) throw new Error('Base introuvable');
-  const patients = await src.listPatients(baseId);
-  const fields = b.base.currentTemplateVersionId ? await src.getFields(b.base.currentTemplateVersionId) : [];
-  const encountersByPatient: Record<string, OfflineEncounter[]> = {};
-  for (const p of patients) {
-    encountersByPatient[p.id] = await src.listEncounters(p.id);
-  }
-  const snap = buildSnapshot(
-    { id: b.base.id, name: b.base.name, templateVersionId: b.base.currentTemplateVersionId },
-    patients,
-    encountersByPatient,
-    fields,
-    now,
-  );
+  const snap = buildSnapshot(s.base, s.patients, byPatient, s.fields ?? [], now, s.fieldsByVersion, s.rulesByVersion, s.sections, s.sectionsByVersion, s.diagnosisContextByVersion);
   await offlineCache.save(snap);
   return snapshotMeta(snap);
 }

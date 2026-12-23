@@ -124,12 +124,6 @@ describe('TemplateRepository.addField', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// L55 — un serveur ANTERIEUR a la migration ne connait pas
-// `template_version.diagnosis_configuration`. Un gabarit historique doit rester
-// consultable : la lecture se replie, et l'absence de colonne se distingue d'une
-// configuration vide pour que l'ecran ne propose pas ce que le serveur refuserait.
-// ---------------------------------------------------------------------------
 type QueryResult = { data: unknown; error: unknown };
 
 /** Requete Supabase minimale : chainable ET thenable, comme le vrai constructeur. */
@@ -162,32 +156,10 @@ function makeVersionClient(onVersionSelect: (columns: string) => QueryResult) {
   return { client, selectedColumns };
 }
 
-describe('TemplateRepository.getVersion — compatibilite serveur anterieur a L55', () => {
+describe('TemplateRepository.getVersion — lecture de la version', () => {
   const row = { id: 'v1', template_id: 't1', version_number: 1, status: 'draft' as const };
-  const missingColumn = {
-    code: '42703',
-    message: 'column template_version.diagnosis_configuration does not exist',
-  };
 
-  test('colonne absente : le gabarit se charge, et l ecran sait que le serveur l ignore', async () => {
-    const { client, selectedColumns } = makeVersionClient((columns) =>
-      (columns.includes('diagnosis_configuration')
-        ? { data: null, error: missingColumn }
-        : { data: row, error: null }));
-
-    const result = await makeTemplateRepository(client).getVersion('v1');
-
-    expect(result.version.id).toBe('v1');
-    expect(result.version.versionNumber).toBe(1);
-    // `undefined`, et surtout PAS `[]` : l'editeur doit pouvoir se retirer.
-    expect(result.version.diagnosisConfiguration).toBeUndefined();
-    expect(result.version.diagnosisContext).toBeUndefined();
-    // Exactement une relecture, sans la colonne inconnue.
-    expect(selectedColumns).toHaveLength(2);
-    expect(selectedColumns[1]).not.toContain('diagnosis_configuration');
-  });
-
-  test('serveur L55 sans configuration : tableau vide, aucune seconde lecture', async () => {
+  test('sans configuration diagnostique : tableau vide, une seule lecture', async () => {
     const { client, selectedColumns } = makeVersionClient(() =>
       ({ data: { ...row, diagnosis_configuration: [] }, error: null }));
 
@@ -197,11 +169,9 @@ describe('TemplateRepository.getVersion — compatibilite serveur anterieur a L5
     expect(selectedColumns).toHaveLength(1);
   });
 
-  test('une AUTRE erreur ne declenche jamais le repli : elle remonte telle quelle', async () => {
+  test('une erreur remonte telle quelle, sans seconde lecture', async () => {
     for (const error of [
       { code: '42501', message: 'permission denied for table template_version' },
-      // Meme code, autre colonne : ce n'est pas l'absence que l'on tolere.
-      { code: '42703', message: 'column template_version.autre_colonne does not exist' },
       { code: 'PGRST301', message: 'JWT expired' },
     ]) {
       const { client, selectedColumns } = makeVersionClient(() => ({ data: null, error }));

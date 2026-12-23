@@ -210,28 +210,6 @@ const mapSection = (r: SectionRow, rows: SectionRow[] = []): TemplateSection => 
 
 const SECTION_COLUMNS = 'parent_section_id, id, section_key, label, display_order, is_repeatable, add_label, item_label';
 const VERSION_COLUMNS = 'id, template_id, version_number, status, diagnosis_configuration';
-const LEGACY_VERSION_COLUMNS = 'id, template_id, version_number, status';
-
-// Compatibilite de lecture pendant une promotion coordonnee : un schema anterieur a L55 ne
-// possede pas template_version.diagnosis_configuration, et un gabarit historique doit rester
-// consultable. Le repli est volontairement etroit — ce code d'erreur ET cette colonne — afin
-// de ne jamais masquer une erreur RLS, reseau ou serveur sous une compatibilite silencieuse.
-function isMissingDiagnosisConfiguration(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const candidate = error as { code?: unknown; message?: unknown };
-  return candidate.code === '42703'
-    && typeof candidate.message === 'string'
-    && /\bdiagnosis_configuration\b/i.test(candidate.message);
-}
-
-/** Serveur anterieur a UX-16 : seul ce cas precise conserve le rendu historique. */
-function isMissingCommonLayout(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const candidate = error as { code?: unknown; message?: unknown };
-  return (candidate.code === 'PGRST202' || candidate.code === '42883')
-    && typeof candidate.message === 'string'
-    && /common_layout_state/i.test(candidate.message);
-}
 
 /**
  * Attache a chaque variable le libelle et le rang de SA section (L31), pour que les ecrans
@@ -362,38 +340,30 @@ export function makeTemplateRepository(client: SupabaseClient | null): TemplateR
     async getVersion(versionId) {
       const cached = versionCache.get(versionId);
       if (cached) return cached;
-      // Les lectures sont INDEPENDANTES -> en parallele. L'etat UX-16 est optionnel
-      // pendant une promotion : seule l'absence connue de sa RPC declenche le repli.
-      const readVersion = (columns: string) => client
-        .from('template_version').select(columns).eq('id', versionId).single();
+      // Les lectures sont INDEPENDANTES -> en parallele.
       const [vRes, fRes, rRes, uRes, sRes, layoutRes] = await Promise.all([
-        readVersion(VERSION_COLUMNS),
+        client.from('template_version').select(VERSION_COLUMNS).eq('id', versionId).single(),
         client.from('template_field').select('*').eq('template_version_id', versionId).order('display_order', { ascending: true }),
         client.from('validation_rule').select('id, rule, message, severity').eq('template_version_id', versionId),
         client.rpc('template_version_fields_in_use', { p_version_id: versionId }),
         client.from('template_section').select(SECTION_COLUMNS).eq('template_version_id', versionId).order('display_order', { ascending: true }),
         client.rpc('common_layout_state', { p_version_id: versionId }),
       ]);
-      let versionRow = vRes.data as unknown as VersionRow | null;
-      if (vRes.error) {
-        if (!isMissingDiagnosisConfiguration(vRes.error)) throw vRes.error;
-        const legacy = await readVersion(LEGACY_VERSION_COLUMNS);
-        if (legacy.error) throw legacy.error;
-        versionRow = legacy.data as unknown as VersionRow;
-      }
+      if (vRes.error) throw vRes.error;
       if (fRes.error) throw fRes.error;
       if (rRes.error) throw rRes.error;
       if (uRes.error) throw uRes.error;
       if (sRes.error) throw sRes.error;
-      if (layoutRes.error && !isMissingCommonLayout(layoutRes.error)) throw layoutRes.error;
+      if (layoutRes.error) throw layoutRes.error;
+      const versionRow = vRes.data as unknown as VersionRow;
       const used = new Set(
         ((uRes.data ?? []) as (string | { id?: string })[]).map((x) => (typeof x === 'string' ? x : x.id ?? '')),
       );
       const sections = ((sRes.data as SectionRow[]) ?? []).map((row, _index, rows) => mapSection(row, rows));
       const result = {
         version: {
-          ...mapVersion(versionRow as VersionRow),
-          commonLayout: layoutRes.error ? undefined : mapCommonLayout(layoutRes.data),
+          ...mapVersion(versionRow),
+          commonLayout: mapCommonLayout(layoutRes.data),
         },
         fields: withSections(
           ((fRes.data as FieldRow[]) ?? []).map((r) => ({ ...mapField(r), inUse: used.has(r.id) })),
