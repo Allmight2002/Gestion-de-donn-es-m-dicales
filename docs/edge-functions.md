@@ -623,6 +623,10 @@ seules les découpes des champs de l'écran arrivent.
   la base (sinon `409 VERSION_CHANGED`). Aucune inspection : aucun document n'est stocké.
 - **Champs** : seuls ceux de la portée de l'écran ; une zone d'une autre portée donne
   `400 UNKNOWN_FIELD`.
+- **Codes de page** : une requête dont toutes les zones s'appellent `__code_<page>` lit les cases
+  « code patient » d'un formulaire de plusieurs pages, comme un texte court, et rend
+  `readingId: null` : rien n'est enregistré. Une requête ne mélange pas codes et champs, et la
+  curation n'en envoie pas.
 - **Écriture** : `record_paper_entry_reading` (service seul, droit de l'acteur re-vérifié)
   enregistre la lecture dans `paper_entry_reading` et `paper_entry_proposal`. La personne qui a lu
   confirme ou écarte chaque proposition (`review_paper_entry_proposals`), puis, une fois la fiche

@@ -45,6 +45,13 @@ export const MAX_REPROJECTION_MM = 1.5;
 const READ_TEXT_MAX = 500;
 
 const FIELD_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]{0,62}$/;
+/**
+ * Case « code patient » imprimee en haut de chaque page d'un formulaire de plusieurs pages
+ * (saisie directe). Sa zone porte la cle `__code_<page>` : elle ne vient pas du formulaire, elle
+ * n'est jamais enregistree, et sa lecture sert seulement a verifier que les pages choisies
+ * ensemble sont celles d'un meme patient. Une requete lit soit des champs, soit des codes.
+ */
+export const CODE_ZONE_RE = /^__code_([1-9]|1[0-9]|2[0-5])$/;
 const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 const READABLE_TYPES: readonly ReadFieldType[] = [
   'number',
@@ -87,8 +94,26 @@ export interface ReadPaperResult {
 }
 
 export interface ReadPaperResponse {
-  readingId: string;
+  /** Null pour une lecture de codes : rien n'est enregistre. */
+  readingId: string | null;
   results: ReadPaperResult[];
+}
+
+/** Champ lu pour une case de code : un texte court, sans options ni raison de valeur manquante. */
+export function codeField(fieldKey: string, locale: PaperLocale): ReadField {
+  const labels = paperLabels(locale);
+  return {
+    fieldKey,
+    label: locale === 'en' ? 'Patient code' : 'Code patient',
+    type: 'text',
+    unit: null,
+    minValue: null,
+    maxValue: null,
+    options: [],
+    missingReasons: [],
+    yesLabel: labels.yes,
+    noLabel: labels.no,
+  };
 }
 
 export interface ReadPaperDeps {
@@ -146,6 +171,12 @@ export function parseRequest(body: Record<string, unknown>): ReadPaperRequest {
     throw invalid(`zones : 1 a ${MAX_ZONES_PER_CALL}`);
   }
   const seen = new Set<string>();
+  const codeZones = (body.zones as Array<Record<string, unknown> | null>)
+    .filter((zone) => zone && typeof zone.fieldKey === 'string' && CODE_ZONE_RE.test(zone.fieldKey)).length;
+  if (codeZones > 0 && codeZones !== body.zones.length) throw invalid('codes et champs dans la meme lecture');
+  if (codeZones > 0 && (body.taskId !== undefined || body.documentId !== undefined)) {
+    throw invalid('code de page : saisie seulement');
+  }
   const zones = body.zones.map((raw) => {
     const zone = raw as Record<string, unknown> | null;
     if (
@@ -264,6 +295,37 @@ function contextFailure(outcome: string, kind: ReadPaperTarget['kind'] = 'curati
   }
 }
 
+/** Lecture des cases de code : deux lectures, meme decision, rien d'enregistre. */
+async function readCodes(request: ReadPaperRequest, deps: ReadPaperDeps): Promise<Response> {
+  if (!deps.reader) {
+    return json(503, { error: 'Lecture automatique non configuree', code: 'READER_UNAVAILABLE' });
+  }
+  const zones: ReaderZone[] = request.zones.map((zone) => ({
+    fieldKey: zone.fieldKey,
+    field: codeField(zone.fieldKey, request.layout.locale),
+    image: zone.image,
+  }));
+  try {
+    const seed = (deps.seed ?? randomSeed)();
+    const [a, b] = await Promise.all([deps.reader.read(zones, 'A', seed), deps.reader.read(zones, 'B', seed)]);
+    const results: ReadPaperResult[] = zones.map((zone) => {
+      const decision = decide(zone.field, a.reads[zone.fieldKey] ?? null, b.reads[zone.fieldKey] ?? null);
+      return {
+        fieldKey: zone.fieldKey,
+        outcome: decision.status === 'propose' ? 'proposed' : decision.status === 'vide' ? 'blank' : 'none',
+        value: decision.status === 'propose' ? decision.value : null,
+        reason: decision.status === 'rien' ? decision.reason : null,
+      };
+    });
+    const body: ReadPaperResponse = { readingId: null, results };
+    return json(200, body);
+  } catch (error) {
+    const code = error instanceof ReaderError ? error.code : 'erreur';
+    console.error(`read-paper-form: lecture des codes impossible (${code})`);
+    return json(502, { error: 'La lecture automatique a echoue, reessayez', code: 'READING_FAILED' });
+  }
+}
+
 function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
@@ -324,8 +386,10 @@ export async function handleReadPaperForm(req: Request, deps: ReadPaperDeps): Pr
     templateVersionId = target.templateVersionId;
   }
 
-  // 2. Definition des champs depuis la version du formulaire.
+  // 2. Definition des champs depuis la version du formulaire (codes de page : champ fixe).
   const admin = deps.admin();
+  const codesOnly = request.zones.every((zone) => CODE_ZONE_RE.test(zone.fieldKey));
+  if (codesOnly) return await readCodes(request, deps);
   const keys = request.zones.map((zone) => zone.fieldKey);
   const { data: fieldRows, error: fieldError } = await admin
     .from('template_field')

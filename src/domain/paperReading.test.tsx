@@ -11,6 +11,8 @@ import {
   candidateLayouts,
   fingerprintIds,
   matchPage,
+  normalizePageCode,
+  pageCodeRect,
   pageMarkers,
   readableZones,
   type MarkedLayout,
@@ -193,5 +195,36 @@ describe('photo d une feuille marquee', () => {
   test('une photo sans repere est refusee', () => {
     const blank: GrayImage = { width: 400, height: 300, data: new Uint8ClampedArray(400 * 300).fill(220) };
     expect(locatePage(blank, candidateLayouts(source, LABELS))).toEqual({ ok: false, reason: 'no_markers' });
+  });
+});
+
+describe('case « code patient »', () => {
+  test('en haut a droite de chaque page, hors des reperes et des zones de reponse', () => {
+    const marked = layout();
+    expect(marked.document.pages.length).toBeGreaterThan(1);
+    const rect = pageCodeRect(marked.document)!;
+    const g = marked.document.geometry;
+    expect(rect.x + rect.w).toBeCloseTo(g.marginMm + g.contentWidthMm);
+    expect(rect.y).toBeGreaterThanOrEqual(g.marginMm);
+    expect(rect.y + rect.h).toBeLessThanOrEqual(g.marginMm + g.headerMm);
+    for (const page of marked.document.pages) {
+      for (const m of pageMarkers(marked, marked.document, page)) {
+        const apart = m.xMm + m.sizeMm <= rect.x || m.xMm >= rect.x + rect.w || m.yMm + m.sizeMm <= rect.y || m.yMm >= rect.y + rect.h;
+        expect(apart).toBe(true);
+      }
+      for (const zone of readableZones(marked.document, page)) expect(zone.rect.y).toBeGreaterThanOrEqual(rect.y + rect.h);
+    }
+  });
+
+  test('aucune case pour une page unique', () => {
+    const marked = layout();
+    expect(pageCodeRect({ ...marked.document, pages: marked.document.pages.slice(0, 1) })).toBeNull();
+  });
+
+  test('codes compares sans casse, espaces ni tirets', () => {
+    expect(normalizePageCode(' a-12 ')).toBe('A12');
+    expect(normalizePageCode('A 12')).toBe('A12');
+    expect(normalizePageCode('')).toBeNull();
+    expect(normalizePageCode(12)).toBeNull();
   });
 });

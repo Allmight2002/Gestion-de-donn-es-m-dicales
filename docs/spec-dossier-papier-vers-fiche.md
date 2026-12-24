@@ -99,9 +99,13 @@ link_paper_entry_reading : la lecture est rattachée à la fiche créée, décis
   ou des mises en page différentes arrêtent tout avant la lecture (risque de mélanger deux
   patients) ; une page manquante est signalée. « Ajouter une page » complète une fiche ; une
   nouvelle lecture d'un champ remplace l'ancienne.
-- **Code patient sur chaque page** (décidé le 2026-12-22, pas encore fait) : un code écrit en haut
-  de chaque page, comparé par l'application, contre le mélange de deux patients. Il demande une
-  case sur la feuille imprimée et sa lecture ; le code ne doit jamais être un nom.
+- **Code patient sur chaque page** (décidé le 2026-12-22) : un formulaire de plusieurs pages
+  imprimé avec ses repères porte en haut à droite de chaque page une case « Code patient (pas de
+  nom) », libellé hors de la case. La personne y écrit le même code sur chaque page. Avant de lire
+  les pages, l'application fait lire ces cases seules (zones `__code_<page>`, deux lectures,
+  rien d'enregistré) et compare les codes sans casse, espaces ni tirets : deux codes différents
+  arrêtent tout, une case illisible ou vide est signalée sans bloquer. Les feuilles imprimées
+  avant cette case se lisent comme avant, sans contrôle de code.
 - **Accès** : tout compte qui peut créer des fiches dans la base (`can_create_structured_data`),
   compte de mission compris. Le serveur refuse si la version du formulaire affichée n'est plus la
   version courante (`VERSION_CHANGED`). Seule la personne qui a lu voit ses propositions.
