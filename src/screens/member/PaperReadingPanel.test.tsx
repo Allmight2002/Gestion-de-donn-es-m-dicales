@@ -91,6 +91,9 @@ function fakeRepository(overrides: Partial<PaperReadingRepository> = {}) {
       return updates.length;
     }),
     linkEntryReadings: vi.fn(async (ids: readonly string[]) => ids.length),
+    readEntryCodes: vi.fn(async (input: ReadEntryPageInput) => input.zones.map((z) => ({
+      fieldKey: z.fieldKey, outcome: 'proposed' as const, value: 'A-12', reason: null,
+    }))),
     ...overrides,
   };
   return { repository, reviews, reads, entryReads, entryReviews };
@@ -469,5 +472,54 @@ describe('PaperReadingPanel : photos choisies depuis la base', () => {
       initialPhotos={photos(2)} /></I18nProvider>);
     expect(await screen.findByRole('alert')).toHaveTextContent('pas de la même mise en page');
     expect(repository.readEntryPage).not.toHaveBeenCalled();
+  });
+});
+
+describe('PaperReadingPanel : code patient sur chaque page', () => {
+  const coded = (n: number, keys: string[]): PreparedPage => ({
+    ...PAGE, page: n, totalPages: 2, zones: PAGE.zones.filter((z) => keys.includes(z.fieldKey)),
+    code: { image: `/9j/code${n}`, previewUrl: `blob:code${n}` },
+  });
+  const photos = (n: number) => Array.from({ length: n }, (_, i) => new File([`p${i}`], `p${i}.jpg`, { type: 'image/jpeg' }));
+  const prepareFrom = (pages: PreparedPage[]) => { let n = 0; return async () => ({ ok: true as const, page: pages[n++] }); };
+
+  test('meme code sur les pages (a la casse et aux tirets pres) : la fiche est lue', async () => {
+    const { repository, entryReads } = fakeRepository({
+      readEntryCodes: vi.fn(async () => [
+        { fieldKey: '__code_1', outcome: 'proposed' as const, value: 'a-12', reason: null },
+        { fieldKey: '__code_2', outcome: 'proposed' as const, value: 'A 12', reason: null },
+      ]),
+    });
+    render(<I18nProvider><EntryHarness repository={repository} prepare={prepareFrom([coded(1, ['poids']), coded(2, ['fumeur'])])} initialPhotos={photos(2)} /></I18nProvider>);
+    await screen.findByText(/2 page\(s\) lue\(s\) sur 2/);
+    expect(repository.readEntryCodes).toHaveBeenCalledWith(expect.objectContaining({
+      baseId: 'base-1', scope: 'patient',
+      zones: [{ fieldKey: '__code_1', image: '/9j/code1' }, { fieldKey: '__code_2', image: '/9j/code2' }],
+    }));
+    expect(entryReads).toHaveLength(2);
+  });
+
+  test('codes differents : rien n est lu, pour ne pas melanger deux patients', async () => {
+    const { repository } = fakeRepository({
+      readEntryCodes: vi.fn(async () => [
+        { fieldKey: '__code_1', outcome: 'proposed' as const, value: 'A12', reason: null },
+        { fieldKey: '__code_2', outcome: 'proposed' as const, value: 'B07', reason: null },
+      ]),
+    });
+    render(<I18nProvider><EntryHarness repository={repository} prepare={prepareFrom([coded(1, ['poids']), coded(2, ['fumeur'])])} initialPhotos={photos(2)} /></I18nProvider>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Codes patient différents selon la page (1 : A12, 2 : B07)');
+    expect(repository.readEntryPage).not.toHaveBeenCalled();
+  });
+
+  test('code illisible sur une page : la fiche est lue, la page est signalee', async () => {
+    const { repository } = fakeRepository({
+      readEntryCodes: vi.fn(async () => [
+        { fieldKey: '__code_1', outcome: 'proposed' as const, value: 'A12', reason: null },
+        { fieldKey: '__code_2', outcome: 'none' as const, value: null, reason: 'illisible' },
+      ]),
+    });
+    render(<I18nProvider><EntryHarness repository={repository} prepare={prepareFrom([coded(1, ['poids']), coded(2, ['fumeur'])])} initialPhotos={photos(2)} /></I18nProvider>);
+    await screen.findByText(/2 page\(s\) lue\(s\) sur 2/);
+    expect(screen.getByText(/Code patient non lu page 2/)).toBeInTheDocument();
   });
 });
