@@ -38,8 +38,7 @@ Le pipeline force `VITE_USE_SIGNED_READ` a `true`. Les trois drapeaux d'inspecti
 `DB_REQUIRE_SERVER_INSPECTION`) suivent desormais l'input `inspection` — voir
 « Mode d'inspection » ci-dessous — et doivent bouger ENSEMBLE. Il force aussi
 `VITE_OFFLINE_MODE=disabled` et `VITE_OFFLINE_ADMIN_ACK=false`; le build refuse tout
-mode hors-ligne incoherent ou active, sauf le preview LOT 13 isole qui porte son
-acquittement explicite propre. Les scripts
+mode hors-ligne incoherent ou active sans son acquittement explicite. Les scripts
 `release:env` valident presence, formats et coherence sans afficher de valeurs. Seules les
 variables `VITE_*` sont publiques; une cle service-role, URL DB ou token scanner ne doit jamais
 etre prefixe `VITE_`.
@@ -62,9 +61,6 @@ antivirus n'est plus obligatoire. Le workflow expose un input `inspection` :
 comme production : sans cela, une valeur `true` residuelle bloquerait les lectures alors
 qu'aucun scanner ne repond plus. La suspension est toujours declaree, jamais deduite : une
 variable absente vaut `strict`, et `release:env` refuse un trio incoherent.
-
-Le job de validation `lot13-complete-staging` reste fige en `strict` : il existe justement
-pour exercer la chaine complete, scanner compris, sur un preview isole.
 
 ## Staging et production
 

@@ -432,15 +432,14 @@ describe('configuration de deploiement', () => {
     expect(workflow.match(/VITE_OFFLINE_ADMIN_ACK: 'false'/g)).toHaveLength(2);
     // L'invariant qui compte : `demo` n'apparait JAMAIS seul. Chaque declaration doit etre
     // accompagnee de son acquittement admin et de l'autorisation explicite de build, sans quoi
-    // scripts/offline-build-policy.mjs refuse le build (preview LOT 13 + les deux blocs de
-    // production = 3). C'est ce couplage, et non un plafond fixe, qui empeche une activation
-    // silencieuse du hors-ligne.
+    // scripts/offline-build-policy.mjs refuse le build (les deux blocs de production).
+    // C'est ce couplage, et non un plafond fixe, qui empeche une activation silencieuse du
+    // hors-ligne.
     const demoDeclarations = workflow.match(/VITE_OFFLINE_MODE: demo/g)?.length ?? 0;
-    expect(demoDeclarations).toBe(3);
+    expect(demoDeclarations).toBe(2);
     expect(workflow.match(/VITE_OFFLINE_ADMIN_ACK: 'true'/g)).toHaveLength(demoDeclarations);
     expect(workflow.match(/ALLOW_OFFLINE_DEMO_BUILD: 'true'/g)).toHaveLength(demoDeclarations);
-    // La saisie hors-ligne n'est armee que dans les deux blocs de production : le preview
-    // LOT 13 reste en lecture seule.
+    // La saisie hors-ligne n'est armee que dans les deux blocs de production.
     expect(workflow.match(/VITE_OFFLINE_INTAKE: demo/g)).toHaveLength(2);
     const edgeDeploy = workflow.indexOf('Deploy all Edge Functions');
     const frontendDeploy = workflow.indexOf('vercel@$VERCEL_CLI_VERSION" deploy --prebuilt');
@@ -453,8 +452,7 @@ describe('configuration de deploiement', () => {
 
   test('le parcours antivirus est un mode declare, jamais une desactivation silencieuse', () => {
     const workflow = read('.github/workflows/coordinated-release.yml');
-    const staging = workflow.slice(workflow.indexOf('\n  backend-staging:'), workflow.indexOf('\n  lot13-complete-staging:'));
-    const lot13 = workflow.slice(workflow.indexOf('\n  lot13-complete-staging:'), workflow.indexOf('\n  production:'));
+    const staging = workflow.slice(workflow.indexOf('\n  backend-staging:'), workflow.indexOf('\n  production:'));
     const production = workflow.slice(workflow.indexOf('\n  production:'));
 
     // L'input existe, et son defaut est la pause decidee le 12 aout 2026.
@@ -487,15 +485,12 @@ describe('configuration de deploiement', () => {
     expect(staging).toContain('"REQUIRE_SERVER_INSPECTION=$REQUIRE_SERVER_INSPECTION"');
     expect(production).toContain('"REQUIRE_SERVER_INSPECTION=$REQUIRE_SERVER_INSPECTION"');
 
-    // Les frontends REELLEMENT deployes suivent le mode : plus aucune valeur figee a 'true'
-    // hors du job LOT 13, volontairement gele en strict.
+    // Les frontends REELLEMENT deployes suivent le mode : plus aucune valeur figee a 'true'.
     for (const job of [staging, production]) {
       expect(job).not.toContain("VITE_REQUIRE_SERVER_INSPECTION: 'true'");
       expect(job).not.toContain("REQUIRE_SERVER_INSPECTION: 'true'");
       expect(job).not.toContain("DB_REQUIRE_SERVER_INSPECTION: 'true'");
     }
-    expect(lot13).toContain('INSPECTION_MODE: strict');
-    expect(lot13).toContain("REQUIRE_SERVER_INSPECTION: 'true'");
   });
 
   test('la production exige une sauvegarde chiffree verifiee et conservee avant toute ecriture', () => {
