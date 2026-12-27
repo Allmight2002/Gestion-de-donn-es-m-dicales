@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "MedData",
+    "slug": "meddata",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "com.meddata.registre",
+      "allowBackup": false
+    },
+    "plugins": [
+      ["expo-sqlite", { "useSQLCipher": true }],
+      "expo-secure-store"
+    ]
+  }
+}

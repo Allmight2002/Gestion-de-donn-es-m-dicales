@@ -28,6 +28,12 @@ export function canCreateBase(profile: Profile | null): boolean {
   return profile?.globalRole === 'medecin';
 }
 
+/** Identifiant saisi a la connexion : un compte de mission n'a pas d'e-mail. */
+export function authEmail(identifier: string): string {
+  const normalized = identifier.trim().toLowerCase();
+  return normalized.includes('@') ? normalized : `${normalized}@mission.meddata.invalid`;
+}
+
 /** Convertit une ligne brute en Profile typé (ou null si absente). */
 export function mapProfileRow(row: ProfileRow | null | undefined): Profile | null {
   if (!row) return null;

@@ -1,7 +1,7 @@
 // Adaptateur : implemente AuthBackend a partir d'un client Supabase.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { type AuthBackend, unconfiguredBackend } from '../auth/backend';
-import { mapProfileRow, type ProfileRow } from '../auth/logic';
+import { authEmail, mapProfileRow, type ProfileRow } from '../auth/logic';
 import type { SessionUser } from '../auth/types';
 import { SUPABASE_URL } from './env';
 import { supabase } from './supabase';
@@ -74,9 +74,7 @@ export function makeSupabaseBackend(client: SupabaseClient | null): AuthBackend 
     },
 
     async signIn(identifier, password) {
-      const normalized = identifier.trim().toLowerCase();
-      const email = normalized.includes('@') ? normalized : `${normalized}@mission.meddata.invalid`;
-      const { error } = await client.auth.signInWithPassword({ email, password });
+      const { error } = await client.auth.signInWithPassword({ email: authEmail(identifier), password });
       if (error) throw error;
     },
 

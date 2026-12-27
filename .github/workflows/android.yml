@@ -1,0 +1,51 @@
+name: Android (essai)
+
+# Construit un APK d'essai de l'application mobile (mobile/), a installer a la main. Cible : le
+# staging, donnees fictives uniquement. Signe avec la cle de debug : ne pas publier sur un magasin.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/android-**']
+    paths: ['mobile/**', 'src/**', '.github/workflows/android.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: staging
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Installer et verifier les types
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run typecheck
+
+      - name: Generer le projet Android
+        working-directory: mobile
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Construire l'APK
+        working-directory: mobile/android
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" && test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
+          JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew assembleRelease --no-daemon
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: meddata-android
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
