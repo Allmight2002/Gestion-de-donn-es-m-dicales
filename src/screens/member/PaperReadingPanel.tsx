@@ -16,7 +16,7 @@ import type { PaperProposal, ProposalOutcome, ReviewStatus } from '../../data/pa
 import type { DraftEncounter } from '../../data/curation';
 import type { TemplateCommonLayout, TemplateField, TemplateSection, ValidationRule } from '../../data/types';
 import { loadPaperLabels } from '../../domain/paperLabels';
-import { candidateLayouts, type MarkedLayout, type PaperLabels, type PaperLocale } from '../../domain/paperReading';
+import { candidateLayouts, normalizePageCode, type MarkedLayout, type PaperLabels, type PaperLocale } from '../../domain/paperReading';
 import { displayOptionValue } from '../../domain/fieldOptions';
 import { missingCodeOf } from '../../domain/validation';
 import { MAX_ZONES_PER_REQUEST, chunk, sameDraftValue } from './paperReadingValues';
@@ -342,6 +342,7 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
         settle();
         return 1;
       }
+      if (first.page.code) URL.revokeObjectURL(first.page.code.previewUrl);
       if (!grouped || first.page.totalPages === 1 || photos.length === 1) {
         readSomething = await readPreparedPage(first.page);
         if (!readSomething) setProblem(t('paperread.entry_nothing_here'));
@@ -375,8 +376,32 @@ export function PaperReadingPanel(props: PaperReadingPanelProps) {
         settle();
         return photos.length;
       }
+      const notes: string[] = [];
       const missing = Array.from({ length: first.page.totalPages }, (_, i) => i + 1).filter((n) => !numbers.includes(n));
-      if (missing.length > 0) setPagesNote(tf('paperread.batch_missing_pages', { pages: missing.join(', ') }));
+      if (missing.length > 0) notes.push(tf('paperread.batch_missing_pages', { pages: missing.join(', ') }));
+      // Code patient ecrit sur chaque page : deux codes differents, et rien n'est lu.
+      const withCode = pages.filter((p) => p.code);
+      for (const p of pages) if (p.code) URL.revokeObjectURL(p.code.previewUrl);
+      if (withCode.length >= 2) {
+        const results = await repository.readEntryCodes({
+          baseId: entry.baseId, templateVersionId: entry.templateVersionId, scope: entry.scope,
+          page: first.page.page, layout: first.page.layout, homography: first.page.homography, reprojectionMm: first.page.reprojectionMm,
+          zones: withCode.map((p) => ({ fieldKey: `__code_${p.page}`, image: p.code!.image })),
+        });
+        const codeOf = new Map(withCode.map((p) => {
+          const r = results.find((x) => x.fieldKey === `__code_${p.page}`);
+          return [p.page, r?.outcome === 'proposed' ? normalizePageCode(r.value) : null] as const;
+        }));
+        const read = [...codeOf].filter(([, code]) => code !== null).sort((a, b) => a[0] - b[0]);
+        if (new Set(read.map(([, code]) => code)).size > 1) {
+          setProblem(tf('paperread.batch_codes_differ', { codes: read.map(([n, code]) => `${n} : ${code}`).join(', ') }));
+          settle();
+          return photos.length;
+        }
+        const unread = [...codeOf].filter(([, code]) => code === null).map(([n]) => n).sort((a, b) => a - b);
+        if (unread.length > 0) notes.push(tf('paperread.batch_code_unread', { pages: unread.join(', ') }));
+      }
+      if (notes.length > 0) setPagesNote(notes.join(' '));
       let read = 0;
       for (const page of [...pages].sort((a, b) => a.page - b.page)) {
         if (await readPreparedPage(page)) { read += 1; readSomething = true; }

@@ -236,6 +236,29 @@ export function readableZones(document: PaperDocument, page: PaperPage): Readabl
   return zones;
 }
 
+/** Largeur de la case « code patient » imprimee dans l'en-tete, et de son libelle a gauche. */
+export const PAGE_CODE_BOX_MM = 32;
+export const PAGE_CODE_LABEL_MM = 30;
+
+/**
+ * Case « code patient » d'une page, en millimetres : en haut a droite de l'en-tete, seulement
+ * pour un formulaire de plusieurs pages imprime avec ses reperes. La personne y ecrit le meme
+ * code (jamais un nom) sur chaque page ; l'application compare les codes lus pour ne pas
+ * melanger deux patients. Hors de toute zone de reponse, elle ne change pas l'empreinte.
+ */
+export function pageCodeRect(document: PaperDocument): RectMm | null {
+  if (document.pages.length < 2 || !canPrintMarkers(document)) return null;
+  const g = document.geometry;
+  return { x: g.marginMm + g.contentWidthMm - PAGE_CODE_BOX_MM, y: g.marginMm + 0.6, w: PAGE_CODE_BOX_MM, h: g.headerMm - 1.6 };
+}
+
+/** Code lu, ramene a une forme comparable : majuscules, sans espaces ni tirets. */
+export function normalizePageCode(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const code = value.normalize('NFKC').toUpperCase().replace(/[\s\-_./]+/g, '');
+  return code === '' ? null : code;
+}
+
 /** Zone agrandie de la marge de decoupe. */
 export function paddedRect(rect: RectMm, padMm = CROP_PAD_MM): RectMm {
   return { x: rect.x - padMm, y: rect.y - padMm, w: rect.w + 2 * padMm, h: rect.h + 2 * padMm };

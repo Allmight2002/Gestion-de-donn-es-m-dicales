@@ -20,7 +20,11 @@ import {
   type PaperOrientation,
   type PaperScope,
 } from '../../domain/paperLayout';
-import { buildMarkedDocument, canPrintMarkers, pageMarkers, type MarkedLayoutSettings, type PaperLocale } from '../../domain/paperReading';
+import {
+  PAGE_CODE_BOX_MM, PAGE_CODE_LABEL_MM, buildMarkedDocument, canPrintMarkers, pageCodeRect, pageMarkers,
+  type MarkedLayoutSettings, type PaperLocale,
+} from '../../domain/paperReading';
+import type { RectMm } from '../../domain/paperScan';
 import { ARUCO_4X4_250, type MarkerSpec } from '../../domain/paperScan';
 
 // PAP-2 — previsualisation A4 et impression navigateur du formulaire VIERGE.
@@ -108,6 +112,8 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
   }), [fields, sections, rules, version.commonLayout, scope, encounterType, density, orientation, occurrences, labels]);
   const markersPrintable = markedDocument !== null && canPrintMarkers(markedDocument);
   const document = markersPrintable && markedDocument ? markedDocument : plainDocument;
+  // Formulaire de plusieurs pages avec reperes : case « code patient » en haut de chaque page.
+  const codeRect = markersPrintable ? pageCodeRect(document) : null;
 
   // Pendant l'ouverture : la page imprimee est la seule visible a l'impression, et le titre
   // du document devient le nom de fichier propose (aucune donnee patient, spec §3).
@@ -266,7 +272,7 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
               style={{ width: MM(geometry.widthMm), height: MM(geometry.heightMm) }}
             >
               {markersPrintable && pageMarkers(markedSettings, document, page).map((marker) => <ArucoMarker key={marker.id} marker={marker} />)}
-              <PageFrame geometry={geometry} title={title} pageNumber={page.number} pageCount={pages.length} versionNumber={version.versionNumber} lang={lang} />
+              <PageFrame geometry={geometry} title={title} pageNumber={page.number} pageCount={pages.length} versionNumber={version.versionNumber} lang={lang} codeRect={codeRect} />
               <div
                 className="paper-content"
                 style={{
@@ -291,19 +297,38 @@ export function PaperPrintView({ version, templateName, fields, rules, sections,
   );
 }
 
-function PageFrame({ geometry, title, pageNumber, pageCount, versionNumber, lang }: {
+function PageFrame({ geometry, title, pageNumber, pageCount, versionNumber, lang, codeRect }: {
   geometry: PaperGeometry;
   title: string;
   pageNumber: number;
   pageCount: number;
   versionNumber: number;
   lang: string;
+  codeRect: RectMm | null;
 }) {
   const { t } = useI18n();
   const band: CSSProperties = { left: MM(geometry.marginMm), width: MM(geometry.contentWidthMm) };
   return (
     <>
-      <div className="paper-header" style={{ ...band, top: MM(geometry.marginMm), height: MM(geometry.headerMm) }}>
+      {codeRect && (
+        <>
+          {/* Le libelle reste hors de la case : seule la case est lue, et jamais un nom. */}
+          <span
+            className="paper-code-label"
+            style={{ left: MM(codeRect.x - PAGE_CODE_LABEL_MM), top: MM(codeRect.y), width: MM(PAGE_CODE_LABEL_MM - 1), height: MM(codeRect.h) }}
+          >
+            {t('paper.page_code')}
+          </span>
+          <div className="paper-code-box" data-paper-code style={{ left: MM(codeRect.x), top: MM(codeRect.y), width: MM(codeRect.w), height: MM(codeRect.h) }} />
+        </>
+      )}
+      <div
+        className="paper-header"
+        style={{
+          ...band, top: MM(geometry.marginMm), height: MM(geometry.headerMm),
+          ...(codeRect ? { paddingRight: MM(PAGE_CODE_BOX_MM + PAGE_CODE_LABEL_MM + 1) } : {}),
+        }}
+      >
         <span className="paper-header-title">{title}</span>
         <span>
           {t('paper.version').replace('{version}', String(versionNumber))} · {lang.toUpperCase()} · <strong>{t('paper.blank')}</strong>

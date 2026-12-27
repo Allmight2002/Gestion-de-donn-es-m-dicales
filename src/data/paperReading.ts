@@ -71,6 +71,11 @@ export interface PaperReadingRepository {
   listEntryProposals(readingId: string): Promise<PaperProposal[]>;
   /** Decision de la personne qui a lu, sur les propositions d'une de ses lectures. */
   reviewEntryProposals(readingId: string, reviews: { id: string; status: ReviewStatus }[]): Promise<number>;
+  /**
+   * Lit les cases « code patient » des pages d'une fiche (zones `__code_<page>`), pour verifier
+   * qu'elles viennent d'un meme patient. Rien n'est enregistre.
+   */
+  readEntryCodes(input: ReadEntryPageInput): Promise<ReadPageResult['results']>;
   /** Rattache les lectures a la fiche qui vient d'etre enregistree (provenance). */
   linkEntryReadings(readingIds: readonly string[], recordId: string): Promise<number>;
 }
@@ -105,7 +110,7 @@ export function makePaperReadingRepository(client: SupabaseClient | null): Paper
     const fail = async (): Promise<never> => { throw new Error('Supabase non configure'); };
     return {
       readPage: fail, listReadings: fail, listProposals: fail, reviewProposals: fail,
-      readEntryPage: fail, listEntryProposals: fail, reviewEntryProposals: fail, linkEntryReadings: fail,
+      readEntryPage: fail, listEntryProposals: fail, reviewEntryProposals: fail, linkEntryReadings: fail, readEntryCodes: fail,
     };
   }
   const read = async (input: ReadPageInput | ReadEntryPageInput) => {
@@ -135,6 +140,11 @@ export function makePaperReadingRepository(client: SupabaseClient | null): Paper
   return {
     readPage: read,
     readEntryPage: read,
+    async readEntryCodes(input) {
+      const data = await invokeEdgeFunction<{ readingId: null; results: ReadPageResult['results'] }>(client, 'read-paper-form', { ...input });
+      if (!data || !Array.isArray(data.results)) throw new Error('Réponse de lecture invalide');
+      return data.results;
+    },
 
     async listReadings(taskId) {
       const { data, error } = await client

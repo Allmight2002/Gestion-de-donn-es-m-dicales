@@ -10,6 +10,7 @@ import {
   MAX_REPROJECTION_MM,
   matchPage,
   paddedRect,
+  pageCodeRect,
   pageMarkers,
   readableZones,
   type MarkedLayout,
@@ -37,6 +38,8 @@ export interface PreparedPage {
   homography: number[];
   reprojectionMm: number;
   zones: PreparedZone[];
+  /** Case « code patient » de la page (formulaire de plusieurs pages), decoupee a part. */
+  code?: { image: string; previewUrl: string };
 }
 
 export type PreparedResult = { ok: true; page: PreparedPage } | { ok: false; reason: PaperPhotoFailure };
@@ -88,6 +91,12 @@ export async function preparePaperPhoto(photo: Blob, layouts: readonly MarkedLay
     });
   }
   if (zones.length === 0) return { ok: false, reason: 'no_zones' };
+  const codeRect = pageCodeRect(layout.document);
+  let code: PreparedPage['code'];
+  if (codeRect) {
+    const crop = stretchContrast(warpRegion(image, homography, paddedRect(codeRect, 0.5), CROP_PX_PER_MM));
+    code = { image: await grayToJpegBase64(crop), previewUrl: await grayToObjectUrl(crop) };
+  }
   return {
     ok: true,
     page: {
@@ -97,6 +106,7 @@ export async function preparePaperPhoto(photo: Blob, layouts: readonly MarkedLay
       homography: located.homography,
       reprojectionMm: Math.round(located.reprojectionMm * 1000) / 1000,
       zones,
+      ...(code ? { code } : {}),
     },
   };
 }

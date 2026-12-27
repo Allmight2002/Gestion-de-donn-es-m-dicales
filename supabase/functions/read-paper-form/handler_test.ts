@@ -399,3 +399,39 @@ Deno.test('read-paper-form saisie: droit retire entre-temps -> 403', async () =>
   assertEquals([status, out.code], [403, 'FORBIDDEN']);
   assertEquals(out.error, 'Saisie non autorisee dans cette base');
 });
+
+Deno.test('read-paper-form codes de page : lus deux fois, jamais enregistres ni journalises', async () => {
+  const reader = fakeReader(
+    { __code_1: { ecrit: 'A12', coches: [], lisible: true }, __code_2: { ecrit: 'A12', coches: [], lisible: true } },
+    { __code_1: { ecrit: 'A12', coches: [], lisible: true }, __code_2: { ecrit: 'A17', coches: [], lisible: true } },
+  );
+  const { deps, calls } = setup({ reader });
+  const payload = entryBody({ zones: [{ fieldKey: '__code_1', image: JPEG }, { fieldKey: '__code_2', image: JPEG }] });
+  const { response, logs } = await captureLogs(() => call(deps, payload));
+  const { status, body: out } = await readResponse(response);
+  assertEquals(status, 200);
+  assertEquals(out.readingId, null);
+  assertEquals(out.results, [
+    { fieldKey: '__code_1', outcome: 'proposed', value: 'A12', reason: null },
+    { fieldKey: '__code_2', outcome: 'none', value: null, reason: 'desaccord' },
+  ]);
+  // Le droit de saisir est verifie ; ni definition de champ ni enregistrement.
+  assert(calls.some((c) => c.kind === 'rpc' && c.rpc === 'paper_entry_context'));
+  assert(!calls.some((c) => c.kind === 'from' && c.table === 'template_field'));
+  assert(!calls.some((c) => c.kind === 'rpc' && c.rpc === 'record_paper_entry_reading'));
+  assertEquals(reader.seen[0].zones[0].field.type, 'text');
+  assert(!logs.includes('A12'));
+});
+
+Deno.test('read-paper-form codes de page : refuses en curation, melanges a des champs, ou sans droit', async () => {
+  const reader = fakeReader();
+  const { deps } = setup({ reader });
+  const code = { fieldKey: '__code_1', image: JPEG };
+  assertEquals((await call(deps, entryBody({ zones: [code, { fieldKey: 'poids', image: JPEG }] }))).status, 400);
+  assertEquals((await call(deps, body({ zones: [code] }))).status, 400);
+  assertEquals((await call(deps, entryBody({ zones: [{ fieldKey: '__code_99', image: JPEG }] }))).status, 400);
+  assertEquals(reader.seen.length, 0);
+  const forbidden = setup({ reader, entryContext: { outcome: 'forbidden' } });
+  assertEquals((await call(forbidden.deps, entryBody({ zones: [code] }))).status, 403);
+  assertEquals(reader.seen.length, 0);
+});

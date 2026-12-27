@@ -6,7 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { paperFormCase } from '../../test/fixtures/paperForms';
-import { buildMarkedDocument, pageMarkers } from '../../domain/paperReading';
+import { buildMarkedDocument, pageCodeRect, pageMarkers } from '../../domain/paperReading';
 import { loadPaperLabels } from '../../domain/paperLabels';
 import { PaperPrintView } from './PaperPrintView';
 
@@ -61,5 +61,12 @@ describe('formulaire papier avec reperes', () => {
         expected.map((m) => [`${m.xMm}mm`, `${m.yMm}mm`, `${m.sizeMm}mm`]),
       );
     });
+    // Plusieurs pages : la case « code patient » de chaque page, a la place du modele.
+    const rect = pageCodeRect(model)!;
+    pages.forEach((sheet) => {
+      const box = sheet.querySelector<HTMLElement>('[data-paper-code]')!;
+      expect([box.style.left, box.style.top, box.style.width]).toEqual([`${rect.x}mm`, `${rect.y}mm`, `${rect.w}mm`]);
+    });
+    expect(within(pages[0]).getByText('Code patient (pas de nom)')).toBeInTheDocument();
   });
 });
