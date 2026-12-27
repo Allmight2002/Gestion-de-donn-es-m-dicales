@@ -31,13 +31,25 @@ export function Screen({ title, onBack, action, children }: {
   );
 }
 
-export function Row({ title, detail, onPress }: { title: string; detail?: string; onPress?: () => void }) {
+export function Row({ title, detail, onPress, onAdd }: {
+  title: string;
+  detail?: string;
+  onPress?: () => void;
+  onAdd?: () => void;
+}) {
   return (
-    <Pressable style={styles.row} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : 'text'}>
-      <Text style={styles.rowTitle}>{title}</Text>
-      {detail ? <Text style={styles.muted}>{detail}</Text> : null}
-      {onPress ? <Text style={styles.chevron}>›</Text> : null}
-    </Pressable>
+    <View style={styles.row}>
+      <Pressable style={styles.rowMain} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : 'text'}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        {detail ? <Text style={styles.muted}>{detail}</Text> : null}
+        {onPress ? <Text style={styles.chevron}>›</Text> : null}
+      </Pressable>
+      {onAdd && (
+        <Pressable style={styles.add} onPress={onAdd} accessibilityRole="button" accessibilityLabel={`Nouveau patient, ${title}`}>
+          <Text style={styles.addText}>+</Text>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -48,9 +60,12 @@ export const styles = StyleSheet.create({
   title: { flex: 1, fontSize: 22, fontWeight: '700', color: colors.text },
   action: { fontSize: 15, color: colors.brand },
   row: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 16,
+    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line,
   },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
+  add: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
+  addText: { color: '#ffffff', fontSize: 24, lineHeight: 28 },
   rowTitle: { flex: 1, fontSize: 17, color: colors.text },
   muted: { fontSize: 14, color: colors.muted },
   chevron: { fontSize: 22, color: colors.muted },

@@ -30,20 +30,26 @@ export interface BaseSummary {
   /** Nombre au dernier passage en ligne. */
   patientCount: number;
   keepsCopy: boolean;
+  /** Peut ajouter un patient (le formulaire est alors garde sur le telephone). */
+  canEnter: boolean;
 }
 
-export interface OfflineServer<S> {
+export interface OfflineServer<S, F> {
   /** Bases lisibles par la personne connectee. */
-  listBases(): Promise<{ id: string; name: string }[]>;
+  listBases(): Promise<{ id: string; name: string; canEnter: boolean }[]>;
   countPatients(baseId: string): Promise<number>;
   keepsCopy(baseId: string): Promise<boolean>;
   downloadCopy(baseId: string): Promise<S | null>;
+  /** Formulaire de saisie d'un nouveau patient : aucune donnee de patient. */
+  downloadForm(baseId: string): Promise<F | null>;
 }
 
-export interface OfflineStore<S> {
+export interface OfflineStore<S, F> {
   saveBases(bases: BaseSummary[]): Promise<void>;
   saveCopy(baseId: string, snapshot: S, cachedAt: number): Promise<void>;
+  saveForm(baseId: string, form: F, cachedAt: number): Promise<void>;
   deleteCopiesExcept(baseIds: readonly string[]): Promise<void>;
+  deleteFormsExcept(baseIds: readonly string[]): Promise<void>;
 }
 
 /**
@@ -51,9 +57,9 @@ export interface OfflineStore<S> {
  * tout telechargement : une coupure ensuite ne les laisse pas en place. Une erreur de lecture des
  * droits remonte sans rien effacer d'autre ; la copie restante expire d'elle-meme.
  */
-export async function refreshOfflineData<S>(
-  server: OfflineServer<S>,
-  store: OfflineStore<S>,
+export async function refreshOfflineData<S, F>(
+  server: OfflineServer<S, F>,
+  store: OfflineStore<S, F>,
   now: () => number = Date.now,
 ): Promise<BaseSummary[]> {
   const bases: BaseSummary[] = [];
@@ -62,11 +68,17 @@ export async function refreshOfflineData<S>(
       server.countPatients(base.id),
       server.keepsCopy(base.id),
     ]);
-    bases.push({ id: base.id, name: base.name, patientCount, keepsCopy });
+    bases.push({ id: base.id, name: base.name, patientCount, keepsCopy, canEnter: base.canEnter });
   }
   const allowed = bases.filter((base) => base.keepsCopy).map((base) => base.id);
+  const enterable = bases.filter((base) => base.canEnter).map((base) => base.id);
   await store.deleteCopiesExcept(allowed);
+  await store.deleteFormsExcept(enterable);
   await store.saveBases(bases);
+  for (const baseId of enterable) {
+    const form = await server.downloadForm(baseId);
+    if (form !== null) await store.saveForm(baseId, form, now());
+  }
   for (const baseId of allowed) {
     const snapshot = await server.downloadCopy(baseId);
     if (snapshot !== null) await store.saveCopy(baseId, snapshot, now());

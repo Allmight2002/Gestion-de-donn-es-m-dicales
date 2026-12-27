@@ -26,32 +26,37 @@ describe('application Android : copie hors ligne', () => {
   function fakes(rights: Record<string, boolean>, failingDownload?: string) {
     const copies = new Map<string, string>([['b', 'ancienne'], ['partie', 'ancienne']]);
     let saved: BaseSummary[] = [];
-    const server: OfflineServer<string> = {
-      listBases: async () => Object.keys(rights).map((id) => ({ id, name: id.toUpperCase() })),
+    const forms: string[] = [];
+    const server: OfflineServer<string, string> = {
+      listBases: async () => Object.keys(rights).map((id) => ({ id, name: id.toUpperCase(), canEnter: id === 'b' })),
       countPatients: async () => 7,
       keepsCopy: async (id) => rights[id],
       downloadCopy: async (id) => {
         if (id === failingDownload) throw new Error('reseau');
         return `copie ${id}`;
       },
+      downloadForm: async (id) => `formulaire ${id}`,
     };
-    const store: OfflineStore<string> = {
+    const store: OfflineStore<string, string> = {
+      saveForm: async (_id, form) => { forms.push(form); },
+      deleteFormsExcept: async () => {},
       saveBases: async (bases) => { saved = bases; },
       saveCopy: async (id, snapshot) => { copies.set(id, snapshot); },
       deleteCopiesExcept: async (keep) => {
         for (const id of [...copies.keys()]) if (!keep.includes(id)) copies.delete(id);
       },
     };
-    return { server, store, copies, saved: () => saved };
+    return { server, store, copies, forms, saved: () => saved };
   }
 
   it('ne garde que les bases autorisees, et le nombre de patients pour toutes', async () => {
     const f = fakes({ a: true, b: false });
     await refreshOfflineData(f.server, f.store);
     expect([...f.copies]).toEqual([['a', 'copie a']]);
+    expect(f.forms).toEqual(['formulaire b']);
     expect(f.saved()).toEqual([
-      { id: 'a', name: 'A', patientCount: 7, keepsCopy: true },
-      { id: 'b', name: 'B', patientCount: 7, keepsCopy: false },
+      { id: 'a', name: 'A', patientCount: 7, keepsCopy: true, canEnter: false },
+      { id: 'b', name: 'B', patientCount: 7, keepsCopy: false, canEnter: true },
     ]);
   });
 

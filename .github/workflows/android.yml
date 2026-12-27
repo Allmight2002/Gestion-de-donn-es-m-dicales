@@ -1,10 +1,11 @@
 name: Android (essai)
 
-# Construit un APK d'essai de l'application mobile (mobile/), a installer a la main. Donnees
-# fictives uniquement. Signe avec la cle de debug : ne pas publier sur un magasin.
+# Construit un APK d'essai de l'application mobile (mobile/), relie au staging, a installer a la
+# main. Donnees fictives uniquement. Signe avec la cle de debug : ne pas publier sur un magasin.
 #
-# L'environnement `staging` n'autorise pas les branches d'essai : sans lui, l'APK se construit
-# mais n'est relie a aucun serveur (artefact « sans-serveur », utile pour verifier la construction).
+# L'APK contient l'adresse et la cle publique du staging. Le depot etant public, un artefact de
+# workflow serait telechargeable par tout compte GitHub : l'APK est donc depose dans un BROUILLON
+# de release, visible des seuls collaborateurs. Ne pas publier ce brouillon.
 on:
   workflow_dispatch:
   push:
@@ -18,8 +19,13 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    environment: staging
+    permissions:
+      contents: write # creer le brouillon de release
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -38,22 +44,22 @@ jobs:
         run: npx expo prebuild --platform android --no-install
 
       - name: Construire l'APK
-        id: apk
         working-directory: mobile/android
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: |
-          if [ -n "$EXPO_PUBLIC_SUPABASE_URL" ] && [ -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
-            echo "artifact=meddata-android" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Aucun serveur configure : l'APK affichera « Application non configuree »."
-            echo "artifact=meddata-android-sans-serveur" >> "$GITHUB_OUTPUT"
-          fi
-          JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew assembleRelease --no-daemon
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" && test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
+          # Telephones seulement (32 et 64 bits), sans les architectures d'emulateur.
+          JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew assembleRelease --no-daemon \
+            -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: ${{ steps.apk.outputs.artifact }}
-          path: mobile/android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
+      - name: Deposer l'APK dans un brouillon de release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk meddata-essai.apk
+          gh release create "android-essai-${GITHUB_RUN_NUMBER}" meddata-essai.apk \
+            --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title "MedData Android, essai ${GITHUB_RUN_NUMBER}" \
+            --notes "Serveur d'essai, donnees fictives uniquement. Ne pas publier : le fichier contient l'adresse du serveur."
