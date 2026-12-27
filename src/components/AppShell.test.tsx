@@ -37,6 +37,12 @@ function backendFor(profile: Profile, onSignOut?: () => void): AuthBackend {
   } as unknown as AuthBackend;
 }
 
+// La deconnexion relit les files locales (IndexedDB) au clic avant d'ouvrir l'avertissement :
+// le dialogue arrive apres cette lecture, plus lente quand toute la suite tourne en parallele.
+const findUnsyncedDialog = () => screen.findByRole(
+  'dialog', { name: 'Modifications locales non synchronisées' }, { timeout: 5000 },
+);
+
 function renderShell(
   profile: Profile,
   onSignOut?: () => void,
@@ -245,10 +251,11 @@ describe('AppShell (UI-1, barre laterale)', () => {
     });
     await waitFor(() => expect(screen.getAllByText('1').length).toBeGreaterThan(0));
     await userEvent.click(screen.getByRole('button', { name: /Se d.connecter/ }));
-    expect(screen.getByRole('dialog', { name: 'Modifications locales non synchronisées' })).toBeInTheDocument();
+    expect(await findUnsyncedDialog()).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(signedOut).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: /Se d.connecter/ }));
+    await findUnsyncedDialog();
     await userEvent.click(screen.getByRole('button', { name: 'Détruire et se déconnecter' }));
     await waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1));
   });
@@ -270,7 +277,7 @@ describe('AppShell (UI-1, barre laterale)', () => {
       } as unknown as Parameters<typeof outbox.put>[0]);
     });
     await userEvent.click(screen.getByRole('button', { name: /Se d.connecter/ }));
-    expect(await screen.findByRole('dialog', { name: 'Modifications locales non synchronisées' })).toBeInTheDocument();
+    expect(await findUnsyncedDialog()).toBeInTheDocument();
     expect(signedOut).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Détruire et se déconnecter' }));
     await waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1));
@@ -289,7 +296,7 @@ describe('AppShell (UI-1, barre laterale)', () => {
     renderShell({ id: 'logout-race', fullName: 'Dr Course', globalRole: 'medecin', language: 'fr' }, signedOut);
     await screen.findByText('Dr Course');
     await userEvent.click(screen.getByRole('button', { name: /Se d.connecter/ }));
-    expect(await screen.findByRole('dialog', { name: 'Modifications locales non synchronisées' })).toBeInTheDocument();
+    expect(await findUnsyncedDialog()).toBeInTheDocument();
     expect(signedOut).not.toHaveBeenCalled();
     stale.mockRestore();
     visible.mockRestore();
