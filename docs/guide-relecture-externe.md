@@ -41,7 +41,7 @@ preuve sont résumés dans [etat-actuel-2026-09-16.md](etat-actuel-2026-09-16.md
 | Zone | Tables | Contenu | Exportable ? |
 |---|---|---|---|
 | **Identité** (restreinte) | `patient_identity`, `clinical_attachment` | Nom, date de naissance exacte, images cliniques | **Jamais** |
-| **Analytique** | `patient`, `encounter`, `field_change_log` | Données structurées, **âge calculé** (pas la date de naissance) | Oui, sans identité |
+| **Analytique** | `patient`, `encounter`, `field_change_log` | Données structurées, **âge calculé** | Oui, sans identité |
 | **Documents bruts** (restreinte) | `raw_submission`, `raw_document` + curation | Documents source à structurer | **Jamais** |
 
 Trois invariants portent le reste :
@@ -51,7 +51,8 @@ Trois invariants portent le reste :
    jointure implicite.
 2. **La date de naissance ne quitte jamais la zone identité.** L'âge est calculé côté serveur
    (`compute_age`, `SECURITY DEFINER`). Un collaborateur `editor` sans accès identité saisit des
-   rencontres avec un âge correct **sans jamais voir la date de naissance**.
+   rencontres avec un âge correct **sans jamais voir la date de naissance**. Une variable « date de
+   naissance » ajoutée à un formulaire est en revanche analytique et exportée.
 3. **La base est la source de vérité de l'autorisation.** L'interface ne fait que refléter ce que
    la base autorise déjà. Un écran masqué n'est jamais la protection.
 
@@ -150,7 +151,7 @@ Ce qui est **dans** le périmètre défendu :
 | Un utilisateur authentifié lit des données d'une base à laquelle il n'a pas accès | RLS sur **toutes** les tables ; une table sans policy = tout refusé | `20260616090400_rls.sql` |
 | Un curateur ou un admin remonte à l'identité du patient | Aucune clé étrangère entre `patient_identity` et `patient` ; policies distinctes | `architecture.md` §1 |
 | Une date de naissance fuit via l'âge | Âge calculé côté serveur, DOB jamais renvoyée | `compute_age`, `20260616090900_encounters.sql` |
-| Un champ identifiant part dans un export | `assert_export_columns_safe()` — **liste blanche** analytique | `20260616090600_rpc.sql` |
+| Un champ identifiant part dans un export | `isIdentifyingField()` — reconnaissance par code et libellé, zone identité jamais lue | `supabase/functions/generate-export/exportContract.ts` |
 | Le client contourne l'interface et écrit n'importe quoi | Écritures par RPC seulement ; validation imposée **par trigger** au passage en `curated` | `assert_curated_complete` |
 | Une règle de cohérence est contournée en désactivant JavaScript | `assert_validation_rules` évalue les règles `block` côté serveur, opérateurs en **liste blanche** | `20260616091900_validation_rules.sql` |
 | Un fichier malveillant est déposé puis servi | Extension vs *magic bytes*, taille, hash, **ClamAV**, puis quarantaine physique | `inspect-upload`, [edge-functions.md](edge-functions.md) |

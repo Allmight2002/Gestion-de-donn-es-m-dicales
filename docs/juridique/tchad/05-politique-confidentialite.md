@@ -58,8 +58,9 @@ L'utilisation de la plateforme vaut acceptation de la
   base de données) : l'identité n'est visible que des comptes expressément autorisés
   par le médecin propriétaire de la base ; les curateurs ne voient jamais l'identité ;
   l'administrateur système n'a accès à aucune donnée patient.
-- Les **exports** ne contiennent jamais d'identité ni d'images : une liste blanche
-  serveur bloque tout champ identifiant.
+- Les **exports** ne contiennent ni images ni contenu de la zone identité ; le serveur
+  retire les variables de formulaire reconnues comme identifiantes (nom, téléphone,
+  adresse…). La date de naissance y figure lorsque le formulaire la demande.
 - Aucune donnée n'est vendue, louée ni transmise à des tiers non autorisés. Une
   communication ne peut intervenir que sur obligation légale (réquisition), après
   vérification de sa validité.

@@ -369,8 +369,10 @@ d'exemple, et des cas de curation de démonstration.
 - **Âge calculé, jamais saisi.** La date de naissance exacte reste en zone restreinte ;
   l'âge est calculé **côté serveur** (SECURITY DEFINER). Un `editor` SANS accès identité
   peut saisir des rencontres avec âge calculé **sans jamais voir la date de naissance**.
-- **Anti-fuite à l'export.** `assert_export_columns_safe()` refuse tout champ identifiant
-  (liste blanche analytique). Fichier d'export conservé immuable + `file_hash`.
+- **Anti-fuite à l'export.** `generate-export` ne lit jamais la zone identité et retire les
+  variables de formulaire reconnues comme identifiantes (nom, téléphone, adresse…) d'après
+  leur code et leur libellé ; une variable « date de naissance » du formulaire est exportée.
+  Fichier d'export conservé immuable + `file_hash`.
 - **Validation non contournable.** Bornes, types, champs requis, clés inconnues **et règles de
   cohérence inter-champs** (`assert_validation_rules`, opérateurs en liste blanche) sont
   imposés **par trigger** au passage en `curated` : contourner l'interface ne contourne pas la
