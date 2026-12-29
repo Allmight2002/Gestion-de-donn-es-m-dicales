@@ -182,6 +182,39 @@ export function assertNoIdentity(columns: string[]): void {
   if (bad) throw new Error(`Colonne identifiante interdite a l'export: ${bad}`);
 }
 
+// Une variable de formulaire peut demander une identite (« Nom et prénom », « Numéro de
+// téléphone »…). Sa colonne s'appelle `patient__<code>` : la liste ci-dessus ne la voit pas.
+// On la reconnait ici a son code ou a son libelle, sans accents ni casse.
+const IDENTIFYING_TYPES: readonly string[] = ['text', 'number', 'integer', 'date', 'datetime'];
+const PERSON = '(patient|patiente|malade|enfant|pere|mere|tuteur|accompagnant)';
+const IDENTIFYING_PATTERNS: readonly RegExp[] = [
+  new RegExp(`^(nom|noms|prenom|prenoms|nom_complet|nom_de_famille)(_(et_)?(nom|noms|prenom|prenoms))?(_((du|de_la|de_l|d_un|d_une)_)?${PERSON})?$`),
+  /^(name|full_name|first_name|last_name|patient_name)$/,
+  /(^|_)(telephone|telephones|phone|whatsapp|email|e_mail|courriel)(_|$)/,
+  /^((numero|num|n)_)?(de_)?(tel|gsm)$/,
+  new RegExp(`^((numero|num|n)_(de_)?)?contacts?(_((du|de_la|de_l|d_un|d_une)_)?(${PERSON}|parent|proche))?$`),
+  /^personne_a_contacter$/,
+  /^(adresse|address)(_(complete|exacte|domicile|du_patient|du_malade))?$/,
+  /(^|_)(date_(de_)?naissance|date_of_birth|birth_date|dob)(_|$)/,
+  /^((numero|num|n)_(de_)?)?(cni|passeport|carte_identite|carte_d_identite|dossier)$/,
+  /^(matricule|external_identifier)$/,
+];
+
+const identityText = (value: string): string =>
+  value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+
+export function isIdentifyingField(field: Pick<ExportField, 'fieldKey' | 'label' | 'type'>): boolean {
+  if (!IDENTIFYING_TYPES.includes(field.type)) return false;
+  // « Adressé » (envoye par un confrere) n'est pas une adresse : l'accent final le distingue,
+  // meme quand le code de la variable, lui, n'a pas d'accent.
+  if (/adressée?s?(?![a-zà-ÿ])/i.test(field.label.normalize('NFC'))) return false;
+  return [field.fieldKey, field.label].some((raw) => {
+    const text = identityText(raw);
+    return IDENTIFYING_PATTERNS.some((pattern) => pattern.test(text));
+  });
+}
+
 export const columnId = (field: Pick<ExportField, 'scope' | 'fieldKey' | 'columnKey'>) =>
   `${field.scope}__${field.columnKey ?? field.fieldKey}`;
 
@@ -2470,6 +2503,8 @@ export interface MetadataInput {
    * projection garde donc exactement la feuille `Métadonnées` d'avant le lot.
    */
   sectionProjection?: SectionProjection | null;
+  /** Libelles des variables retirees parce qu'elles identifient le patient. */
+  withheldVariables?: readonly string[];
   /**
    * E6 : revisions de DEFINITION presentes dans le fichier, de l active vers l ancienne, avec
    * leur numero lisible. Absent quand la cohorte n en melange qu une : la feuille reste alors
@@ -2508,6 +2543,9 @@ export function buildMetadata(input: MetadataInput): ExportTable {
   if (input.definitionRevisions) {
     add('active_definition_revision', input.definitionRevisions.activeVersionNumber);
     add('definition_revisions', input.definitionRevisions.versionNumbers.join('; '));
+  }
+  if (input.withheldVariables?.length) {
+    add('excluded_identifying_variables', input.withheldVariables.join('; '));
   }
   return { columns: ['attribute', 'value'], rows };
 }

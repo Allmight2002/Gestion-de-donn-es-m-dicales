@@ -46,7 +46,7 @@ saillants. Les durées renvoient à la [politique de conservation (09)](09-conse
 | Finalité | Extraction de jeux de données **pseudonymisés** pour analyse statistique (cohortes figées uniquement) |
 | Base de licéité | Identique à T1 (l'export est une modalité d'exploitation du registre) |
 | Personnes concernées | Patients membres de la cohorte figée exportée |
-| Données | Variables analytiques en **liste blanche serveur** (`assert_export_columns_safe()`); âge et non date de naissance ; **jamais** de nom, coordonnées, images ni documents bruts |
+| Données | Variables analytiques seules, zone identité jamais lue et variables de formulaire identifiantes **retirées par le serveur** ; âge et non date de naissance ; **jamais** de nom, coordonnées, images ni documents bruts |
 | Destinataires | Utilisateur titulaire de la permission `can_export_data` sur la base ; diffusion ultérieure encadrée par le protocole approuvé et la charte (11) |
 | Transfert | Le fichier est généré côté serveur (`generate-export`), conservé avec empreinte (`file_hash`) et tracé dans `export_log` |
 | Durée | Fichiers d'export conservés à des fins de reproductibilité — voir (09) |

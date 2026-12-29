@@ -165,8 +165,8 @@ Voir le diagramme ER complet dans [architecture.md §3](architecture.md).
   `field_change_log` ; la fonction générique `log_audit` n'est **pas exécutable** par un
   utilisateur (`REVOKE … FROM public, authenticated`). Les lectures sensibles (identité, document)
   sont tracées par une RPC dédiée appelée **au moment de la révélation**.
-- **ET-13. Anti-fuite à l'export** (`assert_export_columns_safe`) : liste blanche analytique ; tout
-  champ identifiant est **rejeté**.
+- **ET-13. Anti-fuite à l'export** (`isIdentifyingField`) : la zone identité n'est jamais lue ; une
+  variable de formulaire reconnue comme identifiante est **retirée** du fichier.
 - **ET-13 bis. Profils d'export (L45 à L49)** : `generate-export` accepte `options.profile`,
   `analysis` (défaut) ou `complete` ; une valeur inconnue est refusée en HTTP 400, un appel sans
   profil reste accepté. Le profil est résolu **côté serveur**, inscrit dans

@@ -83,7 +83,7 @@ plus élevé. Les données C2 restent des données personnelles : toute demande 
   (reprise sans doublons) ; rejeux hors-ligne à accusé idempotent.
 - **Âge calculé côté serveur** ; la date de naissance ne quitte jamais la zone identité.
 - **Exports** : cohortes figées uniquement, génération côté serveur
-  (`generate-export`), liste blanche analytique (`assert_export_columns_safe`),
+  (`generate-export`), filtre serveur qui retire les variables reconnues comme identifiantes (nom, téléphone, adresse, date de naissance…) d'après leur code et leur libellé,
   empreinte `file_hash`, journal `export_log`.
 - La clé `service_role` n'est **jamais** dans le frontend ; contrôle à chaque build
   (recherche dans `dist/`).

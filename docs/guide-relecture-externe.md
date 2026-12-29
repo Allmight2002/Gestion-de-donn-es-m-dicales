@@ -150,7 +150,7 @@ Ce qui est **dans** le périmètre défendu :
 | Un utilisateur authentifié lit des données d'une base à laquelle il n'a pas accès | RLS sur **toutes** les tables ; une table sans policy = tout refusé | `20260616090400_rls.sql` |
 | Un curateur ou un admin remonte à l'identité du patient | Aucune clé étrangère entre `patient_identity` et `patient` ; policies distinctes | `architecture.md` §1 |
 | Une date de naissance fuit via l'âge | Âge calculé côté serveur, DOB jamais renvoyée | `compute_age`, `20260616090900_encounters.sql` |
-| Un champ identifiant part dans un export | `assert_export_columns_safe()` — **liste blanche** analytique | `20260616090600_rpc.sql` |
+| Un champ identifiant part dans un export | `isIdentifyingField()` — reconnaissance par code et libellé, zone identité jamais lue | `supabase/functions/generate-export/exportContract.ts` |
 | Le client contourne l'interface et écrit n'importe quoi | Écritures par RPC seulement ; validation imposée **par trigger** au passage en `curated` | `assert_curated_complete` |
 | Une règle de cohérence est contournée en désactivant JavaScript | `assert_validation_rules` évalue les règles `block` côté serveur, opérateurs en **liste blanche** | `20260616091900_validation_rules.sql` |
 | Un fichier malveillant est déposé puis servi | Extension vs *magic bytes*, taille, hash, **ClamAV**, puis quarantaine physique | `inspect-upload`, [edge-functions.md](edge-functions.md) |

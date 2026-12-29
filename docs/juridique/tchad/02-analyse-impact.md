@@ -90,7 +90,7 @@ d'exploitation dédiée. Cette option reste réévaluable à la montée en charg
 | Cloisonnement en 3 zones appliqué par RLS en base | Un compte sans permission d'identité **ne peut pas** lire l'identité, quelle que soit l'UI |
 | Absence de clé étrangère identité↔analytique ; lien limité à `(base_id, patient_code)` | Ré-identification impossible par simple jointure |
 | Âge calculé côté serveur (`compute_age`, SECURITY DEFINER) | La date de naissance n'est jamais exposée hors zone identité |
-| Liste blanche d'export serveur (`assert_export_columns_safe`) + export réservé aux cohortes figées, généré côté serveur, hashé, journalisé | Aucune identité/image exportable ; exports reproductibles et imputables |
+| Retrait par le serveur des variables identifiantes (reconnues au code et au libellé) + export réservé aux cohortes figées, généré côté serveur, hashé, journalisé | Aucune identité/image exportable ; exports reproductibles et imputables |
 | Écritures cliniques exclusivement par RPC contrôlées ; verrou optimiste ; idempotence des imports et des rejeux | Intégrité et non-répudiation des écritures |
 | `audit_log` infalsifiable (consultation d'identité, images, accès, exports, suppressions…) + `field_change_log` | Imputabilité complète des actions sensibles |
 | Jetons d'invitation à usage unique stockés en hash | Pas de jeton réutilisable en cas de fuite de la base |

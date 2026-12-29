@@ -234,8 +234,10 @@ Une cohorte est **dynamique** ou **figée** ; seule une cohorte figée s'exporte
 médecin n'a plus à en constituer une** : le parcours principal (`/bases/:id/export`) fige la
 population à la volée, sous un nom daté, puis exporte. La constitution manuelle
 (`/bases/:id/cohorts`) reste offerte pour choisir une population précise. Le fichier
-d'export est conservé immuable (`file_hash`) et tracé. `assert_export_columns_safe()`
-**refuse tout champ identifiant** (liste blanche analytique).
+d'export est conservé immuable (`file_hash`) et tracé. `generate-export` ne lit jamais la zone
+identité et **retire les variables de formulaire identifiantes** (`isIdentifyingField`, reconnues
+à leur code et à leur libellé ; une identité saisie sous un autre nom ou en texte libre n'est pas
+détectée).
 Depuis les lots L45 à L49, le fichier existe en deux **profils** : `analysis` (défaut, prêt pour
 Excel/R/SPSS/Stata — feuilles `Données`, `Dictionnaire`, `Modalités`, `Métadonnées`) et
 `complete` (structure historique). Le profil est choisi dans l'interface, résolu côté serveur,

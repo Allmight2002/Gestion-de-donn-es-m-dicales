@@ -8,6 +8,7 @@ import {
   AnalyticIdCollisionError,
   assertNoAnalyticIdCollisions,
   assertNoIdentity,
+  isIdentifyingField,
   buildDictionary,
   buildEncounterExport,
   buildMetadata,
@@ -1007,7 +1008,11 @@ export async function handleGenerateExport(req: Request, deps: GenerateExportDep
     }
 
     // Le point UNIQUE de restitution, juste apres la fusion.
-    const fields = projectFields(allFields, projection);
+    // Les variables qui identifient le patient ne sortent d'aucune feuille. `allFields` les
+    // garde pour les formules (un age calcule depuis la date de naissance reste juste).
+    const projectedFields = projectFields(allFields, projection);
+    const fields = projectedFields.filter((f) => !isIdentifyingField(f));
+    const withheldVariables = projectedFields.filter(isIdentifyingField).map((f) => f.label);
 
     const stateColumns = mixedRevisions ? stateColumnsFor(fields, recordRevisions) : new Set<string>();
     const revisionContext = makeRevisionContext(revisionLineage, stateColumns);
@@ -1196,6 +1201,7 @@ export async function handleGenerateExport(req: Request, deps: GenerateExportDep
         excludedPatientCount,
         excludedEncounterCount,
         sectionProjection: projection,
+        withheldVariables,
         definitionRevisions: mixedRevisions
           ? {
             activeVersionNumber: activeRevision ? revisionById.get(activeRevision)?.version_number ?? 0 : 0,
