@@ -3250,7 +3250,7 @@ Deno.test('generate-export: des champs identifiants n empechent pas l export, il
       assertStringIncludes(content, '1990-01-01');
     } else {
       const wb = XLSX.read(bytes, { type: 'array' });
-      content = wb.SheetNames.map((name) => XLSX.utils.sheet_to_csv(wb.Sheets[name])).join('\n');
+      content = wb.SheetNames.map((name: string) => XLSX.utils.sheet_to_csv(wb.Sheets[name])).join('\n');
       assertStringIncludes(content, 'excluded_identifying_variables');
     }
     assertStringIncludes(content, 'patient__date_naissance');
