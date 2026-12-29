@@ -26,6 +26,7 @@ import {
   findProjectionProblem,
   hasCommonGroupFields,
   hasSubsectionFields,
+  isIdentityField,
   isMultivalueField,
   makeRevisionContext,
   MAX_INDICATOR_CODES,
@@ -1007,7 +1008,14 @@ export async function handleGenerateExport(req: Request, deps: GenerateExportDep
     }
 
     // Le point UNIQUE de restitution, juste apres la fusion.
-    const fields = projectFields(allFields, projection);
+    // Les variables identifiantes n'en font jamais partie. Elles sont reperees sur la liste NON
+    // FUSIONNEE : renommer une variable dans une version recente ne la rend pas exportable.
+    const identityKeys = new Set(versionedFields.filter(isIdentityField).map((f) => `${f.scope}:${f.fieldKey}`));
+    const isExcluded = (f: ExportField) => identityKeys.has(`${f.scope}:${f.fieldKey}`);
+    const projectedFields = projectFields(allFields, projection);
+    const identityFields = allFields.filter(isExcluded);
+    const excludedIdentityFields = projectedFields.filter(isExcluded).map((f) => f.fieldKey);
+    const fields = projectedFields.filter((f) => !isExcluded(f));
 
     const stateColumns = mixedRevisions ? stateColumnsFor(fields, recordRevisions) : new Set<string>();
     const revisionContext = makeRevisionContext(revisionLineage, stateColumns);
@@ -1196,6 +1204,7 @@ export async function handleGenerateExport(req: Request, deps: GenerateExportDep
         excludedPatientCount,
         excludedEncounterCount,
         sectionProjection: projection,
+        excludedIdentityFields,
         definitionRevisions: mixedRevisions
           ? {
             activeVersionNumber: activeRevision ? revisionById.get(activeRevision)?.version_number ?? 0 : 0,
@@ -1220,8 +1229,8 @@ export async function handleGenerateExport(req: Request, deps: GenerateExportDep
       format,
       dictionaryCells + modalitiesCells + multivalueCells + metadataCells + provenanceCells,
     );
-    assertNoIdentity(main.columns);
-    for (const m of multivalueTables) assertNoIdentity(m.table.columns);
+    assertNoIdentity(main.columns, identityFields);
+    for (const m of multivalueTables) assertNoIdentity(m.table.columns, identityFields);
 
     let bytes: Uint8Array;
     let contentType: string;
@@ -1338,6 +1347,7 @@ export async function handleGenerateExport(req: Request, deps: GenerateExportDep
             patients: excludedPatientCount,
             encounters: excludedEncounterCount,
           },
+          ...(excludedIdentityFields.length > 0 ? { excluded_identity_fields: excludedIdentityFields } : {}),
         },
         patient_count: patients.length,
         encounter_count: encounters.length,

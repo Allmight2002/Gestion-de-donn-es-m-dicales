@@ -177,8 +177,66 @@ export const FORBIDDEN_EXPORT_KEYS = [
   'contact',
   'email',
 ];
-export function assertNoIdentity(columns: string[]): void {
-  const bad = columns.find((c) => FORBIDDEN_EXPORT_KEYS.includes(c.toLowerCase()));
+/**
+ * Un formulaire est libre : l'identite y arrive sous des cles et libelles en francais ou en
+ * anglais (`Nom_prénom`, « Numéro de téléphone »), que la liste exacte ci-dessus ne voit pas.
+ * Une variable est identifiante quand son nom ne dit RIEN D'AUTRE que l'identite : un mot du
+ * noyau, et uniquement des mots d'accompagnement autour. « Nom du médicament » ou « Adressé
+ * par » portent un autre mot et restent donc exportes.
+ */
+const IDENTITY_CORE = new Set(
+  ('nom noms prenom prenoms patronyme surname name names fullname firstname lastname telephone telephones tel phone ' +
+    'whatsapp gsm adresse adresses address domicile email mail courriel contact contacts dob ddn birthdate').split(' '),
+);
+const IDENTITY_FILLER = new Set(
+  ('e de du des d la le les l et ou and or of the a au n no num numero number patient patiente patients malade ' +
+    'complet complete full first last middle family famille jeune fille usuel naissance birth date exacte exact ' +
+    'portable mobile fixe personnel personnelle postale electronique actuel actuelle habituelle residence ' +
+    'quartier ville home mere pere mother father parent parents conjoint tuteur accompagnant personne urgence prevenir')
+    .split(' '),
+);
+const BIRTH_DATE_NAMES = new Set(['date naissance', 'naissance', 'birth date', 'date birth']);
+/** Une liste fermee ne contient que des modalites du formulaire, jamais une identite saisie. */
+const CLOSED_TYPES = new Set(['select', 'multiselect', 'boolean']);
+
+function identityWords(name: string): string[] {
+  return name
+    .normalize('NFC')
+    // « Adressé par » est un parcours de soins, pas une adresse : a ecarter avant les accents.
+    .replace(/adressée?s?(?![\p{L}])/giu, 'orientation')
+    .replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word !== '' && !/^\d+$/.test(word));
+}
+
+function isIdentityName(name: string): boolean {
+  const words = identityWords(name);
+  if (words.some((word) => IDENTITY_CORE.has(word))) {
+    return words.every((word) => IDENTITY_CORE.has(word) || IDENTITY_FILLER.has(word));
+  }
+  const linking = new Set(['de', 'du', 'of', 'the', 'la', 'le', 'patient', 'patiente', 'malade', 'exacte']);
+  return BIRTH_DATE_NAMES.has(words.filter((word) => !linking.has(word)).join(' '));
+}
+
+/** Vrai si la cle OU le libelle d'une variable a saisie libre designe une identite. */
+export function isIdentityField(field: Pick<ExportField, 'fieldKey' | 'label' | 'type'>): boolean {
+  if (CLOSED_TYPES.has(field.type)) return false;
+  return isIdentityName(field.fieldKey) || isIdentityName(field.label);
+}
+
+/**
+ * Dernier filet avant l'ecriture. Les colonnes de variable sont prefixees par leur portee :
+ * `identityFields` est donc indispensable pour les reconnaitre.
+ */
+export function assertNoIdentity(
+  columns: string[],
+  identityFields: readonly Pick<ExportField, 'scope' | 'fieldKey' | 'columnKey'>[] = [],
+): void {
+  const forbidden = new Set(identityFields.map((f) => columnId(f)));
+  const bad = columns.find((c) => FORBIDDEN_EXPORT_KEYS.includes(c.toLowerCase()) || forbidden.has(c));
   if (bad) throw new Error(`Colonne identifiante interdite a l'export: ${bad}`);
 }
 
@@ -2470,6 +2528,8 @@ export interface MetadataInput {
    * projection garde donc exactement la feuille `Métadonnées` d'avant le lot.
    */
   sectionProjection?: SectionProjection | null;
+  /** Cles des variables identifiantes ecartees : une colonne absente doit s'expliquer. */
+  excludedIdentityFields?: readonly string[];
   /**
    * E6 : revisions de DEFINITION presentes dans le fichier, de l active vers l ancienne, avec
    * leur numero lisible. Absent quand la cohorte n en melange qu une : la feuille reste alors
@@ -2502,6 +2562,9 @@ export function buildMetadata(input: MetadataInput): ExportTable {
   // bouge : `row_count` ci-dessus reste celui de la cohorte entiere.
   if (input.sectionProjection?.mode === 'selected') {
     add('section_projection_blocks', (input.sectionProjection.blockKeys ?? []).join('; '));
+  }
+  if (input.excludedIdentityFields?.length) {
+    add('excluded_identity_fields', input.excludedIdentityFields.join('; '));
   }
   // E6 : un fichier qui melange plusieurs revisions doit dire LESQUELLES, sinon la colonne
   // d etat renvoie a un contexte que le lecteur n a pas.

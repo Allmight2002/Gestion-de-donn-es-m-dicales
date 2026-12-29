@@ -307,6 +307,11 @@ seule, ou le patient **et** la demande.
   (`assert_validation_rules`, opérateurs en liste blanche — pas d'expression arbitraire évaluée).
   La validation React n'est qu'un confort d'usage, pas la garantie.
 - **Anti-fuite à l'export.** Liste blanche analytique ; tout champ identifiant est rejeté.
+  L'Edge Function `generate-export` écarte aussi, dans les deux profils, les variables de
+  formulaire à saisie libre dont la clé ou le libellé désigne un nom, une adresse, un contact
+  ou une date de naissance (`isIdentityField`). Les clés écartées figurent dans `export_log` et
+  dans la feuille `Métadonnées`. Ce contrôle lit les noms des variables, pas leurs valeurs :
+  un nom saisi dans un champ « Observations » n'est pas détecté.
 - **Fichiers déposés : inspectés avant d'être lisibles** (§9.1). Aucune URL signée n'est
   délivrée tant que le statut d'inspection n'est pas `accepted`.
 - **Audit écrit avant livraison.** Pour une lecture de fichier, la trace `audit_log` est

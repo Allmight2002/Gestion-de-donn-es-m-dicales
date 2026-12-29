@@ -35,6 +35,7 @@ import {
   formulaFieldIndex,
   type FormulaFieldRef,
   hasCommonGroupFields,
+  isIdentityField,
   makeRevisionContext,
   mergeExportFields,
   nbColumnId,
@@ -1938,4 +1939,54 @@ Deno.test('CSV Excel en francais : une formule reste neutralisee, un nombre nega
   const row = toCsv(table, 'excel_fr').split('\n')[1].split(';');
   assertEquals(row[table.columns.indexOf(columnId(valeur))], '-3,25');
   assertEquals(row[table.columns.indexOf(columnId(texte))].startsWith(`"'=HYPERLINK`), true);
+});
+
+Deno.test('isIdentityField : reconnait une identite en francais et en anglais, par la cle ou le libelle', () => {
+  const texte = (fieldKey: string, label = 'x') => isIdentityField({ fieldKey, label, type: 'text' });
+  for (
+    const nom of [
+      'Nom_prénom',
+      'nomPatient',
+      'Noms et prénoms du patient',
+      'Nom de jeune fille',
+      'full_name',
+      'Telephone',
+      'N° de tél.',
+      'Téléphone 2',
+      'Adresse',
+      'Adresse (quartier)',
+      'E-mail',
+      'Date de naissance',
+      'date_of_birth',
+      'Nom_pre\u0301nom',
+    ]
+  ) {
+    assertEquals(texte(nom), true, nom);
+    assertEquals(texte('v1', nom), true, `libelle ${nom}`);
+  }
+  for (
+    const nom of [
+      'Nom du médicament',
+      'Nombre de calculs',
+      'Adressé par',
+      'Poids de naissance',
+      'Lieu de naissance',
+      'Lithiase du rein mobile',
+      'Nombre de contacts',
+      'Profession',
+      'Hôpital de naissance',
+      'Num_identification',
+      '',
+    ]
+  ) {
+    assertEquals(texte(nom), false, nom);
+  }
+  // Une liste fermee ne porte que des modalites du formulaire.
+  assertEquals(isIdentityField({ fieldKey: 'contact', label: 'Contact', type: 'select' }), false);
+});
+
+Deno.test('assertNoIdentity : le dernier filet reconnait une colonne prefixee par sa portee', () => {
+  const nom = { scope: 'patient', fieldKey: 'Nom_prénom' } as const;
+  assertThrows(() => assertNoIdentity(['patient_code', 'patient__Nom_prénom'], [nom]), Error, 'identifiante');
+  assertNoIdentity(['patient_code', 'patient__Age'], [nom]);
 });

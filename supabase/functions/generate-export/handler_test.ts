@@ -1042,11 +1042,11 @@ Deno.test('generate-export: XLSX -> 200 avec feuilles multivaluees et types nati
 
 Deno.test('generate-export: XLSX -> dates natives (serie + format), date invalide conservee en texte (L48)', async () => {
   let uploadedBytes: Uint8Array | null = null;
-  const naissanceField = {
-    id: 'f_nai',
+  const symptomesField = {
+    id: 'f_sym',
     template_version_id: TV,
-    field_key: 'naissance',
-    label: 'Naissance',
+    field_key: 'debut_symptomes',
+    label: 'Debut des symptomes',
     scope: 'encounter',
     section: 'vitals',
     type: 'date',
@@ -1069,14 +1069,14 @@ Deno.test('generate-export: XLSX -> dates natives (serie + format), date invalid
   const validEncounter = {
     ...ENCOUNTER,
     id: 'e1',
-    data: { ...ENCOUNTER.data, naissance: '2020-01-01', debut_visite: '2020-01-01T12:30:00Z' },
+    data: { ...ENCOUNTER.data, debut_symptomes: '2020-01-01', debut_visite: '2020-01-01T12:30:00Z' },
   };
   // Date invalide : elle reste TEXTE lisible dans le classeur, jamais masquee par un zero.
   const invalidEncounter = {
     ...ENCOUNTER,
     id: 'e2',
     encounter_date: '2020-13-01',
-    data: { ...ENCOUNTER.data, naissance: '2020-13-01', debut_visite: '2020-01-01T12:30:00Z' },
+    data: { ...ENCOUNTER.data, debut_symptomes: '2020-13-01', debut_visite: '2020-01-01T12:30:00Z' },
   };
 
   const adminResponder: Responder = (call) => {
@@ -1105,7 +1105,7 @@ Deno.test('generate-export: XLSX -> dates natives (serie + format), date invalid
         case 'encounter':
           return okResult([validEncounter, invalidEncounter]);
         case 'template_field':
-          return okResult([...FIELDS, naissanceField, debutVisiteField]);
+          return okResult([...FIELDS, symptomesField, debutVisiteField]);
         case 'template_section':
           return okResult(SECTIONS);
         case 'template_common_group':
@@ -1143,11 +1143,11 @@ Deno.test('generate-export: XLSX -> dates natives (serie + format), date invalid
 
   // Valeurs relues : les dates valides sont des NOMBRES natifs (serie Excel), pas des textes.
   assertEquals(exportRows[0]['encounter_date'], 43_831);
-  assertEquals(exportRows[0]['encounter__naissance'], 43_831);
+  assertEquals(exportRows[0]['encounter__debut_symptomes'], 43_831);
   assertAlmostEquals(exportRows[0]['encounter__debut_visite'] as number, 43_831.5208333, 0.000_001);
   // La date invalide reste telle quelle en texte ; la datetime, elle, grandit en serie.
   assertEquals(exportRows[1]['encounter_date'], '2020-13-01');
-  assertEquals(exportRows[1]['encounter__naissance'], '2020-13-01');
+  assertEquals(exportRows[1]['encounter__debut_symptomes'], '2020-13-01');
   assertAlmostEquals(exportRows[1]['encounter__debut_visite'] as number, 43_831.5208333, 0.000_001);
 
   // Formats de cellule poses (z) : date lisible, datetime lisible avec les secondes.
@@ -1173,7 +1173,7 @@ Deno.test('generate-export: XLSX -> dates natives (serie + format), date invalid
   const latin = new TextDecoder('latin1').decode(uploadedBytes!);
   assertStringIncludes(latin, 'xl/styles.xml');
   // La ligne invalide reste du texte (t:s), sans valeur inventeepar la conversion.
-  assertEquals(cellAt('encounter__naissance', 2)?.t, 's');
+  assertEquals(cellAt('encounter__debut_symptomes', 2)?.t, 's');
   assertEquals(cellAt('encounter_date', 2)?.t, 's');
 });
 
@@ -3196,4 +3196,76 @@ Deno.test('L46 : refus 409 lisible — une cle renommee a la casse pres d une ve
   assertEquals(status, 409);
   assertEquals(b.code, 'EXPORT_ANALYTIC_ID_COLLISION');
   assertEquals([...(b.fields as string[])].sort(), ['Poids', 'poids']);
+});
+
+// Garde anti-identite : un formulaire libre peut porter le nom du patient sous une cle francaise.
+Deno.test('identite : nom, adresse et telephone saisis au formulaire ne sortent dans aucun fichier', async () => {
+  const champ = (id: string, field_key: string, label: string) => ({
+    ...FIELDS[0],
+    id,
+    field_key,
+    label,
+    description: null,
+    scope: 'patient',
+    type: 'text',
+    unit: null,
+  });
+  const data = {
+    'Nom_prénom': 'VALEUR_NOM',
+    Adresse: 'VALEUR_ADRESSE',
+    v1: 'VALEUR_TEL',
+    profession: 'VALEUR_PROFESSION',
+  };
+  const exclues = ['Adresse', 'Nom_prénom', 'v1'];
+  for (const profile of ['analysis', 'complete']) {
+    for (const format of ['xlsx', 'csv'] as const) {
+      const cas = `${profile}/${format}`;
+      const capture: Capture = { bytes: null, done: null };
+      let logged: Record<string, unknown> | undefined;
+      const d = blocDeps({
+        fields: [
+          ...FIELDS,
+          champ('i1', 'Nom_prénom', 'Nom et prénom'),
+          champ('i2', 'Adresse', 'Adresse'),
+          // La cle ne dit rien : c'est le libelle qui trahit l'identite.
+          champ('i3', 'v1', 'Numéro de téléphone'),
+          champ('i4', 'profession', 'Profession'),
+        ],
+        patientRows: [{ id: 'p1', patient_code: 'P0001', template_version_id: TV, data }],
+        onStorage: captureUpload(capture),
+        fromResponder: (call) => {
+          if (call.table !== 'export_log') return undefined;
+          logged = call.ops.find((operation) => operation.m === 'insert')?.a[0] as Record<string, unknown>;
+          return undefined;
+        },
+      });
+      const { status } = await readResponse(
+        await handleGenerateExport(
+          makeRequest({ body: { ...body(format), options: { mode: 'patient', profile } } }),
+          d,
+        ),
+      );
+      assertEquals(status, 200, cas);
+      await capture.done;
+      const wb = format === 'xlsx' ? XLSX.read(capture.bytes!, { type: 'array' }) : null;
+      const texte = wb
+        ? wb.SheetNames.map((name: string) => XLSX.utils.sheet_to_csv(wb.Sheets[name])).join('\n')
+        : new TextDecoder().decode(capture.bytes!);
+      for (const valeur of ['VALEUR_NOM', 'VALEUR_ADRESSE', 'VALEUR_TEL']) {
+        assertEquals(texte.includes(valeur), false, `${cas} : ${valeur}`);
+      }
+      assertEquals(texte.includes('patient__Nom'), false, cas);
+      assertEquals(texte.includes('VALEUR_PROFESSION'), true, cas);
+      // L'exclusion n'est pas silencieuse : le journal la porte toujours, le classeur Analyse aussi.
+      const journal = logged?.export_options as Record<string, unknown>;
+      assertEquals([...(journal.excluded_identity_fields as string[])].sort(), exclues, cas);
+      if (profile === 'analysis' && wb) {
+        const metadonnees = XLSX.utils.sheet_to_json(wb.Sheets['Métadonnées']) as Record<string, unknown>[];
+        assertEquals(
+          String(metadonnees.find((r) => r.attribute === 'excluded_identity_fields')?.value).split('; ').sort(),
+          exclues,
+        );
+      }
+    }
+  }
 });
