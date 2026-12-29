@@ -43,9 +43,11 @@ test.describe('@critical parcours patient critique (medecin)', () => {
     await page.goto(`/bases/${baseId}`);
     await expect(page.getByRole('button', { name: /Nouveau patient|New patient/i })).toBeVisible();
 
-    // 3) creation d'un patient fictif — via l'UI reelle : « Nouveau patient » ouvre
-    //    directement le formulaire (la page de choix intercalaire a ete retiree).
+    // 3) creation d'un patient fictif — via l'UI reelle : « Nouveau patient » est le bouton « + »,
+    //    qui propose « Nouvelle entree » (formulaire) ou des photos. Base encore vide : l'etat
+    //    vide porte aussi « Nouvelle entree » et mene au meme formulaire, d'ou le `first()`.
     await page.getByRole('button', { name: /Nouveau patient|New patient/i }).click();
+    await page.getByRole('button', { name: /Nouvelle entr.e|New entry/i }).first().click();
     await expect(page.getByRole('heading', { name: /Nouveau patient|New patient/i })).toBeVisible();
     await page.getByRole('textbox', { name: /Nom complet|Full name/i }).fill(fullName);
     await page.getByRole('button', { name: /Date de naissance|Date of birth/i }).click();
