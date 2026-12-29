@@ -1258,7 +1258,8 @@ export const messages = {
     'image.section': 'Documents (zone restreinte)',
     'image.none': 'Aucun document.',
     'image.open': 'Ouvrir le document',
-    'image.show': 'Afficher l’image',
+    'image.view': 'Voir',
+    'image.enlarge': 'Agrandir',
     'image.note':
       'Zone restreinte : jamais exportées, invisibles à l’administrateur système et à tout compte sans accès identité.',
     'image.note_details': 'Les images sont réencodées à l’envoi, ce qui supprime leurs métadonnées.',

@@ -1252,7 +1252,8 @@ export const messages = {
     'image.section': 'Documents (restricted zone)',
     'image.none': 'No document.',
     'image.open': 'Open document',
-    'image.show': 'Show image',
+    'image.view': 'View',
+    'image.enlarge': 'Enlarge',
     'image.note':
       'Restricted zone: never exported, invisible to the system administrator and any account without identity access.',
     'image.note_details': 'Images are re-encoded on upload, which removes their metadata.',
