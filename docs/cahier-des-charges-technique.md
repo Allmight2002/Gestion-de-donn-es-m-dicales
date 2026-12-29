@@ -80,7 +80,7 @@ bundle. Seules les variables `VITE_*` sont injectées à la compilation.
 | Zone | Tables | Particularité |
 |---|---|---|
 | **Identité** | `patient_identity`, `clinical_attachment` | Restreinte (`can_view_identity`) ; jamais exportée |
-| **Analytique** | `patient`, `encounter`, `field_change_log` | `age_value`/`age_unit` en colonnes ; **jamais la DOB** |
+| **Analytique** | `patient`, `encounter`, `field_change_log` | `age_value`/`age_unit` en colonnes ; **jamais la DOB de la zone identité** |
 | **Documents bruts** | `raw_submission`, `raw_document`, `curation_task`, `curation_draft`, `curation_clarification` | Restreinte ; accès curateur **réservé** |
 | Gabarits | `template`, `template_version`, `template_field`, `template_section`, `validation_rule` | Version publiée **immuable** ; sections rattachées à la version |
 | Comptes & bases | `profiles`, `base`, `base_access`, `base_invitation`, `mission_account_credential`, `mission_credential_operation` | `profiles` ↔ `auth.users` ; justificatifs de mission chiffrés ; génération de session contrôlée par RLS |
@@ -166,7 +166,8 @@ Voir le diagramme ER complet dans [architecture.md §3](architecture.md).
   utilisateur (`REVOKE … FROM public, authenticated`). Les lectures sensibles (identité, document)
   sont tracées par une RPC dédiée appelée **au moment de la révélation**.
 - **ET-13. Anti-fuite à l'export** (`isIdentifyingField`) : la zone identité n'est jamais lue ; une
-  variable de formulaire reconnue comme identifiante est **retirée** du fichier.
+  variable de formulaire reconnue comme identifiante est **retirée** du fichier. La date de
+  naissance saisie comme variable n'en fait pas partie.
 - **ET-13 bis. Profils d'export (L45 à L49)** : `generate-export` accepte `options.profile`,
   `analysis` (défaut) ou `complete` ; une valeur inconnue est refusée en HTTP 400, un appel sans
   profil reste accepté. Le profil est résolu **côté serveur**, inscrit dans

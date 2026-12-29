@@ -49,7 +49,7 @@ Trois qualifications en découlent cumulativement :
 | Zone | Contenu | Qualification | Particularités |
 |---|---|---|---|
 | Identité | Nom, date de naissance exacte, téléphone, adresse, images cliniques | Données directement identifiantes + données de santé (images) | Jamais exportée ; accès restreint `can_view_identity` ; journalisée |
-| Analytique | Variables cliniques structurées, âge calculé (jamais la date de naissance) | Données de santé **pseudonymisées** | Exportable sans identité (liste blanche serveur) |
+| Analytique | Variables cliniques structurées, âge calculé ; la date de naissance si le formulaire la demande | Données de santé **pseudonymisées** | Exportable sans identité (liste blanche serveur) |
 | Documents bruts | Documents source dé-identifiés en attente de structuration | Données de santé pseudonymisées ; risque résiduel de ré-identification par le contenu | Jamais exportés ; accès limité au curateur affecté |
 | Comptes & journaux | Identité professionnelle des utilisateurs, `audit_log`, `field_change_log`, `export_log` | Données personnelles des professionnels | Nécessaires à la sécurité et à l'imputabilité |
 

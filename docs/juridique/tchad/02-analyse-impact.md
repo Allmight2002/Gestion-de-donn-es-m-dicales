@@ -70,7 +70,7 @@ est vérifiée **en base** (RLS), pas seulement à l'écran.
 |---|---|
 | Finalité déterminée et légitime | Recherche scientifique en santé, encadrée par clairance éthique du CNBT et autorisation ministérielle ; finalités documentées au registre (01) ; aucun usage commercial, publicitaire ou décisionnel individuel |
 | Licéité | Consentement éclairé écrit (03/04) ; import rétrospectif suspendu à la décision du CNBT ; formalités de déclaration/autorisation du traitement et du transfert auprès de l'ANSICE |
-| Minimisation | Le gabarit définit **limitativement** les variables collectées, typées et bornées ; la date de naissance ne quitte jamais la zone identité (seul l'**âge calculé** entre en zone analytique) ; les exports n'exposent qu'une liste blanche analytique ; le pool de curation n'expose que des métadonnées minimales |
+| Minimisation | Le gabarit définit **limitativement** les variables collectées, typées et bornées ; la date de naissance de la zone identité n'en sort jamais (seul l'**âge calculé** en est tiré) ; une variable « date de naissance » ajoutée à un formulaire est en revanche analytique et exportée ; les exports n'exposent qu'une liste blanche analytique ; le pool de curation n'expose que des métadonnées minimales |
 | Exactitude | Validation de saisie (types, bornes, valeurs autorisées, règles de cohérence) ; statuts de complétude ; corrections tracées avec motif |
 | Durées | Définies et justifiées en (09) ; pas de conservation indéfinie par défaut |
 | Information et droits | Notice (03), consentement (04), procédure des droits (07) ; retrait de consentement organisé |
@@ -89,7 +89,7 @@ d'exploitation dédiée. Cette option reste réévaluable à la montée en charg
 |---|---|
 | Cloisonnement en 3 zones appliqué par RLS en base | Un compte sans permission d'identité **ne peut pas** lire l'identité, quelle que soit l'UI |
 | Absence de clé étrangère identité↔analytique ; lien limité à `(base_id, patient_code)` | Ré-identification impossible par simple jointure |
-| Âge calculé côté serveur (`compute_age`, SECURITY DEFINER) | La date de naissance n'est jamais exposée hors zone identité |
+| Âge calculé côté serveur (`compute_age`, SECURITY DEFINER) | La date de naissance de la zone identité n'est jamais exposée hors de celle-ci |
 | Retrait par le serveur des variables identifiantes (reconnues au code et au libellé) + export réservé aux cohortes figées, généré côté serveur, hashé, journalisé | Aucune identité/image exportable ; exports reproductibles et imputables |
 | Écritures cliniques exclusivement par RPC contrôlées ; verrou optimiste ; idempotence des imports et des rejeux | Intégrité et non-répudiation des écritures |
 | `audit_log` infalsifiable (consultation d'identité, images, accès, exports, suppressions…) + `field_change_log` | Imputabilité complète des actions sensibles |

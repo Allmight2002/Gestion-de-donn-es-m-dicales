@@ -26,7 +26,7 @@ traçabilité, à la réimportation et aux usages techniques.
 
 Les deux profils utilisent les mêmes contrôles d’accès, la même pseudonymisation, le même
 figeage/reproductibilité, le même hash et la même journalisation. Aucun profil ne peut exporter
-l’identité, la date de naissance exacte, les images ou les documents bruts.
+la zone identité, les images ou les documents bruts.
 
 ### Export Analyse — feuilles et règles
 

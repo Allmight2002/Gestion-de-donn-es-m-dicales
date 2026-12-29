@@ -41,7 +41,7 @@ preuve sont résumés dans [etat-actuel-2026-09-16.md](etat-actuel-2026-09-16.md
 | Zone | Tables | Contenu | Exportable ? |
 |---|---|---|---|
 | **Identité** (restreinte) | `patient_identity`, `clinical_attachment` | Nom, date de naissance exacte, images cliniques | **Jamais** |
-| **Analytique** | `patient`, `encounter`, `field_change_log` | Données structurées, **âge calculé** (pas la date de naissance) | Oui, sans identité |
+| **Analytique** | `patient`, `encounter`, `field_change_log` | Données structurées, **âge calculé** | Oui, sans identité |
 | **Documents bruts** (restreinte) | `raw_submission`, `raw_document` + curation | Documents source à structurer | **Jamais** |
 
 Trois invariants portent le reste :
@@ -51,7 +51,8 @@ Trois invariants portent le reste :
    jointure implicite.
 2. **La date de naissance ne quitte jamais la zone identité.** L'âge est calculé côté serveur
    (`compute_age`, `SECURITY DEFINER`). Un collaborateur `editor` sans accès identité saisit des
-   rencontres avec un âge correct **sans jamais voir la date de naissance**.
+   rencontres avec un âge correct **sans jamais voir la date de naissance**. Une variable « date de
+   naissance » ajoutée à un formulaire est en revanche analytique et exportée.
 3. **La base est la source de vérité de l'autorisation.** L'interface ne fait que refléter ce que
    la base autorise déjà. Un écran masqué n'est jamais la protection.
 

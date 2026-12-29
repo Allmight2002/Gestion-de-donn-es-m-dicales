@@ -37,7 +37,7 @@ saillants. Les durées renvoient à la [politique de conservation (09)](09-conse
 | Sous-traitants | Supabase (hébergement, cf. fiche T7 et [10](10-sous-traitants-transferts.md)) ; hébergeur du scanner antiviral pour les fichiers téléversés |
 | Transfert hors du Tchad | Oui — hébergement en Union européenne (France, région `eu-west-3`). Garanties : formalité de transfert accomplie auprès de l'ANSICE, consentement explicite, DPA, chiffrement en transit et au repos |
 | Durée de conservation | Durée de vie du registre approuvée par le comité d'éthique, puis archivage/purge — voir (09). Repère proposé : 15 ans après la dernière inclusion `[À VALIDER]` |
-| Mesures de sécurité saillantes | Cloisonnement RLS en 3 zones ; lien identité↔analytique limité à `(base_id, patient_code)` sans clé étrangère ; date de naissance jamais exposée hors zone identité (âge calculé côté serveur) ; écritures via RPC contrôlées ; journalisation d'audit infalsifiable |
+| Mesures de sécurité saillantes | Cloisonnement RLS en 3 zones ; lien identité↔analytique limité à `(base_id, patient_code)` sans clé étrangère ; date de naissance de la zone identité jamais exposée hors de celle-ci (âge calculé côté serveur) ; écritures via RPC contrôlées ; journalisation d'audit infalsifiable |
 
 ## Fiche T2 — Exports scientifiques pseudonymisés
 
@@ -46,7 +46,7 @@ saillants. Les durées renvoient à la [politique de conservation (09)](09-conse
 | Finalité | Extraction de jeux de données **pseudonymisés** pour analyse statistique (cohortes figées uniquement) |
 | Base de licéité | Identique à T1 (l'export est une modalité d'exploitation du registre) |
 | Personnes concernées | Patients membres de la cohorte figée exportée |
-| Données | Variables analytiques seules, zone identité jamais lue et variables de formulaire identifiantes **retirées par le serveur** ; âge et non date de naissance ; **jamais** de nom, coordonnées, images ni documents bruts |
+| Données | Variables analytiques seules, zone identité jamais lue et variables de formulaire identifiantes **retirées par le serveur** ; âge, et date de naissance lorsque le formulaire la demande ; **jamais** de nom, coordonnées, images ni documents bruts |
 | Destinataires | Utilisateur titulaire de la permission `can_export_data` sur la base ; diffusion ultérieure encadrée par le protocole approuvé et la charte (11) |
 | Transfert | Le fichier est généré côté serveur (`generate-export`), conservé avec empreinte (`file_hash`) et tracé dans `export_log` |
 | Durée | Fichiers d'export conservés à des fins de reproductibilité — voir (09) |

@@ -185,7 +185,8 @@ export function assertNoIdentity(columns: string[]): void {
 // Une variable de formulaire peut demander une identite (« Nom et prénom », « Numéro de
 // téléphone »…). Sa colonne s'appelle `patient__<code>` : la liste ci-dessus ne la voit pas.
 // On la reconnait ici a son code ou a son libelle, sans accents ni casse.
-const IDENTIFYING_TYPES: readonly string[] = ['text', 'number', 'integer', 'date', 'datetime'];
+// La date de naissance n'en fait PAS partie : les analyses en ont besoin, elle est exportee.
+const IDENTIFYING_TYPES: readonly string[] = ['text', 'number', 'integer'];
 const PERSON = '(patient|patiente|malade|enfant|pere|mere|tuteur|accompagnant)';
 const IDENTIFYING_PATTERNS: readonly RegExp[] = [
   new RegExp(
@@ -197,7 +198,6 @@ const IDENTIFYING_PATTERNS: readonly RegExp[] = [
   new RegExp(`^((numero|num|n)_(de_)?)?contacts?(_((du|de_la|de_l|d_un|d_une)_)?(${PERSON}|parent|proche))?$`),
   /^personne_a_contacter$/,
   /^(adresse|address)(_(complete|exacte|domicile|du_patient|du_malade))?$/,
-  /(^|_)(date_(de_)?naissance|date_of_birth|birth_date|dob)(_|$)/,
   /^((numero|num|n)_(de_)?)?(cni|passeport|carte_identite|carte_d_identite|dossier)$/,
   /^(matricule|external_identifier)$/,
 ];

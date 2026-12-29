@@ -178,7 +178,7 @@ describe('variable masquee par une regle d\'affichage (L32)', () => {
 describe('variables de formulaire identifiantes', () => {
   const field = (fieldKey: string, label: string, type: ExportField['type'] = 'text') => ({ fieldKey, label, type });
 
-  test('noms, telephones, adresses et dates de naissance sont reconnus', () => {
+  test('noms, telephones et adresses sont reconnus', () => {
     for (const f of [
       field('Nom_prénom', 'Nom et prénom'),
       field('v1', 'Nom du patient'),
@@ -186,7 +186,6 @@ describe('variables de formulaire identifiantes', () => {
       field('tel', 'Tél.'),
       field('v2', 'Contact d’un parent'),
       field('Adresse', 'Adresse'),
-      field('Date_naissance', 'Date_naissance', 'date'),
       field('v3', 'N° de dossier'),
       field('email', 'E-mail'),
     ]) expect(isIdentifyingField(f), f.label).toBe(true);
@@ -203,6 +202,23 @@ describe('variables de formulaire identifiantes', () => {
       field('consultation_telephone', 'Consultation par téléphone', 'boolean'),
       field('contact_tb', 'Contact avec un tuberculeux'),
       field('nom_medicament', 'Nom du médicament'),
+      field('Date_naissance', 'Date de naissance', 'date'),
+      field('dob', 'Date de naissance'),
     ]) expect(isIdentifyingField(f), f.label).toBe(false);
+  });
+
+  test('la date de naissance d’un formulaire sort dans le fichier, pas le nom', () => {
+    const variable = (fieldKey: string, label: string, type: ExportField['type']): ExportField => ({
+      fieldKey, label, type, scope: 'patient', section: 'clinique', unit: null, allowedValues: null, templateVersionIds: [v1],
+    });
+    const kept = [variable('nom_prenom', 'Nom et prénom', 'text'), variable('date_naissance', 'Date de naissance', 'date')]
+      .filter((f) => !isIdentifyingField(f));
+    const table = buildPatientExport(
+      [{ code: 'P1', templateVersionId: v1, data: { nom_prenom: 'FICTIF', date_naissance: '1990-01-01' } }],
+      [], kept, 'last', 'analysis',
+    );
+    expect(table.columns).toContain('patient__date_naissance');
+    expect(table.columns).not.toContain('patient__nom_prenom');
+    expect(toCsv(table)).toContain('1990-01-01');
   });
 });
