@@ -188,7 +188,9 @@ export function assertNoIdentity(columns: string[]): void {
 const IDENTIFYING_TYPES: readonly string[] = ['text', 'number', 'integer', 'date', 'datetime'];
 const PERSON = '(patient|patiente|malade|enfant|pere|mere|tuteur|accompagnant)';
 const IDENTIFYING_PATTERNS: readonly RegExp[] = [
-  new RegExp(`^(nom|noms|prenom|prenoms|nom_complet|nom_de_famille)(_(et_)?(nom|noms|prenom|prenoms))?(_((du|de_la|de_l|d_un|d_une)_)?${PERSON})?$`),
+  new RegExp(
+    `^(nom|noms|prenom|prenoms|nom_complet|nom_de_famille)(_(et_)?(nom|noms|prenom|prenoms))?(_((du|de_la|de_l|d_un|d_une)_)?${PERSON})?$`,
+  ),
   /^(name|full_name|first_name|last_name|patient_name)$/,
   /(^|_)(telephone|telephones|phone|whatsapp|email|e_mail|courriel)(_|$)/,
   /^((numero|num|n)_)?(de_)?(tel|gsm)$/,
