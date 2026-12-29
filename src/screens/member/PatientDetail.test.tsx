@@ -419,8 +419,60 @@ describe('PatientDetail (fiche)', () => {
     } as unknown as AttachmentRepository;
 
     renderAt('/bases/b1/patients/p1', makePatients(), undefined, templateRepo, attachments);
-    await userEvent.click(await screen.findByRole('button', { name: /Afficher l.image/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /Scanner/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Fichier en quarantaine : lecture refusee');
+  });
+
+  const oneDocument = (mimeType: string, attachmentUrl: () => Promise<string>) => ({
+    async listAttachments() {
+      return [{ id: 'a1', kind: 'document', label: 'Scanner', filePath: 'b1/p1/a1', mimeType, inspectionStatus: 'accepted' as const }];
+    },
+    attachmentUrl,
+  } as unknown as AttachmentRepository);
+
+  test('toucher un document l’affiche en plein ecran, et le referme', async () => {
+    const attachmentUrl = vi.fn(async () => 'https://exemple.test/scan.png');
+    renderAt('/bases/b1/patients/p1', makePatients(), undefined, templateRepo, oneDocument('image/png', attachmentUrl));
+    const row = await screen.findByRole('button', { name: /Scanner/ });
+    expect(attachmentUrl).not.toHaveBeenCalled();
+
+    await userEvent.click(row);
+    const dialog = await screen.findByRole('dialog', { name: 'Scanner' });
+    expect(await within(dialog).findByRole('img', { name: 'Scanner' })).toHaveAttribute('src', 'https://exemple.test/scan.png');
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Fermer' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Scanner' })).not.toBeInTheDocument();
+  });
+
+  test('sur ordinateur le document s’affiche a cote de la liste et s’agrandit', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 1024px)', addEventListener() {}, removeEventListener() {},
+    }));
+    try {
+      renderAt('/bases/b1/patients/p1', makePatients(), undefined, templateRepo,
+        oneDocument('image/png', async () => 'https://exemple.test/scan.png'));
+      await userEvent.click(await screen.findByRole('button', { name: /Scanner/ }));
+      expect(await screen.findByRole('img', { name: 'Scanner' })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: /Agrandir/ }));
+      const dialog = screen.getByRole('dialog', { name: 'Scanner' });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Fermer' }));
+      // Refermer l'agrandissement rend la main a la colonne, sans la vider.
+      expect(screen.getByRole('img', { name: 'Scanner' })).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('un PDF s’ouvre par un lien que la personne touche elle-meme', async () => {
+    renderAt('/bases/b1/patients/p1', makePatients(), undefined, templateRepo,
+      oneDocument('application/pdf', async () => 'https://exemple.test/compte-rendu.pdf'));
+    await userEvent.click(await screen.findByRole('button', { name: /Scanner/ }));
+    const link = await screen.findByRole('link', { name: 'Ouvrir le document' });
+    expect(link).toHaveAttribute('href', 'https://exemple.test/compte-rendu.pdf');
+    expect(link).toHaveAttribute('target', '_blank');
   });
 
   test('ne double-journalise pas l identite cote client', async () => {
