@@ -1,16 +1,14 @@
 import { errorMessage } from '../../lib/errorMessage';
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, ChevronRight, FileText, Image as ImageIcon, Lock, Plus } from 'lucide-react';
+import { CalendarDays, ChevronRight, Lock, Plus } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import { useI18n, useStableTranslator } from '../../i18n/useI18n';
-import { useAttachmentRepository, useAuditRepository, useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
+import { useAttachmentRepository, useBaseRepository, usePatientRepository, useTemplateRepository } from '../../data/RepositoryProvider';
 import type { Encounter, PatientIdentityInfo, PatientListItem } from '../../data/patients';
 import type { AttachmentItem } from '../../data/attachments';
 import type { BaseListing } from '../../data/bases';
 import type { MessageKey } from '../../i18n/messages';
-import { InspectionStatusBadge, RetryInspectionButton } from '../../components/InspectionStatusBadge';
-import { isInspectionReadable, isInspectionRetryable } from '../../data/inspection';
 import {
   encounterScopeFieldKeys, fieldsForOfflineVersion, offlineCache, offlineEncounterFieldScopesKnown,
   sectionsForOfflineVersion, useOnline, withinEncounterGroupScope,
@@ -32,7 +30,7 @@ import { formatCalculatedNumber } from '../../lib/formatValue';
 import { SkeletonList } from '../../components/Skeleton';
 import { StatusBadge } from '../../components/StatusBadge';
 import { DeleteWithReason } from './DeleteWithReason';
-import { useSignedFile } from '../../lib/useSignedFile';
+import { PatientDocuments } from './PatientDocuments';
 import { PageHeader } from '../../components/PageHeader';
 import { SectionCard } from '../../components/SectionCard';
 import { DiagnosisCoverageNotice, diagnosisCoverageOrNull } from './DiagnosisCoverageNotice';
@@ -128,47 +126,6 @@ const unitOf = (field: Column, fields: readonly Column[], t: (key: MessageKey) =
     : unit ?? null;
 };
 
-// §11 : media d'une piece jointe. L'URL signee (et l'audit) ne sont generes qu'au CLIC :
-// une image s'affiche apres « Afficher l'image » ; un document s'ouvre dans un onglet.
-function AttachmentMedia({ isImage, label, load, onReveal, readable }: {
-  isImage: boolean; label: string; load: () => Promise<string | null>; onReveal: () => void; readable: boolean;
-}) {
-  const { t } = useI18n();
-  const { url, busy, error, errorMessage: refusal, reveal } = useSignedFile(load, onReveal);
-  const Icon = isImage ? ImageIcon : FileText;
-  if (!readable) {
-    return (
-      <div
-        aria-disabled="true"
-        className="flex h-32 w-40 flex-col items-center justify-center gap-1 rounded border border-slate-200 bg-slate-50 text-slate-400"
-      >
-        <Icon className="h-7 w-7" aria-hidden="true" />
-        <span className="text-xs">{t('inspection.blocked')}</span>
-      </div>
-    );
-  }
-  if (isImage && url) {
-    return <img src={url} alt={label} className="h-32 w-40 rounded border border-slate-200 object-cover" />;
-  }
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => { if (isImage) void reveal(); else void reveal().then((u) => { if (u) window.open(u, '_blank', 'noopener,noreferrer'); }); }}
-        disabled={busy}
-        className="flex h-32 w-40 flex-col items-center justify-center gap-1 rounded border border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
-      >
-        <span className="text-2xl">{isImage ? '🖼️' : '📄'}</span>
-        <span className="text-xs text-teal-700 hover:underline">
-          {busy ? t('common.loading') : error ? t('common.error') : isImage ? t('image.show') : t('image.open')}
-        </span>
-      </button>
-      {/* Chantier D : le motif choisi par le serveur, sinon un refus reste indiscernable d'une panne. */}
-      {refusal && <p role="alert" className="mt-1 break-words text-xs text-red-600">{refusal}</p>}
-    </>
-  );
-}
-
 // Audit UI mobile, lot 8 (5.5-D2) : etat de la zone identite, rattache au patient qu'il
 // concerne. Changer de fiche le remet donc a zero, et une reponse tardive est ignoree.
 type IdentityView = {
@@ -193,7 +150,6 @@ export function PatientDetail() {
   const templates = useTemplateRepository();
   const patients = usePatientRepository();
   const attachmentsRepo = useAttachmentRepository();
-  const audit = useAuditRepository();
 
   const [patient, setPatient] = useState<PatientListItem | null>(null);
   const [encounters, setEncounters] = useState<Encounter[]>([]);
@@ -644,421 +600,392 @@ export function PatientDetail() {
   const canCorrectIdentity = canCorrectPatientIdentity(listing, { ...patient, identity: shownIdentity });
 
   return (
-    <section className="max-w-4xl space-y-5 max-lg:pb-20 sm:space-y-6">
-      <button onClick={() => navigate(`/bases/${baseId}`)} className="text-sm font-medium text-slate-500 hover:text-teal-700 max-lg:hidden">
-        ← {t('admin.back')}
-      </button>
+    // Sur ordinateur, les documents prennent une colonne a droite de la fiche au lieu de
+    // finir tout en bas ; en dessous, l'ordre de lecture ne change pas.
+    <section className={`flex max-w-4xl flex-col gap-5 max-lg:pb-20 sm:gap-6 ${mayViewIdentity
+      ? 'lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]'
+      : ''}`}>
+      <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-start-1">
+        <button onClick={() => navigate(`/bases/${baseId}`)} className="text-sm font-medium text-slate-500 hover:text-teal-700 max-lg:hidden">
+          ← {t('admin.back')}
+        </button>
 
-      {/* Lot 2 (5.5-A) : le code du patient est le titre ; « Fiche patient » le situe. */}
-      <PageHeader
-        title={<span className="font-mono">{patient.code}</span>}
-        titleInTopBar={!offlineView}
-        eyebrow={t('patient.detail')}
-        badge={offlineView ? <span className="badge bg-amber-100 text-amber-800">{t('offline.read_only')}</span> : undefined}
-        actions={addsEncounters ? (
-          <button
-            onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/encounters/new`)}
-            className="btn-primary"
-          >
-            <Plus size={16} aria-hidden /> {t('encounter.add')}
-          </button>
-        ) : undefined}
-      />
-
-      {mayViewIdentity && (
-        <fieldset className="rounded-2xl border border-amber-200 bg-amber-50/50 px-4 text-sm shadow-sm">
-          <legend className="sr-only">{t('patient.identity_section')}</legend>
-          <button type="button" aria-expanded={identityState.open} aria-controls="patient-identity"
-            onClick={() => void toggleIdentity()}
-            className="flex min-h-11 w-full items-center gap-2 text-left text-sm font-semibold text-amber-800 dark:text-amber-200">
-            <Lock size={15} aria-hidden />
-            <span className="flex-1">{t('patient.identity_section')}</span>
-            <ChevronRight size={16} aria-hidden className={`shrink-0 transition motion-reduce:transition-none ${identityState.open ? 'rotate-90' : ''}`} />
-          </button>
-          <div id="patient-identity" hidden={!identityState.open} aria-busy={identityState.status === 'loading'} className="space-y-1 pb-4">
-            {identityState.status === 'loading' && <p className="text-slate-500">{t('common.loading')}</p>}
-            {identityState.status === 'error' && (
-              <p role="alert" className="break-words text-red-600">{identityState.error}</p>
-            )}
-            {identityState.status === 'loaded' && !identityState.identity && (
-              <p className="text-slate-500">{t('patient.identity_none')}</p>
-            )}
-            {shownIdentity && (
-              <>
-                <div><span className="text-slate-500">{t('patient.full_name')} :</span> {shownIdentity.fullName ?? '—'}</div>
-                <div><span className="text-slate-500">{t('patient.dob')} :</span> {shownIdentity.dateOfBirth ? formatDate(shownIdentity.dateOfBirth, lang) : '—'}</div>
-                <div><span className="text-slate-500">{t('patient.phone')} :</span> {shownIdentity.phone ?? '—'}</div>
-                <div><span className="text-slate-500">{t('patient.address')} :</span> {shownIdentity.address ?? '—'}</div>
-                <div><span className="text-slate-500">{t('patient.external_id')} :</span> {shownIdentity.externalIdentifier ?? '—'}</div>
-              </>
-            )}
-            {canCorrectIdentity && (
-              <button
-                type="button"
-                onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/identity/edit`)}
-                className="mt-3 text-xs font-medium text-teal-700 hover:underline"
-              >
-                {t('patient.edit_identity')}
-              </button>
-            )}
-          </div>
-        </fieldset>
-      )}
-
-      {/* L52 corrige : la condition de visibilite porte sur la LISTE des variables, jamais
-          sur la carte. Le statut du dossier, la correction des donnees permanentes et la
-          finalisation doivent rester atteignables meme quand aucune variable permanente
-          n'est visible -- gabarit sans variable de patient, ou toutes masquees par une regle. */}
-      <SectionCard
-        title={t('patient.permanent_section')}
-        actions={(
-          <span className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={patient.validationStatus} />
-            {/* Sous lg, « Finaliser » est dans « ⋯ » de la barre haute (T9). */}
-            {canEdit && patient.validationStatus !== 'curated' && (
-              <button disabled={busy} onClick={() => void finalize()} className="btn-ghost max-lg:hidden">
-                {t('patient.finalize')}
-              </button>
-            )}
-            {canEditRecord && entryForms.length > 0 && (
-              <div className="max-lg:hidden">
-                <Menu
-                  triggerLabel={t('entryform.complete_with')}
-                  triggerClassName="btn-ghost"
-                  triggerContent={t('entryform.complete_with')}
-                  panelClassName="card absolute right-0 z-10 mt-2 w-64 max-w-[calc(100vw-2rem)] p-2 shadow-lg"
-                >
-                  {entryForms.map((form) => (
-                    <MenuItem key={form.id} onSelect={() => navigate(`/bases/${baseId}/patients/${patientId}/edit?form=${encodeURIComponent(form.id)}`)}>
-                      {form.name}
-                    </MenuItem>
-                  ))}
-                </Menu>
-              </div>
-            )}
-            {canEditRecord && (
-              <button
-                onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/edit`)}
-                aria-label={t('patient.edit_permanent')}
-                className={addsEncounters ? 'btn-secondary' : 'btn-primary'}
-              >
-                {t('encounter.edit')}
-              </button>
-            )}
-          </span>
-        )}
-      >
-        <div className="space-y-4">
-        {emptyPermanentCount > 0 && (
-          <button type="button" aria-pressed={showEmpty} onClick={() => setShowEmpty((shown) => !shown)}
-            className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-300">
-            {showEmpty ? t('patient.hide_empty') : t('patient.show_empty').replace('{n}', String(emptyPermanentCount))}
-          </button>
-        )}
-        {/* L56 : meme information NON BLOQUANTE qu'a la saisie, calculee dans LA VERSION
-            du dossier. Elle ne dit rien de sa completude et n'invite a rien changer. */}
-        <DiagnosisCoverageNotice
-          coverage={diagnosisCoverageOrNull(
-            patient.templateVersionId, patientVersion?.diagnosisContext, 'patient', patient.data,
-            patientVersion?.ruleFields ?? [], patientVersion?.rules ?? [], patientVersion?.sections,
-          )}
-        />
-        <RecordCompletionNotice
-          labels={patientAdditions.map((field) => field.label)}
-          requiredLabels={patientAdditions.filter((field) => field.required).map((field) => field.label)}
-          action={canEditRecord ? (
+        {/* Lot 2 (5.5-A) : le code du patient est le titre ; « Fiche patient » le situe. */}
+        <PageHeader
+          title={<span className="font-mono">{patient.code}</span>}
+          titleInTopBar={!offlineView}
+          eyebrow={t('patient.detail')}
+          badge={offlineView ? <span className="badge bg-amber-100 text-amber-800">{t('offline.read_only')}</span> : undefined}
+          actions={addsEncounters ? (
             <button
-              type="button"
-              onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/edit`)}
-              className="mt-2 text-xs font-medium underline"
+              onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/encounters/new`)}
+              className="btn-primary"
             >
-              {t('completion.open')}
+              <Plus size={16} aria-hidden /> {t('encounter.add')}
             </button>
           ) : undefined}
         />
-        {patientSteps.map((step) => step.kind === 'repeatable' ? (
-          <fieldset key={step.section.sectionKey} className="min-w-0 rounded-xl border border-slate-100 p-3">
-            <legend className="px-1 text-sm font-semibold text-slate-700">
-              {step.section.label?.trim() || step.section.sectionKey}
-            </legend>
-            {/* Lecture seule : le tableau est rendu, aucune action d'ecriture ne l'est (§8.4). */}
-            {step.masked ? (
-              <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                {t('form.repeatable_masked_readonly').replace('{n}', String(occurrencesOf(step.section.sectionKey).length))}
-              </p>
-            ) : (
-              <p className="mb-2 text-sm font-medium text-slate-600">
-                {t('form.repeatable_count').replace('{n}', String(occurrencesOf(step.section.sectionKey).length))}
-              </p>
-            )}
-            {/* L71 : une occurrence est lisible hors-ligne. Seule une copie antérieure au
-                marqueur de groupe reste masquée, parce que rien n'y prouve la portée des valeurs. */}
-            {offlineView && occurrencesOf(step.section.sectionKey)
-              .some((occurrence) => offlineEncounterScopeKnown[occurrence.id] !== true) && (
-              <p role="status" className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                {t('offline.group_data_refresh_required')}
-              </p>
-            )}
-            <RepeatableGroupTable
-              groupLabel={step.section.label?.trim() || step.section.sectionKey}
-              rankLabel={repeatableLabels(t, step.section).rank}
-              columns={groupColumnsOf(step.section.sectionKey)}
-              rows={occurrencesOf(step.section.sectionKey)}
-              hideEmpty={!showEmpty}
-            />
-          </fieldset>
-        ) : (() => {
-          // Lot 2 (5.5-B) : une section sans cadre, repliable, qui annonce combien de valeurs
-          // elle porte ; chaque variable sur une ligne, libelle a gauche et valeur a droite.
-          const rows = step.group.fields.map((f) => ({ f, text: fmt(patient.data[f.fieldKey], f, patient.data, visiblePatientFields) }));
-          const filled = rows.filter((row) => row.text !== '—').length;
-          const collapsed = collapsedSections.has(step.group.key);
-          const bodyId = `patient-section-${step.group.key}`;
-          return (
-            <section key={step.group.key} aria-labelledby={`${bodyId}-title`}
-              hidden={!showEmpty && !sectionsWithValues.has(step.group.key)}>
-              <h3 className="m-0">
-                <button type="button" aria-expanded={!collapsed} aria-controls={bodyId}
-                  onClick={() => setCollapsedSections((current) => toggleIn(current, step.group.key))}
-                  className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
-                  <span id={`${bodyId}-title`} className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    {sectionLabel(t, { sectionKey: step.group.key, label: step.group.label })}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1 text-xs text-slate-500">
-                    <span aria-hidden="true">{filled}/{rows.length}</span>
-                    <span className="sr-only">{t('patient.section_filled').replace('{filled}', String(filled)).replace('{total}', String(rows.length))}</span>
-                    <ChevronRight size={14} aria-hidden className={`transition motion-reduce:transition-none ${collapsed ? '' : 'rotate-90'}`} />
-                  </span>
-                </button>
-              </h3>
-              <dl id={bodyId} hidden={collapsed} className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
-                {rows.map(({ f, text }) => {
-                  const renderedUnit = unitOf(f, visiblePatientFields, t);
-                  return (
-                    <div key={f.id} hidden={text === '—' && !showEmpty} className="flex items-baseline justify-between gap-4 py-2">
-                      <dt className="min-w-0 text-slate-500 dark:text-slate-400">
-                        {f.label}{renderedUnit && <span className="text-slate-400"> ({renderedUnit})</span>}
-                      </dt>
-                      <dd className="text-right text-slate-900 dark:text-slate-100">{text}</dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            </section>
-          );
-        })())}
-        </div>
-      </SectionCard>
 
-      {/* Audit UI mobile, lot 0 — une base transversale n'a pas de rencontre : le bloc vide
-          « Aucune rencontre » ne disait rien. Une rencontre existante reste toujours affichee. */}
-      {!(isCrossSectional && realEncounters.length === 0) && (
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-slate-700">{t('patient.encounters')}</h2>
-        {realEncounters.length === 0 ? (
-          <EmptyState icon={CalendarDays} title={t('patient.no_encounters')} compact />
-        ) : (
-          <ul className="space-y-3">
-            {encountersNewestFirst.map((e) => {
-              const encounterVersion = versionFor(e.templateVersionId);
-              const encounterScopeKnown = !offlineView || offlineEncounterScopeKnown[e.id] === true;
-              // §5 : hors-ligne, la portée de la ligne décide — les champs de son groupe pour une
-              // occurrence, ceux d'aucun groupe pour une rencontre ordinaire.
-              const scopeFields = offlineView && encounterVersion
-                ? encounterScopeFieldKeys(encounterVersion.fields, encounterVersion.sections, e.groupSectionKey ?? null)
-                : new Set<string>();
-              const encounterRuleFields = encounterVersion?.ruleFields.filter((field) => field.scope === 'encounter'
-                && (!offlineView || scopeFields.has(field.fieldKey))) ?? [];
-              const encounterHidden = encounterVersion
-                ? hiddenFieldKeys(encounterVersion.rules, e.data, encounterRuleFields, encounterVersion.sections)
-                : new Set<string>();
-              const encounterFilledAdditions = encounterScopeKnown && !e.groupSectionKey
-                ? filledAdditionsFor('encounter', encounterVersion, e.data)
-                  .filter((field) => !offlineView || scopeFields.has(field.fieldKey))
-                : [];
-              const fieldsForEncounter = encounterScopeKnown ? [
-                ...(encounterVersion?.fields ?? encounterFields)
-                  .filter((field) => field.scope === 'encounter' && (field.formula || field.fieldKey in e.data))
-                  .filter((field) => !encounterHidden.has(field.fieldKey))
-                  .filter((field) => !offlineView || scopeFields.has(field.fieldKey)),
-                ...encounterFilledAdditions,
-              ] : [];
-              const sectionsForEncounter = encounterFilledAdditions.length > 0
-                ? sectionsWithActive(encounterVersion?.sections)
-                : encounterVersion?.sections;
-              const formulaFields = encounterVersion?.fields ?? encounterFields;
-              const encounterAdditions = encounterScopeKnown
-                ? additionsFor('encounter', encounterVersion, e.data, e.encounterType)
-                  .filter((field) => !offlineView || scopeFields.has(field.fieldKey))
-                : [];
-              const encounterOpen = openEncounters.has(e.id);
-              return (
-              <li key={e.id} className="card p-4 text-sm">
-                {/* Lot 2 (5.5) : repliee, la rencontre tient en une ligne ; on la deplie une a une. */}
-                <div className="flex items-center justify-between gap-2">
-                  <button type="button" aria-expanded={encounterOpen} aria-controls={`encounter-${e.id}`}
-                    onClick={() => setOpenEncounters((current) => toggleIn(current, e.id))}
-                    className="flex min-h-11 min-w-0 flex-1 items-start gap-2 py-1 text-left font-medium">
-                    <ChevronRight size={16} aria-hidden className={`mt-0.5 shrink-0 text-slate-400 transition motion-reduce:transition-none ${encounterOpen ? 'rotate-90' : ''}`} />
-                    {/* Le chevron reste a gauche du texte ; seuls titre et pastilles passent a la ligne. */}
-                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                      <span>{t(`encountertype.${e.encounterType}` as MessageKey)}{e.encounterDate ? ` · ${formatDate(e.encounterDate, lang)}` : ''}</span>
-                      <StatusBadge status={e.validationStatus} />
-                      {(e as { pending?: boolean }).pending && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{t('offline.pending_badge')}</span>
-                      )}
-                      {e.ageValue != null && (
-                        <span className="text-xs font-normal text-slate-500">
-                          {t('encounter.age')} : {e.ageValue} {e.ageUnit ? t(`ageunit.${e.ageUnit}` as MessageKey) : ''}
-                        </span>
-                      )}
+        {mayViewIdentity && (
+          <fieldset className="rounded-2xl border border-amber-200 bg-amber-50/50 px-4 text-sm shadow-sm">
+            <legend className="sr-only">{t('patient.identity_section')}</legend>
+            <button type="button" aria-expanded={identityState.open} aria-controls="patient-identity"
+              onClick={() => void toggleIdentity()}
+              className="flex min-h-11 w-full items-center gap-2 text-left text-sm font-semibold text-amber-800 dark:text-amber-200">
+              <Lock size={15} aria-hidden />
+              <span className="flex-1">{t('patient.identity_section')}</span>
+              <ChevronRight size={16} aria-hidden className={`shrink-0 transition motion-reduce:transition-none ${identityState.open ? 'rotate-90' : ''}`} />
+            </button>
+            <div id="patient-identity" hidden={!identityState.open} aria-busy={identityState.status === 'loading'} className="space-y-1 pb-4">
+              {identityState.status === 'loading' && <p className="text-slate-500">{t('common.loading')}</p>}
+              {identityState.status === 'error' && (
+                <p role="alert" className="break-words text-red-600">{identityState.error}</p>
+              )}
+              {identityState.status === 'loaded' && !identityState.identity && (
+                <p className="text-slate-500">{t('patient.identity_none')}</p>
+              )}
+              {shownIdentity && (
+                <>
+                  <div><span className="text-slate-500">{t('patient.full_name')} :</span> {shownIdentity.fullName ?? '—'}</div>
+                  <div><span className="text-slate-500">{t('patient.dob')} :</span> {shownIdentity.dateOfBirth ? formatDate(shownIdentity.dateOfBirth, lang) : '—'}</div>
+                  <div><span className="text-slate-500">{t('patient.phone')} :</span> {shownIdentity.phone ?? '—'}</div>
+                  <div><span className="text-slate-500">{t('patient.address')} :</span> {shownIdentity.address ?? '—'}</div>
+                  <div><span className="text-slate-500">{t('patient.external_id')} :</span> {shownIdentity.externalIdentifier ?? '—'}</div>
+                </>
+              )}
+              {canCorrectIdentity && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/identity/edit`)}
+                  className="mt-3 text-xs font-medium text-teal-700 hover:underline"
+                >
+                  {t('patient.edit_identity')}
+                </button>
+              )}
+            </div>
+          </fieldset>
+        )}
+
+        {/* L52 corrige : la condition de visibilite porte sur la LISTE des variables, jamais
+            sur la carte. Le statut du dossier, la correction des donnees permanentes et la
+            finalisation doivent rester atteignables meme quand aucune variable permanente
+            n'est visible -- gabarit sans variable de patient, ou toutes masquees par une regle. */}
+        <SectionCard
+          title={t('patient.permanent_section')}
+          actions={(
+            <span className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={patient.validationStatus} />
+              {/* Sous lg, « Finaliser » est dans « ⋯ » de la barre haute (T9). */}
+              {canEdit && patient.validationStatus !== 'curated' && (
+                <button disabled={busy} onClick={() => void finalize()} className="btn-ghost max-lg:hidden">
+                  {t('patient.finalize')}
+                </button>
+              )}
+              {canEditRecord && entryForms.length > 0 && (
+                <div className="max-lg:hidden">
+                  <Menu
+                    triggerLabel={t('entryform.complete_with')}
+                    triggerClassName="btn-ghost"
+                    triggerContent={t('entryform.complete_with')}
+                    panelClassName="card absolute right-0 z-10 mt-2 w-64 max-w-[calc(100vw-2rem)] p-2 shadow-lg"
+                  >
+                    {entryForms.map((form) => (
+                      <MenuItem key={form.id} onSelect={() => navigate(`/bases/${baseId}/patients/${patientId}/edit?form=${encodeURIComponent(form.id)}`)}>
+                        {form.name}
+                      </MenuItem>
+                    ))}
+                  </Menu>
+                </div>
+              )}
+              {canEditRecord && (
+                <button
+                  onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/edit`)}
+                  aria-label={t('patient.edit_permanent')}
+                  className={addsEncounters ? 'btn-secondary' : 'btn-primary'}
+                >
+                  {t('encounter.edit')}
+                </button>
+              )}
+            </span>
+          )}
+        >
+          <div className="space-y-4">
+          {emptyPermanentCount > 0 && (
+            <button type="button" aria-pressed={showEmpty} onClick={() => setShowEmpty((shown) => !shown)}
+              className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-300">
+              {showEmpty ? t('patient.hide_empty') : t('patient.show_empty').replace('{n}', String(emptyPermanentCount))}
+            </button>
+          )}
+          {/* L56 : meme information NON BLOQUANTE qu'a la saisie, calculee dans LA VERSION
+              du dossier. Elle ne dit rien de sa completude et n'invite a rien changer. */}
+          <DiagnosisCoverageNotice
+            coverage={diagnosisCoverageOrNull(
+              patient.templateVersionId, patientVersion?.diagnosisContext, 'patient', patient.data,
+              patientVersion?.ruleFields ?? [], patientVersion?.rules ?? [], patientVersion?.sections,
+            )}
+          />
+          <RecordCompletionNotice
+            labels={patientAdditions.map((field) => field.label)}
+            requiredLabels={patientAdditions.filter((field) => field.required).map((field) => field.label)}
+            action={canEditRecord ? (
+              <button
+                type="button"
+                onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/edit`)}
+                className="mt-2 text-xs font-medium underline"
+              >
+                {t('completion.open')}
+              </button>
+            ) : undefined}
+          />
+          {patientSteps.map((step) => step.kind === 'repeatable' ? (
+            <fieldset key={step.section.sectionKey} className="min-w-0 rounded-xl border border-slate-100 p-3">
+              <legend className="px-1 text-sm font-semibold text-slate-700">
+                {step.section.label?.trim() || step.section.sectionKey}
+              </legend>
+              {/* Lecture seule : le tableau est rendu, aucune action d'ecriture ne l'est (§8.4). */}
+              {step.masked ? (
+                <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  {t('form.repeatable_masked_readonly').replace('{n}', String(occurrencesOf(step.section.sectionKey).length))}
+                </p>
+              ) : (
+                <p className="mb-2 text-sm font-medium text-slate-600">
+                  {t('form.repeatable_count').replace('{n}', String(occurrencesOf(step.section.sectionKey).length))}
+                </p>
+              )}
+              {/* L71 : une occurrence est lisible hors-ligne. Seule une copie antérieure au
+                  marqueur de groupe reste masquée, parce que rien n'y prouve la portée des valeurs. */}
+              {offlineView && occurrencesOf(step.section.sectionKey)
+                .some((occurrence) => offlineEncounterScopeKnown[occurrence.id] !== true) && (
+                <p role="status" className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  {t('offline.group_data_refresh_required')}
+                </p>
+              )}
+              <RepeatableGroupTable
+                groupLabel={step.section.label?.trim() || step.section.sectionKey}
+                rankLabel={repeatableLabels(t, step.section).rank}
+                columns={groupColumnsOf(step.section.sectionKey)}
+                rows={occurrencesOf(step.section.sectionKey)}
+                hideEmpty={!showEmpty}
+              />
+            </fieldset>
+          ) : (() => {
+            // Lot 2 (5.5-B) : une section sans cadre, repliable, qui annonce combien de valeurs
+            // elle porte ; chaque variable sur une ligne, libelle a gauche et valeur a droite.
+            const rows = step.group.fields.map((f) => ({ f, text: fmt(patient.data[f.fieldKey], f, patient.data, visiblePatientFields) }));
+            const filled = rows.filter((row) => row.text !== '—').length;
+            const collapsed = collapsedSections.has(step.group.key);
+            const bodyId = `patient-section-${step.group.key}`;
+            return (
+              <section key={step.group.key} aria-labelledby={`${bodyId}-title`}
+                hidden={!showEmpty && !sectionsWithValues.has(step.group.key)}>
+                <h3 className="m-0">
+                  <button type="button" aria-expanded={!collapsed} aria-controls={bodyId}
+                    onClick={() => setCollapsedSections((current) => toggleIn(current, step.group.key))}
+                    className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
+                    <span id={`${bodyId}-title`} className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      {sectionLabel(t, { sectionKey: step.group.key, label: step.group.label })}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1 text-xs text-slate-500">
+                      <span aria-hidden="true">{filled}/{rows.length}</span>
+                      <span className="sr-only">{t('patient.section_filled').replace('{filled}', String(filled)).replace('{total}', String(rows.length))}</span>
+                      <ChevronRight size={14} aria-hidden className={`transition motion-reduce:transition-none ${collapsed ? '' : 'rotate-90'}`} />
                     </span>
                   </button>
-                  {!offlineView && (
-                    <span className="flex items-center gap-3">
-                      <button
-                        onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/encounters/${e.id}/edit`)}
-                        className="text-xs text-teal-700 hover:underline"
-                      >
-                        {t('encounter.edit')}
-                      </button>
-                      <DeleteWithReason
+                </h3>
+                <dl id={bodyId} hidden={collapsed} className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+                  {rows.map(({ f, text }) => {
+                    const renderedUnit = unitOf(f, visiblePatientFields, t);
+                    return (
+                      <div key={f.id} hidden={text === '—' && !showEmpty} className="flex items-baseline justify-between gap-4 py-2">
+                        <dt className="min-w-0 text-slate-500 dark:text-slate-400">
+                          {f.label}{renderedUnit && <span className="text-slate-400"> ({renderedUnit})</span>}
+                        </dt>
+                        <dd className="text-right text-slate-900 dark:text-slate-100">{text}</dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              </section>
+            );
+          })())}
+          </div>
+        </SectionCard>
+
+        {/* Audit UI mobile, lot 0 — une base transversale n'a pas de rencontre : le bloc vide
+            « Aucune rencontre » ne disait rien. Une rencontre existante reste toujours affichee. */}
+        {!(isCrossSectional && realEncounters.length === 0) && (
+        <div>
+          <h2 className="mb-3 text-sm font-semibold text-slate-700">{t('patient.encounters')}</h2>
+          {realEncounters.length === 0 ? (
+            <EmptyState icon={CalendarDays} title={t('patient.no_encounters')} compact />
+          ) : (
+            <ul className="space-y-3">
+              {encountersNewestFirst.map((e) => {
+                const encounterVersion = versionFor(e.templateVersionId);
+                const encounterScopeKnown = !offlineView || offlineEncounterScopeKnown[e.id] === true;
+                // §5 : hors-ligne, la portée de la ligne décide — les champs de son groupe pour une
+                // occurrence, ceux d'aucun groupe pour une rencontre ordinaire.
+                const scopeFields = offlineView && encounterVersion
+                  ? encounterScopeFieldKeys(encounterVersion.fields, encounterVersion.sections, e.groupSectionKey ?? null)
+                  : new Set<string>();
+                const encounterRuleFields = encounterVersion?.ruleFields.filter((field) => field.scope === 'encounter'
+                  && (!offlineView || scopeFields.has(field.fieldKey))) ?? [];
+                const encounterHidden = encounterVersion
+                  ? hiddenFieldKeys(encounterVersion.rules, e.data, encounterRuleFields, encounterVersion.sections)
+                  : new Set<string>();
+                const encounterFilledAdditions = encounterScopeKnown && !e.groupSectionKey
+                  ? filledAdditionsFor('encounter', encounterVersion, e.data)
+                    .filter((field) => !offlineView || scopeFields.has(field.fieldKey))
+                  : [];
+                const fieldsForEncounter = encounterScopeKnown ? [
+                  ...(encounterVersion?.fields ?? encounterFields)
+                    .filter((field) => field.scope === 'encounter' && (field.formula || field.fieldKey in e.data))
+                    .filter((field) => !encounterHidden.has(field.fieldKey))
+                    .filter((field) => !offlineView || scopeFields.has(field.fieldKey)),
+                  ...encounterFilledAdditions,
+                ] : [];
+                const sectionsForEncounter = encounterFilledAdditions.length > 0
+                  ? sectionsWithActive(encounterVersion?.sections)
+                  : encounterVersion?.sections;
+                const formulaFields = encounterVersion?.fields ?? encounterFields;
+                const encounterAdditions = encounterScopeKnown
+                  ? additionsFor('encounter', encounterVersion, e.data, e.encounterType)
+                    .filter((field) => !offlineView || scopeFields.has(field.fieldKey))
+                  : [];
+                const encounterOpen = openEncounters.has(e.id);
+                return (
+                <li key={e.id} className="card p-4 text-sm">
+                  {/* Lot 2 (5.5) : repliee, la rencontre tient en une ligne ; on la deplie une a une. */}
+                  <div className="flex items-center justify-between gap-2">
+                    <button type="button" aria-expanded={encounterOpen} aria-controls={`encounter-${e.id}`}
+                      onClick={() => setOpenEncounters((current) => toggleIn(current, e.id))}
+                      className="flex min-h-11 min-w-0 flex-1 items-start gap-2 py-1 text-left font-medium">
+                      <ChevronRight size={16} aria-hidden className={`mt-0.5 shrink-0 text-slate-400 transition motion-reduce:transition-none ${encounterOpen ? 'rotate-90' : ''}`} />
+                      {/* Le chevron reste a gauche du texte ; seuls titre et pastilles passent a la ligne. */}
+                      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <span>{t(`encountertype.${e.encounterType}` as MessageKey)}{e.encounterDate ? ` · ${formatDate(e.encounterDate, lang)}` : ''}</span>
+                        <StatusBadge status={e.validationStatus} />
+                        {(e as { pending?: boolean }).pending && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{t('offline.pending_badge')}</span>
+                        )}
+                        {e.ageValue != null && (
+                          <span className="text-xs font-normal text-slate-500">
+                            {t('encounter.age')} : {e.ageValue} {e.ageUnit ? t(`ageunit.${e.ageUnit}` as MessageKey) : ''}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                    {!offlineView && (
+                      <span className="flex items-center gap-3">
+                        <button
+                          onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/encounters/${e.id}/edit`)}
+                          className="text-xs text-teal-700 hover:underline"
+                        >
+                          {t('encounter.edit')}
+                        </button>
+                        <DeleteWithReason
                         
-                        onConfirm={(reason) => patients.softDeleteEncounter(e.id, reason)}
-                        onSuccess={load}
-                        verifyDeletedAfterError={async () => !(await patients.listEncounters(patientId!)).some((current) => current.id === e.id)}
-                      />
-                    </span>
-                  )}
-                </div>
-                <div id={`encounter-${e.id}`} hidden={!encounterOpen} className="mt-2 space-y-3">
-                  {offlineView && !encounterScopeKnown ? (
-                    <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                      {t('offline.group_data_refresh_required')}
-                    </p>
-                  ) : (
-                  <>
-                  {/* L56 : couverture de LA VERSION de cette rencontre, information seulement. */}
-                  <DiagnosisCoverageNotice
-                    coverage={diagnosisCoverageOrNull(
-                      e.templateVersionId, encounterVersion?.diagnosisContext, 'encounter', e.data,
-                      encounterRuleFields, encounterVersion?.rules ?? [], sectionsForEncounter,
+                          onConfirm={(reason) => patients.softDeleteEncounter(e.id, reason)}
+                          onSuccess={load}
+                          verifyDeletedAfterError={async () => !(await patients.listEncounters(patientId!)).some((current) => current.id === e.id)}
+                        />
+                      </span>
                     )}
-                  />
-                  <RecordCompletionNotice
-                    labels={encounterAdditions.map((field) => field.label)}
-                    requiredLabels={encounterAdditions.filter((field) => field.required).map((field) => field.label)}
-                    action={!offlineView ? (
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/encounters/${e.id}/edit`)}
-                        className="mt-2 text-xs font-medium underline"
-                      >
-                        {t('completion.open')}
-                      </button>
-                    ) : undefined}
-                  />
-                  {groupFieldsBySection(fieldsForEncounter, sectionsForEncounter, encounterVersion?.commonLayout).map((group) => (
-                    <fieldset key={group.key} className="rounded-lg border border-slate-100 p-3">
-                      <legend className="px-1 text-xs font-semibold text-slate-600">
-                        {sectionLabel(t, { sectionKey: group.key, label: group.label })}
-                      </legend>
-                      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
-                        {group.fields.map((f) => {
-                          const renderedUnit = unitOf(f, formulaFields, t);
-                          return (
-                            <div key={f.id} className="contents">
-                              <dt className="text-slate-500">
-                                {f.label}{renderedUnit && <span className="text-slate-400"> ({renderedUnit})</span>}
-                              </dt>
-                              <dd>{fmt(e.data[f.fieldKey], f, e.data, formulaFields)}</dd>
-                            </div>
-                          );
-                        })}
-                      </dl>
-                    </fieldset>
-                  ))}
-                  </>
-                  )}
-                </div>
-              </li>
-              );
-            })}
-          </ul>
+                  </div>
+                  <div id={`encounter-${e.id}`} hidden={!encounterOpen} className="mt-2 space-y-3">
+                    {offlineView && !encounterScopeKnown ? (
+                      <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                        {t('offline.group_data_refresh_required')}
+                      </p>
+                    ) : (
+                    <>
+                    {/* L56 : couverture de LA VERSION de cette rencontre, information seulement. */}
+                    <DiagnosisCoverageNotice
+                      coverage={diagnosisCoverageOrNull(
+                        e.templateVersionId, encounterVersion?.diagnosisContext, 'encounter', e.data,
+                        encounterRuleFields, encounterVersion?.rules ?? [], sectionsForEncounter,
+                      )}
+                    />
+                    <RecordCompletionNotice
+                      labels={encounterAdditions.map((field) => field.label)}
+                      requiredLabels={encounterAdditions.filter((field) => field.required).map((field) => field.label)}
+                      action={!offlineView ? (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/encounters/${e.id}/edit`)}
+                          className="mt-2 text-xs font-medium underline"
+                        >
+                          {t('completion.open')}
+                        </button>
+                      ) : undefined}
+                    />
+                    {groupFieldsBySection(fieldsForEncounter, sectionsForEncounter, encounterVersion?.commonLayout).map((group) => (
+                      <fieldset key={group.key} className="rounded-lg border border-slate-100 p-3">
+                        <legend className="px-1 text-xs font-semibold text-slate-600">
+                          {sectionLabel(t, { sectionKey: group.key, label: group.label })}
+                        </legend>
+                        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
+                          {group.fields.map((f) => {
+                            const renderedUnit = unitOf(f, formulaFields, t);
+                            return (
+                              <div key={f.id} className="contents">
+                                <dt className="text-slate-500">
+                                  {f.label}{renderedUnit && <span className="text-slate-400"> ({renderedUnit})</span>}
+                                </dt>
+                                <dd>{fmt(e.data[f.fieldKey], f, e.data, formulaFields)}</dd>
+                              </div>
+                            );
+                          })}
+                        </dl>
+                      </fieldset>
+                    ))}
+                    </>
+                    )}
+                  </div>
+                </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
         )}
+
       </div>
-      )}
 
       {/* Lot 8 (5.5-D2) : les images suivent le DROIT de voir l'identite (RLS ca_select), et
           non plus la presence d'une identite deja lue, qui n'est plus chargee a l'ouverture. */}
       {mayViewIdentity && (
-        <div>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-700">{t('image.section')}</h2>
-            {canEdit && (
-              <button
-                onClick={() => navigate(`/bases/${baseId}/patients/${patientId}/images/new`)}
-                className="text-sm text-teal-700 hover:underline"
-              >
-                + {t('image.add')}
-              </button>
-            )}
+        <PatientDocuments
+          className="min-w-0 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:px-0.5"
+          patientId={patientId!}
+          attachments={attachments}
+          canEdit={canEdit}
+          busy={busy}
+          onAdd={() => navigate(`/bases/${baseId}/patients/${patientId}/images/new`)}
+          onRetry={(id) => void retryAttachmentInspection(id)}
+          onDeleted={load}
+        />
+      )}
+
+      <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-start-1">
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+
+        {/* T9 : une action destructive ne se place jamais au premier niveau, sous le titre. */}
+        {!offlineView && canEdit && (
+          <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
+            <DeleteWithReason
+              label={t('del.patient')}
+              onConfirm={async (reason) => {
+                if (!patientId) return;
+                await patients.softDeletePatient(patientId, reason);
+              }}
+              onSuccess={() => navigate(`/bases/${baseId}`)}
+              verifyDeletedAfterError={async () => !!baseId && !!patientId && (await patients.getPatient(baseId, patientId)) === null}
+            />
           </div>
-          {attachments.length === 0 ? (
-            <p className="text-sm text-slate-500">{t('image.none')}</p>
-          ) : (
-            <div className="flex flex-wrap gap-3">
-              {attachments.map((a) => {
-                const readable = isInspectionReadable(a.inspectionStatus);
-                return (
-                  <figure key={a.id} className="w-40">
-                    {/* §11 : l'URL signee (et l'audit) ne sont generes qu'au CLIC, pas au rendu. */}
-                    <AttachmentMedia
-                      isImage={(a.mimeType ?? '').startsWith('image/')}
-                      label={a.label ?? ''}
-                      load={() => attachmentsRepo.attachmentUrl(a.id, a.filePath)}
-                      onReveal={() => void audit.logAttachmentRead(a.id)}
-                      readable={readable}
-                    />
-                    <figcaption className="truncate text-xs text-slate-500">{a.label ?? a.kind}</figcaption>
-                    <div className="mt-1 flex items-center gap-1">
-                      <InspectionStatusBadge status={a.inspectionStatus} />
-                      {canEdit && isInspectionRetryable(a.inspectionStatus) && (
-                        <RetryInspectionButton disabled={busy} onClick={() => void retryAttachmentInspection(a.id)} />
-                      )}
-                    </div>
-                    {canEdit && (
-                      <DeleteWithReason
-                        
-                        onConfirm={(reason) => attachmentsRepo.softDeleteAttachment(a.id, reason)}
-                        onSuccess={load}
-                        verifyDeletedAfterError={async () => !(await attachmentsRepo.listAttachments(patientId!)).some((current) => current.id === a.id)}
-                      />
-                    )}
-                  </figure>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+        )}
 
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-
-      {/* T9 : une action destructive ne se place jamais au premier niveau, sous le titre. */}
-      {!offlineView && canEdit && (
-        <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
-          <DeleteWithReason
-            label={t('del.patient')}
-            onConfirm={async (reason) => {
-              if (!patientId) return;
-              await patients.softDeletePatient(patientId, reason);
-            }}
-            onSuccess={() => navigate(`/bases/${baseId}`)}
-            verifyDeletedAfterError={async () => !!baseId && !!patientId && (await patients.getPatient(baseId, patientId)) === null}
-          />
-        </div>
-      )}
+      </div>
 
       {/* Lot 2 : sous lg, l'action du quotidien reste sous le pouce. */}
       {addsEncounters && (

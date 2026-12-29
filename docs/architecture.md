@@ -39,7 +39,7 @@ données** par Row-Level Security (RLS) — pas seulement dans l'interface.
 | Zone | Tables | Contenu | Qui y accède | Exportable ? |
 |---|---|---|---|---|
 | **Identité** (restreinte) | `patient_identity`, `clinical_attachment` | Nom, date de naissance exacte, images cliniques | `can_view_identity` uniquement | **Jamais** |
-| **Analytique** | `patient`, `encounter`, `field_change_log` | Données structurées, **âge calculé** (pas la DOB) | Selon permissions de base | Oui (sans identité) |
+| **Analytique** | `patient`, `encounter`, `field_change_log` | Données structurées, **âge calculé** | Selon permissions de base | Oui (sans identité) |
 | **Documents bruts** (restreinte) | `raw_submission`, `raw_document` + sous-système curation | Documents source dé-identifiés à structurer | `can_view_raw_documents` / curateur affecté | **Jamais** |
 
 **Règles non négociables :**
@@ -47,7 +47,8 @@ données** par Row-Level Security (RLS) — pas seulement dans l'interface.
 - `patient_identity` et `patient` sont **deux tables sans clé étrangère** entre elles ;
   le seul lien est la paire `(base_id, patient_code)`.
 - La **date de naissance exacte ne quitte jamais** la zone identité : l'âge est calculé
-  côté serveur (`compute_age`, SECURITY DEFINER) et seul l'âge entre en zone analytique.
+  côté serveur (`compute_age`, SECURITY DEFINER) et seul l'âge en est tiré. Une variable « date
+  de naissance » ajoutée à un formulaire est, elle, une donnée analytique et sort à l'export.
 - La clé `service_role` de Supabase n'apparaît **jamais** dans le frontend (seules les
   variables `VITE_*` sont injectées dans le bundle).
 - Données **entièrement fictives** uniquement.
@@ -234,8 +235,10 @@ Une cohorte est **dynamique** ou **figée** ; seule une cohorte figée s'exporte
 médecin n'a plus à en constituer une** : le parcours principal (`/bases/:id/export`) fige la
 population à la volée, sous un nom daté, puis exporte. La constitution manuelle
 (`/bases/:id/cohorts`) reste offerte pour choisir une population précise. Le fichier
-d'export est conservé immuable (`file_hash`) et tracé. `assert_export_columns_safe()`
-**refuse tout champ identifiant** (liste blanche analytique).
+d'export est conservé immuable (`file_hash`) et tracé. `generate-export` ne lit jamais la zone
+identité et **retire les variables de formulaire identifiantes** (`isIdentifyingField`, reconnues
+à leur code et à leur libellé ; une identité saisie sous un autre nom ou en texte libre n'est pas
+détectée). La date de naissance saisie comme variable est exportée.
 Depuis les lots L45 à L49, le fichier existe en deux **profils** : `analysis` (défaut, prêt pour
 Excel/R/SPSS/Stata — feuilles `Données`, `Dictionnaire`, `Modalités`, `Métadonnées`) et
 `complete` (structure historique). Le profil est choisi dans l'interface, résolu côté serveur,

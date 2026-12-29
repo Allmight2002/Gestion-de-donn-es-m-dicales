@@ -3197,3 +3197,65 @@ Deno.test('L46 : refus 409 lisible — une cle renommee a la casse pres d une ve
   assertEquals(b.code, 'EXPORT_ANALYTIC_ID_COLLISION');
   assertEquals([...(b.fields as string[])].sort(), ['Poids', 'poids']);
 });
+
+Deno.test('generate-export: des champs identifiants n empechent pas l export, ils ne sortent pas', async () => {
+  const variable = (field_key: string, label: string, type: string, display_order: number) => ({
+    id: `f-${field_key}`,
+    template_version_id: TV,
+    field_key,
+    label,
+    scope: 'patient',
+    section: 'x',
+    type,
+    unit: null,
+    allowed_values: null,
+    display_order,
+  });
+  const fieldRows = [
+    ...FIELDS,
+    variable('nom_prenom', 'Nom et prénom', 'text', 4),
+    variable('telephone', 'Numéro de téléphone', 'text', 5),
+    variable('matricule', 'Matricule', 'text', 6),
+    variable('date_naissance', 'Date de naissance', 'date', 7),
+  ];
+  const data = {
+    nom_prenom: 'FICTIF_NOM',
+    telephone: 'FICTIF_TEL',
+    matricule: 'FICTIF_MAT',
+    date_naissance: '1990-01-01',
+  };
+  const patientRows = [{ id: 'p1', patient_code: 'P001', template_version_id: TV, data }];
+
+  for (const format of ['csv', 'xlsx'] as const) {
+    const uploads: Blob[] = [];
+    const { status } = await readResponse(
+      await handleGenerateExport(
+        makeRequest({ body: body(format) }),
+        deps({
+          fieldRows,
+          patientRows,
+          onStorage: (method, args) => {
+            if (method === 'upload') uploads.push(args[1] as Blob);
+          },
+        }),
+      ),
+    );
+    assertEquals(status, 200);
+    assertEquals(uploads.length, 1);
+    const bytes = new Uint8Array(await uploads[0].arrayBuffer());
+
+    let content: string;
+    if (format === 'csv') {
+      content = new TextDecoder().decode(bytes);
+      assertStringIncludes(content, '1990-01-01');
+    } else {
+      const wb = XLSX.read(bytes, { type: 'array' });
+      content = wb.SheetNames.map((name: string) => XLSX.utils.sheet_to_csv(wb.Sheets[name])).join('\n');
+      assertStringIncludes(content, 'excluded_identifying_variables');
+    }
+    assertStringIncludes(content, 'patient__date_naissance');
+    for (const absent of ['patient__nom_prenom', 'patient__telephone', 'patient__matricule', 'FICTIF_']) {
+      assertEquals(content.includes(absent), false, `${format}: ${absent} ne doit pas sortir`);
+    }
+  }
+});

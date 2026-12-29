@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { describe, expect, test } from 'vitest';
-import { buildDictionary, buildEncounterExport, buildPatientExport, mergeExportFields, neutralizeExportTable, neutralizeSpreadsheetFormula, referencedTemplateVersions, toCsv, type ExportEncounter, type ExportField, type ExportPatient } from '../src/domain/export';
+import { buildDictionary, buildEncounterExport, buildPatientExport, isIdentifyingField, mergeExportFields, neutralizeExportTable, neutralizeSpreadsheetFormula, referencedTemplateVersions, toCsv, type ExportEncounter, type ExportField, type ExportPatient } from '../src/domain/export';
 
 const v1 = '00000000-0000-0000-0000-000000000001';
 const v2 = '00000000-0000-0000-0000-000000000002';
@@ -172,5 +172,53 @@ describe('variable masquee par une regle d\'affichage (L32)', () => {
     // Une cellule vide dit « sans objet » par construction ; elle ne doit pas emprunter le
     // vocabulaire des raisons de valeur manquante, qui decrivent une saisie deliberee.
     expect(csv).not.toMatch(/non_applicable|non_documente/);
+  });
+});
+
+describe('variables de formulaire identifiantes', () => {
+  const field = (fieldKey: string, label: string, type: ExportField['type'] = 'text') => ({ fieldKey, label, type });
+
+  test('noms, telephones et adresses sont reconnus', () => {
+    for (const f of [
+      field('Nom_prénom', 'Nom et prénom'),
+      field('v1', 'Nom du patient'),
+      field('Telephone', 'Numéro de téléphone'),
+      field('tel', 'Tél.'),
+      field('v2', 'Contact d’un parent'),
+      field('Adresse', 'Adresse'),
+      field('v3', 'N° de dossier'),
+      field('email', 'E-mail'),
+    ]) expect(isIdentifyingField(f), f.label).toBe(true);
+  });
+
+  test('les variables cliniques voisines restent exportees', () => {
+    for (const f of [
+      field('structure_reference', 'Nom de la structure'),
+      field('residence', 'Résidence/quartier'),
+      field('adresse_par', 'Adressé par'),
+      field('adresse', 'Adressé'),
+      field('duree_pci', 'Durée de la perte de connaissance initiale', 'integer'),
+      field('poids_naissance', 'Poids de naissance', 'number'),
+      field('consultation_telephone', 'Consultation par téléphone', 'boolean'),
+      field('contact_tb', 'Contact avec un tuberculeux'),
+      field('nom_medicament', 'Nom du médicament'),
+      field('Date_naissance', 'Date de naissance', 'date'),
+      field('dob', 'Date de naissance'),
+    ]) expect(isIdentifyingField(f), f.label).toBe(false);
+  });
+
+  test('la date de naissance d’un formulaire sort dans le fichier, pas le nom', () => {
+    const variable = (fieldKey: string, label: string, type: ExportField['type']): ExportField => ({
+      fieldKey, label, type, scope: 'patient', section: 'clinique', unit: null, allowedValues: null, templateVersionIds: [v1],
+    });
+    const kept = [variable('nom_prenom', 'Nom et prénom', 'text'), variable('date_naissance', 'Date de naissance', 'date')]
+      .filter((f) => !isIdentifyingField(f));
+    const table = buildPatientExport(
+      [{ code: 'P1', templateVersionId: v1, data: { nom_prenom: 'FICTIF', date_naissance: '1990-01-01' } }],
+      [], kept, 'last', 'analysis',
+    );
+    expect(table.columns).toContain('patient__date_naissance');
+    expect(table.columns).not.toContain('patient__nom_prenom');
+    expect(toCsv(table)).toContain('1990-01-01');
   });
 });

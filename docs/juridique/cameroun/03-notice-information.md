@@ -65,13 +65,14 @@ Vos informations sont enregistrées dans un système sécurisé qui sépare stri
   votre médecin et aux personnes qu'il a expressément autorisées ;
 - vos **informations médicales**, enregistrées sous un **code** (par exemple
   « PAT-0042 ») qui ne permet pas de vous reconnaître. C'est ce qu'on appelle la
-  **pseudonymisation**. Les chercheurs qui étudient les données ne voient que ce code,
-  votre âge et vos informations médicales — **jamais votre nom**.
+  **pseudonymisation**. Les chercheurs qui étudient les données voient ce code, votre
+  âge, votre date de naissance si l'étude la demande, et vos informations médicales
+  — **jamais votre nom**.
 
 De plus : chaque consultation de votre identité par un professionnel est **enregistrée
 et contrôlable** ; les personnes qui structurent les documents médicaux ne voient
 **jamais** votre identité ; et lorsqu'on extrait des données pour les analyser, le
-système **bloque automatiquement** toute information permettant de vous identifier.
+système **retire automatiquement** les noms, téléphones et adresses qu'il reconnaît.
 Toutes les personnes ayant accès au registre sont soumises au **secret professionnel**,
 puni par la loi en cas de violation.
 

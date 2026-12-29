@@ -103,8 +103,8 @@ rapport avec les objectifs.
 **3.7 Circuit des données** (spécifique MedData — reprendre tel quel et adapter) :
 les données sont saisies par le médecin dans une application web sécurisée qui sépare
 techniquement l'identité (accessible aux seuls comptes autorisés par le médecin
-responsable) des données cliniques pseudonymisées (code patient, âge calculé — la date
-de naissance n'est jamais visible hors de la zone identité) ; les documents sources
+responsable) des données cliniques pseudonymisées (code patient, âge calculé, et date
+de naissance lorsque le formulaire de l'étude la demande) ; les documents sources
 éventuels sont dé-identifiés avant téléversement et structurés par des curateurs qui
 n'ont jamais accès à l'identité ; toutes les consultations d'identité, exports et
 suppressions sont journalisés de façon infalsifiable ; les analyses sont réalisées sur

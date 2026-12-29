@@ -40,14 +40,15 @@ données** (et pas seulement dans l'interface) :
 | Zone | Contenu | Qui y accède | Exportable ? |
 |---|---|---|---|
 | **Identité** (restreinte) | Nom, date de naissance exacte, téléphone, adresse, **images cliniques** | Comptes avec permission d'identité uniquement | **Jamais** |
-| **Analytique** | Données structurées, **âge calculé** (jamais la date de naissance) | Selon les permissions de la base | Oui (**sans** identité) |
+| **Analytique** | Données structurées, **âge calculé** | Selon les permissions de la base | Oui (**sans** identité) |
 | **Documents bruts** (restreinte) | Documents source dé-identifiés à structurer | Curateur réservé / permission documents | **Jamais** |
 
 **RG-2.** Aucune donnée identifiante ni image n'apparaît jamais dans un export, ni n'est
 accessible à un compte sans permission d'identité.
 
 **RG-3.** La **date de naissance exacte ne quitte jamais la zone identité** : seul l'**âge calculé
-par le serveur** entre en zone analytique.
+par le serveur** en est tiré. Une variable « date de naissance » ajoutée à un formulaire est
+une donnée analytique.
 
 **RG-4.** Le **curateur ne voit jamais l'identité** du patient qu'il structure.
 
@@ -250,8 +251,8 @@ exporte des données **sans identité**.
   exportable en l'état » disparaît (il n'a plus d'objet).
 - **EF-28.** Export **CSV / XLSX** d'une cohorte figée, avec **dictionnaire des variables**. Le
   fichier est conservé immuable (empreinte) et **tracé**.
-- **RG-15.** L'export **refuse tout champ identifiant** (liste blanche analytique). Un code
-  pseudonymisé est exporté, jamais le nom ni la date de naissance.
+- **RG-15.** L'export **retire les variables identifiantes** (nom, téléphone, adresse…). Un code
+  pseudonymisé est exporté, jamais le nom ; la date de naissance saisie dans un formulaire l'est.
 - **EF-28 ter (ce qui entre dans le fichier, 2026-08-19).** L'export ne dépend plus du **statut de
   validation** : une fiche s'exporte dès lors qu'elle porte ses **champs obligatoires** — une
   réponse « refus / inconnu / non applicable » compte comme renseignée, un champ masqué n'est pas
