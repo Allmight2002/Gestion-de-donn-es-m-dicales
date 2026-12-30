@@ -135,10 +135,14 @@ async function openStep(user: ReturnType<typeof userEvent.setup>, name: string) 
 const CHAINED = 'Enregistrer la fiche puis l’occurrence';
 const ALONE = 'Enregistrer l’occurrence';
 
+/** Le bouton Oui ou Non du champ « Trauma ». */
+const trauma = (answer: 'Oui' | 'Non') =>
+  within(screen.getByRole('group', { name: /Trauma/ })).getByRole('radio', { name: answer });
+
 /** Coche « Trauma » sans l'enregistrer, puis saisit une nouvelle lésion qui en dépend. */
 async function checkTraumaThenFillLesion(user: ReturnType<typeof userEvent.setup>) {
   await openStep(user, 'Clinique');
-  await user.click(screen.getByRole('checkbox', { name: /Trauma/ }));
+  await user.click(trauma('Oui'));
   await openStep(user, 'Lésions');
   await user.click(await screen.findByRole('button', { name: 'Ajouter une occurrence' }));
   await user.type(screen.getByLabelText(/Niveau/), 'T3');
@@ -167,7 +171,7 @@ describe('L74f — fiche puis occurrence, en une seule action', () => {
 
     // Fiche relue : le prochain enregistrement part sur la nouvelle révision, sans conflit.
     await openStep(user, 'Clinique');
-    expect(screen.getByRole('checkbox', { name: /Trauma/ })).toBeChecked();
+    expect(trauma('Oui')).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
     await waitFor(() => expect(repo.updatePatientData).toHaveBeenCalledTimes(2));
     expect(repo.updatePatientData.mock.calls[1][4]).toBe(4);
@@ -180,7 +184,7 @@ describe('L74f — fiche puis occurrence, en une seule action', () => {
 
     // Décocher le pilote effacera « Gradation AO » de la lésion existante (L74b).
     await openStep(user, 'Clinique');
-    await user.click(screen.getByRole('checkbox', { name: /Trauma/ }));
+    await user.click(trauma('Non'));
     await openStep(user, 'Lésions');
     await user.click(await screen.findByRole('button', { name: 'Ajouter une occurrence' }));
     await user.type(screen.getByLabelText(/Niveau/), 'T3');
@@ -221,7 +225,7 @@ describe('L74f — fiche puis occurrence, en une seule action', () => {
     expect(screen.getByLabelText(/Gradation AO/)).toHaveValue('B');
     expect(screen.getByRole('button', { name: CHAINED })).toBeEnabled();
     await openStep(user, 'Clinique');
-    expect(screen.getByRole('checkbox', { name: /Trauma/ })).toBeChecked();
+    expect(trauma('Oui')).toBeChecked();
   });
 
   test('fiche acceptée, occurrence refusée : message clair, brouillon conservé, renvoi seul', async () => {
@@ -271,7 +275,7 @@ describe('L74f — fiche puis occurrence, en une seule action', () => {
     renderEdit(repo.patients);
 
     await openStep(user, 'Clinique');
-    await user.click(screen.getByRole('checkbox', { name: /Trauma/ }));
+    await user.click(trauma('Oui'));
     await openStep(user, 'Lésions');
     await user.click(await screen.findByRole('button', { name: 'Modifier l’occurrence 1 de Lésions' }));
     await user.type(screen.getByLabelText(/Gradation AO/), 'B');
@@ -366,7 +370,7 @@ describe('L74f — chemin compatible (contexte E3)', () => {
     });
 
     await openStep(user, 'Clinique');
-    await user.click(screen.getByRole('checkbox', { name: /Trauma/ }));
+    await user.click(trauma('Non'));
     await user.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
     await waitFor(() => expect(updatePatientCompatible).toHaveBeenCalledTimes(2));
     expect(updatePatientCompatible.mock.calls[1][0]).toMatchObject({

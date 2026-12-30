@@ -165,9 +165,26 @@ describe('FieldInput — nombres decimaux', () => {
     expect(groupe).toBeInTheDocument();
   });
 
-  test('case Oui/Non facultative : la case a cocher reste', () => {
-    renderInput(field({ fieldKey: 'fievre', type: 'boolean', label: 'Fièvre' }), undefined);
-    expect(screen.getByRole('checkbox', { name: 'Fièvre' })).toBeInTheDocument();
-    expect(screen.queryByRole('radio')).toBeNull();
+  test('case Oui/Non facultative : Oui et Non aussi, et la réponse peut s’effacer', async () => {
+    // Donnees fictives.
+    const FIEVRE = field({ fieldKey: 'fievre', type: 'boolean', label: 'Fièvre' });
+    function Harness() {
+      const [value, setValue] = useState<unknown>(undefined);
+      return (
+        <>
+          <FieldInput field={FIEVRE} value={value} onChange={setValue} />
+          <output data-testid="valeur">{JSON.stringify(value ?? null)}</output>
+        </>
+      );
+    }
+    render(<I18nProvider><Harness /></I18nProvider>);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Oui' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Non' })).not.toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Non' }));
+    expect(screen.getByTestId('valeur').textContent).toBe('false');
+    await userEvent.click(screen.getByRole('button', { name: 'Effacer la réponse à Fièvre' }));
+    expect(screen.getByTestId('valeur').textContent).toBe('null');
+    expect(screen.getByRole('radio', { name: 'Non' })).not.toBeChecked();
   });
 });
