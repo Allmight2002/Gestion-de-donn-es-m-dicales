@@ -33,6 +33,10 @@ const renderPreview = () => render(
   </I18nProvider>,
 );
 
+/** Le bouton Oui ou Non du champ « Trauma ». */
+const trauma = (answer: 'Oui' | 'Non') =>
+  within(screen.getByRole('group', { name: /Trauma/ })).getByRole('radio', { name: answer });
+
 describe('FormPreview — fidélité au formulaire réel', () => {
   test('rend les variables de rencontre et suit le type choisi', async () => {
     renderPreview();
@@ -286,7 +290,7 @@ describe('FormPreview — contexte patient des occurrences (L74)', () => {
     expect(within(screen.getByRole('table', { name: 'Lésions' })).queryByRole('columnheader', { name: 'Gradation AO' })).toBeNull();
 
     await userEvent.click(nav().getByRole('button', { name: 'Examen' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: /Trauma/ }));
+    await userEvent.click(trauma('Oui'));
     await userEvent.click(nav().getByRole('button', { name: 'Lésions' }));
     expect(within(screen.getByRole('table', { name: 'Lésions' })).getByRole('columnheader', { name: 'Gradation AO' })).toBeInTheDocument();
   });
