@@ -125,6 +125,10 @@ async function openStep(user: ReturnType<typeof userEvent.setup>, name: string) 
   await user.click(within(contents).getByRole('button', { name }));
 }
 
+/** Le bouton Oui ou Non du champ « Trauma ». */
+const trauma = (answer: 'Oui' | 'Non') =>
+  within(screen.getByRole('group', { name: /Trauma/ })).getByRole('radio', { name: answer });
+
 describe('L74c — contexte patient des occurrences', () => {
   test('§9.2 test 13 — cocher le pilote fait apparaître colonne et champ sans recharger', async () => {
     const user = userEvent.setup();
@@ -143,7 +147,7 @@ describe('L74c — contexte patient des occurrences', () => {
 
     // Coche « Trauma » sur la fiche, sans l'enregistrer.
     await openStep(user, 'Clinique');
-    await user.click(screen.getByRole('checkbox', { name: /Trauma/ }));
+    await user.click(trauma('Oui'));
     await openStep(user, 'Lésions');
 
     table = screen.getByRole('table', { name: 'Occurrences de Lésions' });
@@ -186,7 +190,7 @@ describe('L74c — contexte patient des occurrences', () => {
     expect(screen.getByLabelText(/Gradation AO/)).toBeInTheDocument();
 
     await openStep(user, 'Clinique');
-    await user.click(screen.getByRole('checkbox', { name: /Trauma/ }));
+    await user.click(trauma('Non'));
     await openStep(user, 'Lésions');
     expect(screen.queryByLabelText(/Gradation AO/)).not.toBeInTheDocument();
   });
@@ -229,7 +233,7 @@ describe('L74c — contexte patient des occurrences', () => {
     renderAt('/bases/b1/patients/new/manual', patients);
 
     await openStep(user, 'Clinique');
-    await user.click(screen.getByRole('checkbox', { name: /Trauma/ }));
+    await user.click(trauma('Oui'));
     await openStep(user, 'Lésions');
     await user.click(await screen.findByRole('button', { name: 'Ajouter une occurrence' }));
     await user.type(screen.getByRole('textbox', { name: /Niveau/ }), 'C5');
@@ -240,7 +244,7 @@ describe('L74c — contexte patient des occurrences', () => {
 
     // Décocher le pilote rend la ligne incohérente : elle est signalée, l'envoi est refusé.
     await openStep(user, 'Clinique');
-    await user.click(screen.getByRole('checkbox', { name: /Trauma/ }));
+    await user.click(trauma('Non'));
     await openStep(user, 'Lésions');
     expect(screen.getByText('À revoir : la fiche a changé depuis la saisie de cette ligne.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Enregistrer le patient' }));
@@ -249,7 +253,7 @@ describe('L74c — contexte patient des occurrences', () => {
 
     // Recoché : même verdict qu'à la saisie, la fiche puis l'occurrence partent, sans clé permanente.
     await openStep(user, 'Clinique');
-    await user.click(screen.getByRole('checkbox', { name: /Trauma/ }));
+    await user.click(trauma('Oui'));
     await user.click(screen.getByRole('button', { name: 'Enregistrer le patient' }));
     await waitFor(() => expect(createEncounter).toHaveBeenCalledTimes(1));
     expect(createPatient).toHaveBeenCalledTimes(1);
