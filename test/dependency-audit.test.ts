@@ -103,10 +103,11 @@ describe('politique npm audit stricte', () => {
       ejs: '6.0.1',
       // Correctifs GHSA-g3hv-75wg-m249 et GHSA-3g3m-2fjr-6pw4, puis des avis de
       // decembre 2026 (glob <= 14.0.5, minimatch <= 11.0.7, puis GHSA-p9q2-3w37-w9wr,
-      // minimatch < 11.0.25, qui demande brace-expansion 5.1.6), a retirer quand eslint,
+      // minimatch < 11.0.25, qui demande brace-expansion 5.1.6 ; puis GHSA-w4g8-mp59-hhc3,
+      // glob < 15.0.14), a retirer quand eslint,
       // typescript-eslint et workbox-build les declareront nativement.
-      glob: '14.0.9',
-      minimatch: '11.0.28',
+      glob: '15.0.18',
+      minimatch: '11.0.31',
       // Correctif GHSA-wp8c-jm64-5g84 (parse5 < 8.1.1, tire par jsdom, outil de test) ; a
       // retirer quand jsdom passera a parse5 8 sans casser les tests d'ecran (jsdom 27+).
       parse5: '8.1.1',
